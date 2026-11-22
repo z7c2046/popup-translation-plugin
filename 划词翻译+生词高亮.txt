@@ -205,7 +205,8 @@
 
     const SKIP_TAGS = new Set([
         'SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION',
-        'CODE', 'PRE', 'KBD', 'SAMP', 'NOSCRIPT', 'IFRAME'
+        'CODE', 'PRE', 'KBD', 'SAMP', 'NOSCRIPT', 'IFRAME',
+        'SVG', 'CANVAS', 'VIDEO', 'AUDIO', 'BUTTON'
     ]);
 
     // 观察器引用：监控动态插入的页面内容
@@ -410,13 +411,12 @@
     GM_addStyle(`
         .notion-vocab-inline-container {
             display: inline !important;
-            align-self: baseline !important;
             vertical-align: baseline !important;
             line-height: inherit !important;
+            white-space: inherit !important;
         }
         .${CONFIG.highlightClass} {
             display: inline !important;
-            align-self: baseline !important;
             vertical-align: baseline !important;
             box-sizing: border-box !important;
             height: auto !important;
@@ -426,34 +426,26 @@
             -webkit-box-decoration-break: clone;
             background: linear-gradient(180deg, #fffdf0, #fef3c7) !important;
             color: #78350f !important;
-            border: 1px solid #f59e0b;
-            border-bottom: 3px solid #d97706;
+            border: none !important;
             border-radius: 999px;
-            padding: 0 6px 1px;
-            box-shadow: 0 2px 0 rgba(217, 119, 6, 0.22);
+            padding: 0 2px;
+            box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55), inset 0 -2px 0 #d97706 !important;
             cursor: help;
-            transition: background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+            transition: background-color .18s ease, box-shadow .18s ease;
         }
         .${CONFIG.highlightClass}:hover {
             background: linear-gradient(180deg, #fef3c7, #fde68a) !important;
-            border-color: #d97706;
-            border-bottom-color: #b45309;
-            box-shadow: 0 3px 0 rgba(217, 119, 6, 0.3);
-            transform: translateY(-1px);
+            box-shadow: inset 0 0 0 1px #d97706, inset 0 -2px 0 #b45309 !important;
         }
         html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .${CONFIG.highlightClass} {
             background: linear-gradient(180deg, #3a3016, #2b2310) !important;
             color: #fde047 !important;
-            border: 1px solid rgba(250, 204, 21, 0.55);
-            border-bottom: 3px solid #ca8a04;
-            box-shadow: 0 2px 0 rgba(202, 138, 4, 0.28);
+            border: none !important;
+            box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5), inset 0 -2px 0 #ca8a04 !important;
         }
         html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .${CONFIG.highlightClass}:hover {
             background: linear-gradient(180deg, #4a3c19, #362c12) !important;
-            border-color: #facc15;
-            border-bottom-color: #eab308;
-            box-shadow: 0 3px 0 rgba(234, 179, 8, 0.35);
-            transform: translateY(-1px);
+            box-shadow: inset 0 0 0 1px #facc15, inset 0 -2px 0 #eab308 !important;
         }
         html[data-lexipro-skin="animal_island"] .${CONFIG.highlightClass} {
             background:
@@ -461,11 +453,10 @@
                 #fff8d7 !important;
             background-size: 12px 12px !important;
             color: #725d42 !important;
-            border: 1px solid rgba(247, 205, 103, .95);
-            border-bottom: 3px solid #d4b15a;
+            border: none !important;
             border-radius: 999px;
-            padding: 0 5px 1px;
-            box-shadow: 0 2px 0 rgba(189, 174, 160, .85);
+            padding: 0 3px;
+            box-shadow: inset 0 0 0 1px rgba(247, 205, 103, .92), inset 0 -2px 0 #d4b15a !important;
         }
         /* 全局单词点击激活样式（浅青高亮背景 + 虚线下划线） */
         .imt-word-click-active {
@@ -488,10 +479,7 @@
             background:
                 radial-gradient(circle, rgba(245, 195, 28, .42) 1.5px, transparent 1.6px),
                 #ffefc2 !important;
-            border-color: #e6ba4a;
-            border-bottom-color: #c9972c;
-            box-shadow: 0 3px 0 rgba(212, 177, 90, .85);
-            transform: translateY(-1px);
+            box-shadow: inset 0 0 0 1px #e6ba4a, inset 0 -2px 0 #c9972c !important;
         }
     `);
 
@@ -3236,8 +3224,26 @@
     // 判断该 DOM 节点是否需要跳过（比如本身就在高亮块里，或者是 script 标签）
     function shouldSkipNode(node) {
         const parent = node.parentNode;
-        if (!parent || SKIP_TAGS.has(parent.nodeName)) return true;
-        if (parent.closest && parent.closest(`.${CONFIG.highlightClass}`)) return true;
+        if (!parent || parent.nodeType !== 1 || SKIP_TAGS.has(parent.nodeName)) return true;
+        if (parent.isContentEditable) return true;
+        if (parent.closest) {
+            if (parent.closest(`.${CONFIG.highlightClass}, .lexipro-site-fab-container, #imt-shadow-host, #fr-progress-panel, .fluent-read-bilingual-content, .immersive-translate-target-translation`)) {
+                return true;
+            }
+            if (parent.closest('nav, footer, [role="navigation"], [role="marquee"], [role="menubar"], [role="tablist"], [role="button"], [aria-hidden="true"], [contenteditable="true"], [translate="no"], .notranslate, .sr-only, .visually-hidden')) {
+                return true;
+            }
+            const topHeader = parent.closest('header');
+            if (topHeader && !topHeader.closest('article, main')) {
+                return true;
+            }
+        }
+        try {
+            const cs = window.getComputedStyle && window.getComputedStyle(parent);
+            if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0')) {
+                return true;
+            }
+        } catch (e) {}
         if (!node.nodeValue || !/[A-Za-z]/.test(node.nodeValue)) return true;
         return false;
     }
@@ -5963,13 +5969,12 @@ CRITICAL RULES:
                 box-sizing: border-box;
                 max-width: 100%;
             }
-            .fluent-read-source-line[data-fr-translation-segment="true"] {
-                display: inline-block;
+            .fluent-read-source-line[data-fr-translation-segment="true"][data-fr-has-translation="true"] {
+                display: block;
                 width: 100%;
                 max-width: 100%;
-                vertical-align: top;
             }
-            [data-fr-flow-contained="true"] {
+            .fluent-read-bilingual-content[data-fr-flow-contained="true"] {
                 contain: inline-size !important;
                 max-width: 100%;
             }
@@ -6249,7 +6254,7 @@ CRITICAL RULES:
             /* 样式 2: 虚线下划线双语对照（颜色、字重、大小严格继承原文，保持视觉一致） */
             .lexipro-trans-underline {
                 margin-top: 6px;
-                padding-bottom: 3px;
+                padding-bottom: 2px;
                 border-bottom: 1.5px dashed rgba(79, 70, 229, 0.65);
                 color: inherit !important;
                 font-family: inherit;
@@ -6257,13 +6262,21 @@ CRITICAL RULES:
                 line-height: inherit;
                 font-weight: inherit !important;
                 display: block;
+                max-width: 100%;
+                box-sizing: border-box;
+                overflow-wrap: break-word;
+                word-break: break-word;
                 opacity: 1 !important;
             }
 
             /* 样式 3: 独立轻量卡片 */
             .lexipro-trans-card {
-                margin: 8px 0 12px 0;
+                margin: 6px 0 10px 0;
                 padding: 10px 14px;
+                max-width: 100%;
+                box-sizing: border-box;
+                overflow-wrap: break-word;
+                word-break: break-word;
                 background: rgba(255, 255, 255, 0.96);
                 border: 1px solid rgba(0, 0, 0, 0.08);
                 border-left: 3.5px solid #4f46e5;
@@ -6694,7 +6707,7 @@ CRITICAL RULES:
             return false;
         }
 
-        // FluentRead 结构区域排除（nav/footer/header 默认不译，但保留其内部 semantic h1-h6 标题及正文中的 callout/aside）
+        // FluentRead 结构区域排除（nav/footer/header/marquee 默认不译，但保留其内部 semantic h1-h6 标题及正文中的 callout/aside）
         function isFluentStructuralExcluded(el) {
             if (!el || el.nodeType !== 1) return false;
             let current = el;
@@ -6703,8 +6716,18 @@ CRITICAL RULES:
                 const tag = (current.tagName || '').toUpperCase();
                 if (FR_SEMANTIC_HEADING_TAGS.has(tag)) inHeading = true;
                 if (FR_STRUCTURAL_EXCLUSION_TAGS.has(tag)) {
-                    if (tag === 'HEADER' && inHeading) return false;
+                    if (tag === 'HEADER' && inHeading && safeClosest(current, 'article, main')) return false;
+                    if (tag === 'HEADER' && inHeading && !safeClosest(current, 'nav') &&
+                        !(typeof current.getAttribute === 'function' && /banner|navigation/i.test(current.getAttribute('role') || ''))) {
+                        return false;
+                    }
                     return true;
+                }
+                if (typeof current.getAttribute === 'function') {
+                    const role = (current.getAttribute('role') || '').toLowerCase();
+                    if (role === 'navigation' || role === 'banner' || role === 'marquee' || role === 'menubar' || role === 'tablist') {
+                        return true;
+                    }
                 }
                 if (tag === 'ASIDE') {
                     const cls = typeof current.className === 'string' ? current.className : '';
@@ -6755,9 +6778,70 @@ CRITICAL RULES:
             return true;
         }
 
+        // KISS Translator / FluentRead 混合计算布局判定（识别 display: block/flex/grid/contents 与隐藏辅助节点）
+        const KISS_BLOCK_LAYOUT_TAGS = new Set([
+            'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'CANVAS', 'DD', 'DIV', 'DL', 'DT',
+            'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+            'HEADER', 'HR', 'LI', 'MAIN', 'NAV', 'NOSCRIPT', 'OL', 'P', 'PRE', 'SECTION',
+            'TABLE', 'TFOOT', 'UL', 'VIDEO'
+        ]);
+
+        function getNodeLayoutKind(node) {
+            if (!node || node.nodeType !== 1) return 'inline';
+            const cs = getComputedStyleSafe(node);
+            const display = cs && cs.display ? String(cs.display).trim().toLowerCase() : '';
+            if (display === 'none') return 'hidden';
+            if (display === 'contents') return 'contents';
+            if (!display) {
+                const tag = (node.tagName || '').toUpperCase();
+                return KISS_BLOCK_LAYOUT_TAGS.has(tag) ? 'block' : 'inline';
+            }
+            if (display === 'inline' || display === 'inline flow') return 'inline';
+            if (display.startsWith('inline') || display.startsWith('ruby') || display === 'math') return 'atomic';
+            return 'block';
+        }
+
+        function isInlineElementHiddenSafe(el) {
+            if (!el || el.nodeType !== 1) return false;
+            if (el.hidden || (typeof el.hasAttribute === 'function' && el.hasAttribute('inert'))) return true;
+            if (typeof el.getAttribute === 'function' && el.getAttribute('aria-hidden') === 'true') return true;
+            if (el.classList && typeof el.classList.contains === 'function' &&
+                (el.classList.contains('sr-only') || el.classList.contains('visually-hidden'))) return true;
+            const cs = getComputedStyleSafe(el);
+            if (!cs) return false;
+            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return true;
+            if ((cs.position === 'absolute' || cs.position === 'fixed') &&
+                (cs.overflow === 'hidden' || cs.overflow === 'clip') &&
+                /^(?:0(?:\.\d+)?|1(?:\.0+)?)px$/.test(String(cs.width || '')) &&
+                /^(?:0(?:\.\d+)?|1(?:\.0+)?)px$/.test(String(cs.height || ''))) {
+                return true;
+            }
+            return false;
+        }
+
         function hasReadableBlockChild(el) {
-            if (!el || typeof el.querySelector !== 'function') return false;
-            return Boolean(el.querySelector('p, h1, h2, h3, h4, h5, h6, article, section, blockquote, li, dd, dt, figcaption'));
+            if (!el) return false;
+            if (typeof el.querySelector === 'function' &&
+                el.querySelector('p, h1, h2, h3, h4, h5, h6, article, section, blockquote, li, dd, dt, figcaption')) {
+                return true;
+            }
+            const children = el.children ? Array.from(el.children) : [];
+            if (children.length === 0) return false;
+            const stack = [...children];
+            let probed = 0;
+            while (stack.length > 0 && probed < 64) {
+                const child = stack.pop();
+                probed++;
+                if (!child || child.nodeType !== 1) continue;
+                const layout = getNodeLayoutKind(child);
+                if (layout === 'hidden' || layout === 'atomic') continue;
+                if (layout === 'block') return true;
+                if (layout === 'inline' || layout === 'contents') {
+                    const sub = child.children ? Array.from(child.children) : [];
+                    for (const s of sub) stack.push(s);
+                }
+            }
+            return false;
         }
 
         function hasDirectReadableText(el) {
@@ -6827,8 +6911,9 @@ CRITICAL RULES:
             return true;
         }
 
-        // FluentRead 混合节点内联运行拆分：为包含块级子节点同时带直接文本的容器隔离独立行片段
+        // FluentRead 混合节点内联运行拆分（支持只读收集虚拟片段，避免翻译前提前改写 DOM 挤压页面排版）
         function getDirectInlineRuns(el) {
+            const materialize = Boolean(arguments[1]?.materialize);
             if (!el || el.nodeType !== 1 || !el.childNodes || !hasReadableBlockChild(el)) return [];
             const tag = (el.tagName || '').toUpperCase();
             if (!FR_MIXED_CONTAINER_TAGS.has(tag) && tag !== 'LI') return [];
@@ -6847,6 +6932,13 @@ CRITICAL RULES:
                         currentNodes[0].getAttribute('data-fr-translation-segment') === 'true';
                     if (alreadyWrapped) {
                         runs.push(currentNodes[0]);
+                    } else if (!materialize) {
+                        runs.push({
+                            __isVirtualInlineRun: true,
+                            hostEl: el,
+                            nodes: currentNodes.slice(),
+                            text: currentText.trim()
+                        });
                     } else if (typeof document.createElement === 'function' && typeof el.insertBefore === 'function') {
                         const seg = document.createElement('span');
                         seg.className = 'fluent-read-source-line';
@@ -6880,7 +6972,54 @@ CRITICAL RULES:
             return runs;
         }
 
-        // FluentRead 内联代码与公式占位保护（防止 LLM 篡改 code/kbd/MathJax 内容）
+        function ensureItemMaterialized(item) {
+            if (!item) return null;
+            if (item.element && item.element.isConnected !== false) return item.element;
+            const run = item._virtualRun;
+            if (!run || !run.hostEl || run.hostEl.isConnected === false || typeof document.createElement !== 'function') {
+                return item.element || null;
+            }
+            const activeNodes = (run.nodes || []).filter(n => n && n.parentNode === run.hostEl);
+            if (activeNodes.length === 0) return null;
+            const seg = document.createElement('span');
+            seg.className = 'fluent-read-source-line';
+            seg.setAttribute('data-fr-translation-segment', 'true');
+            run.hostEl.insertBefore(seg, activeNodes[0]);
+            activeNodes.forEach(n => seg.appendChild(n));
+            seg.dataset.lexiproSiteId = item.id;
+            item.element = seg;
+            item.syntheticSegment = true;
+            item._virtualRun = null;
+            return seg;
+        }
+
+        function unwrapSyntheticSegment(item) {
+            if (!item || !item.syntheticSegment || !item.element) return;
+            const seg = item.element;
+            const parent = seg.parentNode;
+            if (!parent) return;
+            const children = Array.from(seg.childNodes);
+            children.forEach(ch => {
+                if (ch.nodeType === 1 && (ch.classList?.contains('fluent-read-bilingual-content') || ch.classList?.contains('fluent-read-loading') || ch.classList?.contains('fluent-read-retry-wrapper'))) {
+                    return;
+                }
+                parent.insertBefore(ch, seg);
+            });
+            item._virtualRun = {
+                __isVirtualInlineRun: true,
+                hostEl: parent,
+                nodes: children.filter(ch => ch.nodeType !== 1 || (!ch.classList?.contains('fluent-read-bilingual-content') && !ch.classList?.contains('fluent-read-loading') && !ch.classList?.contains('fluent-read-retry-wrapper'))),
+                text: item.originalText
+            };
+            if (seg.parentNode) seg.remove();
+            item.element = null;
+            item.syntheticSegment = false;
+            item.injectedNode = null;
+            item.transContainer = null;
+            item.origWrapper = null;
+        }
+
+        // FluentRead 内联代码与公式占位保护（防止 LLM 篡改 code/kbd/MathJax 内容，同时剥离不可见辅助文本）
         function protectInlineCodeAndFormulas(el) {
             if (!el || !el.childNodes || typeof el.childNodes.length !== 'number') {
                 return { text: (el?.innerText || el?.textContent || '').trim(), tokens: [] };
@@ -6893,6 +7032,7 @@ CRITICAL RULES:
                 const tag = (node.tagName || '').toUpperCase();
                 if (tag === 'BR') return '\n';
                 if (safeMatches(node, FR_FOREIGN_TRANSLATION_SELECTOR)) return '';
+                if (isInlineElementHiddenSafe(node)) return '';
                 if (FR_PROTECTED_INLINE_TAGS.has(tag) || safeMatches(node, FR_MATH_SELECTOR)) {
                     const val = (node.innerText || node.textContent || '').trim();
                     if (!val) return '';
@@ -6979,11 +7119,11 @@ CRITICAL RULES:
                         addSiteItem(el, 'comment', newlyCollected);
                     });
                 } else if (siteConfig.isReuters) {
-                    document.querySelectorAll('h1[data-testid="Heading"], header h1, h1.article-header__title, article h1').forEach(el => {
-                        addSiteItem(el, 'title', newlyCollected);
+                    document.querySelectorAll('h1[data-testid="Heading"], main header h1, article header h1, [data-testid="ArticleHeader"] h1, h1.article-header__title, article h1').forEach(el => {
+                        if (!isFluentStructuralExcluded(el) && isElementVisibleSafe(el)) addSiteItem(el, 'title', newlyCollected);
                     });
-                    document.querySelectorAll('p[data-testid*="paragraph-0"], p[data-testid="Paragraph"], header p').forEach(el => {
-                        addSiteItem(el, 'lead', newlyCollected);
+                    document.querySelectorAll('p[data-testid*="paragraph-0"], p[data-testid="Paragraph"], main header p, article header p, [data-testid="MediaStoryCard"] [data-testid="Heading"], [data-testid="FeedCard"] [data-testid="Heading"], [data-testid="StoryCard"] [data-testid="Heading"]').forEach(el => {
+                        if (!isFluentStructuralExcluded(el) && isElementVisibleSafe(el)) addSiteItem(el, 'lead', newlyCollected);
                     });
                     document.querySelectorAll('article div[data-testid*="paragraph-"], article p[data-testid*="paragraph-"], div[class*="article-body__content"] p, div[data-testid="article-body"] p').forEach(el => {
                         const text = (el.innerText || '').trim();
@@ -7074,7 +7214,41 @@ CRITICAL RULES:
         }
 
         function addSiteItem(element, type, collectorArray) {
-            if (!element || !element.dataset || element.dataset.lexiproSiteId) return;
+            if (!element) return;
+            if (element.__isVirtualInlineRun) {
+                const host = element.hostEl;
+                if (!host || !element.nodes || element.nodes.length === 0) return;
+                if (safeClosest(host, FR_FOREIGN_TRANSLATION_SELECTOR)) return;
+                const syntheticId = 'lpsite_' + (++siteItemCounter) + '_' + Date.now();
+                const virtText = (element.text || '').trim();
+                if (!virtText || virtText.length < 2 || /^https?:\/\/\S+$/i.test(virtText)) return;
+                const virtItem = {
+                    id: syntheticId,
+                    type,
+                    element: null,
+                    _virtualRun: element,
+                    syntheticSegment: false,
+                    origWrapper: null,
+                    transContainer: null,
+                    originalText: virtText,
+                    cacheKey: virtText.replace(/\s+/g, ' ').trim(),
+                    protectedTokens: [],
+                    translatedText: null,
+                    injectedNode: null,
+                    retryWrapper: null,
+                    lastError: '',
+                    enqueuedAt: Date.now(),
+                    _loadingTimer: null,
+                    _loadingEl: null,
+                    _savedClampStyles: null,
+                    isShowingOriginal: false,
+                    status: 'pending'
+                };
+                siteItemsMap.set(syntheticId, virtItem);
+                collectorArray.push(virtItem);
+                return;
+            }
+            if (!element.dataset || element.dataset.lexiproSiteId) return;
             if (safeClosest(element, FR_FOREIGN_TRANSLATION_SELECTOR)) return;
 
             // 核心防御：防止父子节点重复收集、互踩覆盖
@@ -7093,6 +7267,8 @@ CRITICAL RULES:
                 id,
                 type,
                 element,
+                _virtualRun: null,
+                syntheticSegment: false,
                 origWrapper: null,
                 transContainer: null,
                 originalText: text,
@@ -7121,8 +7297,9 @@ CRITICAL RULES:
             let rectTop = 0;
             let rectBottom = 0;
             let hasRect = false;
-            if (item.element && typeof item.element.getBoundingClientRect === 'function') {
-                const r = item.element.getBoundingClientRect();
+            const anchorEl = item?.element || item?._virtualRun?.hostEl;
+            if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
+                const r = anchorEl.getBoundingClientRect();
                 rectTop = r.top || 0;
                 rectBottom = r.bottom !== undefined ? r.bottom : rectTop;
                 hasRect = true;
@@ -7231,9 +7408,10 @@ CRITICAL RULES:
         // FluentRead 180ms 延迟加载指示器（避免缓存命中或极速响应闪烁）
         function showDeferredLoadingIndicator(item) {
             hideLoadingIndicator(item);
-            if (!item || !item.element || typeof document.createElement !== 'function') return;
+            const targetEl = ensureItemMaterialized(item);
+            if (!item || !targetEl || typeof document.createElement !== 'function') return;
             item._loadingTimer = setTimeout(() => {
-                if (!item || item.status !== 'translating' || item.element.isConnected === false) return;
+                if (!item || item.status !== 'translating' || targetEl.isConnected === false) return;
                 if (!item._loadingEl) {
                     const loader = document.createElement('span');
                     loader.className = 'fluent-read-loading';
@@ -7242,7 +7420,7 @@ CRITICAL RULES:
                     loader.appendChild(document.createElement('i'));
                     loader.appendChild(document.createElement('i'));
                     loader.appendChild(document.createElement('i'));
-                    item.element.appendChild(loader);
+                    targetEl.appendChild(loader);
                     item._loadingEl = loader;
                 }
             }, 180);
@@ -7262,45 +7440,112 @@ CRITICAL RULES:
             }
         }
 
-        // FluentRead 排版防挤压保护：自动解除 line-clamp 截断并在 flex/grid/inline-block 盒子启用 contain: inline-size
+        // FluentRead 排版防挤压保护：
+        // 1) bilingualFlowLayout：检查元素及其祖先是否处于 shrink-to-fit / inline-block / 浮动上下文，仅对自有译文容器启用 contain: inline-size（不改变宿主宽高）；
+        // 2) truncation/height：仅在译文激活时临时解除元素及直属卡片标题容器的 line-clamp/截断限制，还原原文时完整复原。
+        const FR_INTRINSIC_DISPLAYS = new Set(['inline-block', 'inline-flex', 'inline-grid', 'inline-table']);
+        const FR_FLOAT_VALUES = new Set(['left', 'right', 'inline-start', 'inline-end']);
+
+        function applyBilingualFlowContainment(hostEl, contentEl) {
+            if (!hostEl || !contentEl || typeof contentEl.setAttribute !== 'function') return;
+            let intrinsic = false;
+            let cur = hostEl;
+            let depth = 0;
+            const seen = new Set();
+            while (cur && cur.nodeType === 1 && depth < 32 && !seen.has(cur)) {
+                seen.add(cur);
+                const cs = getComputedStyleSafe(cur);
+                if (cs) {
+                    const disp = String(cs.display || '').toLowerCase();
+                    const flt = String(cs.cssFloat || '').toLowerCase();
+                    if (FR_INTRINSIC_DISPLAYS.has(disp) || FR_FLOAT_VALUES.has(flt)) {
+                        intrinsic = true;
+                        break;
+                    }
+                    if (disp === 'table-cell') {
+                        const tbl = safeClosest(cur, 'table');
+                        const tblCs = tbl ? getComputedStyleSafe(tbl) : null;
+                        if (!tblCs || String(tblCs.tableLayout || '').toLowerCase() !== 'fixed') {
+                            intrinsic = true;
+                            break;
+                        }
+                    }
+                }
+                cur = cur.parentElement;
+                depth++;
+            }
+            if (intrinsic) {
+                contentEl.setAttribute('data-fr-flow-contained', 'true');
+            } else if (typeof contentEl.removeAttribute === 'function') {
+                contentEl.removeAttribute('data-fr-flow-contained');
+            }
+        }
+
         function applyLayoutProtections(item) {
             const el = item?.element;
             if (!el || !el.style) return;
-            const cs = getComputedStyleSafe(el);
-            if (cs) {
+            if (item._savedClampList && item._savedClampList.length > 0) return;
+
+            const savedList = [];
+            let cur = el;
+            for (let level = 0; level < 3 && cur && cur.nodeType === 1 && cur.style; level++) {
+                const tag = (cur.tagName || '').toUpperCase();
+                if (tag === 'BODY' || tag === 'HTML') break;
+                const cs = getComputedStyleSafe(cur);
+                if (!cs) break;
                 const clamp = cs.webkitLineClamp || cs.lineClamp;
-                const needsUnclamp = (clamp && clamp !== 'none' && clamp !== 'unset') ||
-                    (cs.overflow === 'hidden' && cs.maxHeight && cs.maxHeight !== 'none');
-                if (needsUnclamp && !item._savedClampStyles) {
-                    item._savedClampStyles = {
-                        webkitLineClamp: el.style.webkitLineClamp || '',
-                        maxHeight: el.style.maxHeight || '',
-                        overflow: el.style.overflow || ''
-                    };
-                    el.style.webkitLineClamp = 'unset';
-                    el.style.maxHeight = 'none';
-                    el.style.overflow = 'visible';
-                }
-                const disp = (cs.display || '').toLowerCase();
-                if (/^(?:inline-block|flex|inline-flex|grid|inline-grid|table-cell)$/.test(disp) || (cs.cssFloat && cs.cssFloat !== 'none')) {
-                    if (typeof el.setAttribute === 'function') {
-                        el.setAttribute('data-fr-flow-contained', 'true');
+                const overflowVal = String(cs.overflowY || cs.overflow || '').toLowerCase();
+                const isScrollable = overflowVal === 'auto' || overflowVal === 'scroll';
+                const hasClamp = clamp && clamp !== 'none' && clamp !== 'unset';
+                const hasClipMaxH = (overflowVal === 'hidden' || overflowVal === 'clip') &&
+                    cs.maxHeight && cs.maxHeight !== 'none' && cs.maxHeight !== 'unset';
+                const hasOverflowFixedH = level === 0 && !isScrollable &&
+                    (overflowVal === 'hidden' || overflowVal === 'clip') &&
+                    typeof cur.scrollHeight === 'number' && typeof cur.clientHeight === 'number' &&
+                    cur.scrollHeight > cur.clientHeight + 1;
+                if (hasClamp || hasClipMaxH || hasOverflowFixedH) {
+                    savedList.push({
+                        node: cur,
+                        webkitLineClamp: cur.style.webkitLineClamp || '',
+                        lineClamp: cur.style.lineClamp || '',
+                        maxHeight: cur.style.maxHeight || '',
+                        height: cur.style.height || '',
+                        overflow: cur.style.overflow || ''
+                    });
+                    if (hasClamp) {
+                        cur.style.webkitLineClamp = 'unset';
+                        cur.style.lineClamp = 'unset';
                     }
+                    if (hasClipMaxH) cur.style.maxHeight = 'unset';
+                    if (hasOverflowFixedH) cur.style.height = 'auto';
+                    if (hasClamp || hasClipMaxH) cur.style.overflow = 'visible';
                 }
+                cur = cur.parentElement;
+            }
+            if (savedList.length > 0) {
+                item._savedClampList = savedList;
             }
         }
 
         function restoreLayoutProtections(item) {
             const el = item?.element;
-            if (!el) return;
-            if (typeof el.removeAttribute === 'function') {
-                try { el.removeAttribute('data-fr-flow-contained'); } catch (e) {}
+            if (el && typeof el.removeAttribute === 'function') {
+                try {
+                    el.removeAttribute('data-fr-flow-contained');
+                    el.removeAttribute('data-fr-has-translation');
+                } catch (e) {}
             }
-            if (item._savedClampStyles && el.style) {
-                el.style.webkitLineClamp = item._savedClampStyles.webkitLineClamp;
-                el.style.maxHeight = item._savedClampStyles.maxHeight;
-                el.style.overflow = item._savedClampStyles.overflow;
-                item._savedClampStyles = null;
+            if (Array.isArray(item?._savedClampList)) {
+                item._savedClampList.forEach(entry => {
+                    if (entry?.node?.style) {
+                        entry.node.style.webkitLineClamp = entry.webkitLineClamp;
+                        entry.node.style.lineClamp = entry.lineClamp;
+                        entry.node.style.maxHeight = entry.maxHeight;
+                        entry.node.style.height = entry.height;
+                        entry.node.style.overflow = entry.overflow;
+                    }
+                });
+                item._savedClampList = null;
             }
         }
 
@@ -7314,7 +7559,8 @@ CRITICAL RULES:
         }
 
         function attachItemRetryControl(item) {
-            if (!item || !item.element || typeof document.createElement !== 'function') return;
+            const targetEl = ensureItemMaterialized(item);
+            if (!item || !targetEl || typeof document.createElement !== 'function') return;
             clearItemRetryControl(item);
             const wrapper = document.createElement('span');
             wrapper.className = 'fluent-read-retry-wrapper';
@@ -7333,7 +7579,7 @@ CRITICAL RULES:
                 retrySingleSiteItem(item);
             });
             wrapper.appendChild(btn);
-            item.element.appendChild(wrapper);
+            targetEl.appendChild(wrapper);
             item.retryWrapper = wrapper;
         }
 
@@ -7539,9 +7785,21 @@ CRITICAL RULES:
             }
         }
 
+        function unwrapOrigWrapperIfPresent(item) {
+            if (!item || !item.origWrapper || !item.element) return;
+            const wrapper = item.origWrapper;
+            if (wrapper.parentNode === item.element) {
+                while (wrapper.firstChild) {
+                    item.element.insertBefore(wrapper.firstChild, wrapper);
+                }
+                wrapper.remove();
+            }
+            item.origWrapper = null;
+        }
+
         // 核心渲染逻辑：应用 3 种翻译样式（保留原 DOM 树，应用 FluentRead 排版防挤压与内联公式代码还原）
         function applyItemStyle(item) {
-            if (!item || !item.element) return;
+            if (!item) return;
             hideLoadingIndicator(item);
 
             if (item.injectedNode && item.injectedNode.parentNode) {
@@ -7551,56 +7809,70 @@ CRITICAL RULES:
 
             if (!item.translatedText) {
                 restoreLayoutProtections(item);
+                unwrapOrigWrapperIfPresent(item);
+                if (item.syntheticSegment) unwrapSyntheticSegment(item);
                 return;
             }
-            clearItemRetryControl(item);
 
-            // 初始化或取得原生子节点的包装器（保留所有子节点及绑定在上面的原生事件监听）
-            let origWrapper = item.origWrapper;
-            if (!origWrapper || !origWrapper.isConnected) {
-                origWrapper = typeof item.element.querySelector === 'function'
-                    ? item.element.querySelector(':scope > .lexipro-orig-wrapper')
-                    : null;
-                if (!origWrapper) {
-                    origWrapper = document.createElement('span');
-                    origWrapper.className = 'lexipro-orig-wrapper';
-                    while (item.element.firstChild) {
-                        origWrapper.appendChild(item.element.firstChild);
-                    }
-                    item.element.appendChild(origWrapper);
-                }
-                item.origWrapper = origWrapper;
-            }
+            const targetEl = ensureItemMaterialized(item);
+            if (!targetEl) return;
+            clearItemRetryControl(item);
 
             let transContainer = item.transContainer;
             if (!transContainer || !transContainer.isConnected) {
-                transContainer = typeof item.element.querySelector === 'function'
-                    ? item.element.querySelector(':scope > .lexipro-trans-container')
+                transContainer = typeof targetEl.querySelector === 'function'
+                    ? targetEl.querySelector(':scope > .lexipro-trans-container')
                     : null;
                 item.transContainer = transContainer;
             }
 
             if (!isSiteShowingTranslation) {
                 item.isShowingOriginal = false;
-                if (origWrapper) origWrapper.style.display = '';
+                if (item.origWrapper) item.origWrapper.style.display = '';
                 if (transContainer) transContainer.style.display = 'none';
                 restoreLayoutProtections(item);
+                unwrapOrigWrapperIfPresent(item);
+                if (item.syntheticSegment) unwrapSyntheticSegment(item);
                 return;
             }
 
             if (item.isShowingOriginal) {
                 restoreLayoutProtections(item);
             } else {
+                if (typeof targetEl.setAttribute === 'function') {
+                    targetEl.setAttribute('data-fr-has-translation', 'true');
+                }
                 applyLayoutProtections(item);
             }
 
             if (siteTranslationStyle === 'replace') {
+                // 仅替换模式将原节点包裹在 .lexipro-orig-wrapper 中以便整体切换显隐
+                let origWrapper = item.origWrapper;
+                if (!origWrapper || !origWrapper.isConnected) {
+                    origWrapper = typeof targetEl.querySelector === 'function'
+                        ? targetEl.querySelector(':scope > .lexipro-orig-wrapper')
+                        : null;
+                    if (!origWrapper) {
+                        origWrapper = document.createElement('span');
+                        origWrapper.className = 'lexipro-orig-wrapper';
+                        while (targetEl.firstChild && targetEl.firstChild !== transContainer) {
+                            origWrapper.appendChild(targetEl.firstChild);
+                        }
+                        if (transContainer) {
+                            targetEl.insertBefore(origWrapper, transContainer);
+                        } else {
+                            targetEl.appendChild(origWrapper);
+                        }
+                    }
+                    item.origWrapper = origWrapper;
+                }
+
                 if (!transContainer) {
                     transContainer = document.createElement('font');
                     transContainer.className = 'immersive-translate-target-translation fluent-read-bilingual-content lexipro-trans-container';
                     transContainer.setAttribute('data-immersive-translate-translation-element-mark', '_');
                     transContainer.setAttribute('data-fr-translation-owned', 'true');
-                    item.element.appendChild(transContainer);
+                    targetEl.appendChild(transContainer);
                     item.transContainer = transContainer;
                 }
 
@@ -7657,8 +7929,9 @@ CRITICAL RULES:
                 });
 
                 transContainer.appendChild(toggleBtn);
+                applyBilingualFlowContainment(targetEl, transContainer);
             } else if (siteTranslationStyle === 'underline') {
-                if (origWrapper) origWrapper.style.display = '';
+                unwrapOrigWrapperIfPresent(item);
                 if (transContainer) transContainer.style.display = 'none';
 
                 const under = document.createElement('div');
@@ -7672,10 +7945,11 @@ CRITICAL RULES:
                 under.style.fontFamily = 'inherit';
                 under.style.opacity = '1';
                 renderProtectedTextInto(under, item.translatedText, item.protectedTokens);
-                item.element.appendChild(under);
+                targetEl.appendChild(under);
+                applyBilingualFlowContainment(targetEl, under);
                 item.injectedNode = under;
             } else if (siteTranslationStyle === 'card') {
-                if (origWrapper) origWrapper.style.display = '';
+                unwrapOrigWrapperIfPresent(item);
                 if (transContainer) transContainer.style.display = 'none';
 
                 const card = document.createElement('div');
@@ -7699,7 +7973,8 @@ CRITICAL RULES:
                     copyBtn.innerText = '已复制';
                     setTimeout(() => { copyBtn.innerText = '复制'; }, 2000);
                 });
-                item.element.appendChild(card);
+                targetEl.appendChild(card);
+                applyBilingualFlowContainment(targetEl, card);
                 item.injectedNode = card;
             }
         }
@@ -8286,6 +8561,10 @@ CRITICAL RULES:
             }
             if (observerTimer) clearTimeout(observerTimer);
             observerTimer = setTimeout(() => {
+                if (!isSiteShowingTranslation && !isSiteTranslating && !isCurrentSiteAutoTranslate()) {
+                    frDirtyRoots.clear();
+                    return;
+                }
                 const scanTargets = frDirtyRoots.size >= 32 || frDirtyRoots.size === 0 ? null : Array.from(frDirtyRoots);
                 frDirtyRoots.clear();
                 const found = collectSiteElements(scanTargets);
@@ -8455,12 +8734,12 @@ CRITICAL RULES:
         function startSiteEngine() {
             window.__lexipro_site_initialized = true;
             buildSiteFab();
-            collectSiteElements();
             if (document.body) {
                 siteObserver.observe(document.body, { childList: true, subtree: true });
             }
 
             if (isCurrentSiteAutoTranslate()) {
+                collectSiteElements();
                 setTimeout(() => {
                     runSiteTranslation();
                 }, 1500);

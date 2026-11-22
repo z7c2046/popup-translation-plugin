@@ -227,6 +227,110 @@ test('FluentRead Priority & DOM Algorithms: runtime behavior for structural/cont
     assert.equal(ctx.scoreFullPageCandidatePriority(bgStarvedItem, nowMs).band, 1, 'Offscreen item waiting >= 8000ms must promote to band 1');
 });
 
+test('Anti-Distortion Layout & Non-Invasive Vocab Highlights: Reuters/SPA pages stay unmutated before translation and protected during translation', () => {
+    const vm = require('node:vm');
+    const contentJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const userscript = fs.readFileSync(path.resolve(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
+
+    for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
+        // 1. Vocab highlight must use zero-border inset box-shadow instead of layout-shifting 1px/3px box borders & huge horizontal padding
+        assert.match(source, /\.\$\{CONFIG\.highlightClass\}[\s\S]*?border:\s*none\s*!important;[\s\S]*?box-shadow:\s*inset/, `${name}: highlight pills must avoid CSS box-border layout expansion`);
+        assert.doesNotMatch(source, /\.fluent-read-source-line\[data-fr-translation-segment="true"\]\s*\{\s*display:\s*inline-block;\s*width:\s*100%/, `${name}: idle source-line segments must not force width:100% inline-block before translation`);
+        assert.match(source, /function getNodeLayoutKind\(/, `${name} must port KISS Translator computed layout classification`);
+        assert.match(source, /function applyBilingualFlowContainment\(/, `${name} must port FluentRead bilingualFlowLayout containment on translation wrappers only`);
+        assert.match(source, /function shouldSkipNode\(node\)[\s\S]*?\[role="marquee"\][\s\S]*?\.sr-only/, `${name} vocab highlight must skip nav/ticker/marquee/sr-only elements`);
+    }
+
+    // 2. Execute getDirectInlineRuns (read-only default) & applyBilingualFlowContainment in VM
+    const startIdx = contentJs.indexOf('const FR_HARD_PRUNE_TAGS = new Set');
+    const endIdx = contentJs.indexOf('function collectSiteElements(');
+    const algoSlice = contentJs.slice(startIdx, endIdx);
+
+    const flowStart = contentJs.indexOf('const FR_INTRINSIC_DISPLAYS = new Set');
+    const flowEnd = contentJs.indexOf('// FluentRead 单段落失败重试控件');
+    const flowSlice = contentJs.slice(flowStart, flowEnd);
+
+    const makeMockDomNode = (tag, opts = {}) => {
+        const attrs = new Map(Object.entries(opts.attrs || {}));
+        return {
+            nodeType: 1,
+            tagName: tag.toUpperCase(),
+            className: opts.className || '',
+            innerText: opts.text || '',
+            textContent: opts.text || '',
+            childNodes: opts.childNodes || [],
+            children: opts.children || [],
+            style: opts.style || {},
+            parentElement: opts.parentElement || null,
+            classList: { contains: (c) => (opts.className || '').split(/\s+/).includes(c) },
+            getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+            setAttribute: (k, v) => attrs.set(k, String(v)),
+            removeAttribute: (k) => attrs.delete(k),
+            hasAttribute: (k) => attrs.has(k),
+            matches: () => false,
+            closest: () => null,
+            querySelector: (sel) => opts.blockChild ? { tagName: 'P' } : null,
+            insertBefore: () => { throw new Error('Read-only discovery must not call insertBefore'); },
+            dataset: opts.dataset || {},
+            _cs: opts.cs || { display: 'block', cssFloat: 'none' }
+        };
+    };
+
+    const hiddenSrOnly = makeMockDomNode('span', {
+        className: 'sr-only',
+        text: 'opens in new tab',
+        cs: { display: 'inline' }
+    });
+    const headlineNode = makeMockDomNode('h3', {
+        childNodes: [
+            { nodeType: 3, nodeValue: 'COP31 climate talks collapse as EU rejects deal ' },
+            hiddenSrOnly
+        ]
+    });
+
+    const mixedCard = makeMockDomNode('div', {
+        blockChild: true,
+        childNodes: [
+            { nodeType: 3, nodeValue: 'Direct breaking summary text before nested card block.' },
+            makeMockDomNode('p', { text: 'Nested paragraph body.' })
+        ],
+        children: [makeMockDomNode('p', { text: 'Nested paragraph body.' })]
+    });
+
+    const inlineFlexAncestor = makeMockDomNode('div', { cs: { display: 'inline-flex', cssFloat: 'none' } });
+    const hostCardTitle = makeMockDomNode('h3', { parentElement: inlineFlexAncestor, cs: { display: 'block', cssFloat: 'none' } });
+    const injectedTranslationNode = makeMockDomNode('div', { className: 'fluent-read-bilingual-content' });
+
+    const ctx = vm.createContext({
+        Set, Map, Array, Object, Math, RegExp, Date,
+        window: { getComputedStyle: (el) => el._cs || { display: 'block', fontFamily: 'Inter' } },
+        document: { createElement: () => ({}) },
+        IMMERSIVE_BLOCK_TAGS: new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'BLOCKQUOTE', 'ARTICLE', 'SECTION', 'DD', 'DT', 'FIGCAPTION']),
+        IMMERSIVE_EXCLUDE_TAGS: new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'SVG', 'MATH', 'NOSCRIPT', 'IFRAME', 'CANVAS', 'VIDEO', 'AUDIO', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'BUTTON']),
+        siteItemsMap: new Map(),
+        activePageRequests: new Set()
+    });
+
+    vm.runInContext(
+        `${algoSlice}\n${flowSlice}\nthis.protectInlineCodeAndFormulas = protectInlineCodeAndFormulas;\nthis.getDirectInlineRuns = getDirectInlineRuns;\nthis.applyBilingualFlowContainment = applyBilingualFlowContainment;`,
+        ctx
+    );
+
+    // 1. sr-only hidden span inside Reuters headline is stripped cleanly
+    const protectedHeadline = ctx.protectInlineCodeAndFormulas(headlineNode);
+    assert.equal(protectedHeadline.text, 'COP31 climate talks collapse as EU rejects deal');
+
+    // 2. getDirectInlineRuns returns virtual run descriptors without mutating live DOM (insertBefore throws if touched!)
+    const runs = ctx.getDirectInlineRuns(mixedCard);
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].__isVirtualInlineRun, true);
+
+    // 3. applyBilingualFlowContainment attaches data-fr-flow-contained ONLY on our translation wrapper, NEVER on host
+    ctx.applyBilingualFlowContainment(hostCardTitle, injectedTranslationNode);
+    assert.equal(injectedTranslationNode.getAttribute('data-fr-flow-contained'), 'true');
+    assert.equal(hostCardTitle.getAttribute('data-fr-flow-contained'), null);
+});
+
 test('Immersive Translate Design: popup.js connects general web pages to on-demand immersive dual translation', () => {
     const popupJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/popup.js'), 'utf8');
 
