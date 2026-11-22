@@ -550,26 +550,36 @@
             line-height: inherit !important;
             box-decoration-break: clone;
             -webkit-box-decoration-break: clone;
-            background: rgba(79, 70, 229, 0.08) !important;
-            color: inherit !important;
-            border: none;
-            border-bottom: 2px solid #4f46e5;
-            border-radius: 4px;
-            padding: 0 3px 1px;
+            background: linear-gradient(180deg, #fffdf0, #fef3c7) !important;
+            color: #78350f !important;
+            border: 1px solid #f59e0b;
+            border-bottom: 3px solid #d97706;
+            border-radius: 999px;
+            padding: 0 6px 1px;
+            box-shadow: 0 2px 0 rgba(217, 119, 6, 0.22);
             cursor: help;
             transition: background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
         }
         .${CONFIG.highlightClass}:hover {
-            background: rgba(79, 70, 229, 0.16) !important;
-            border-bottom-color: #3b82f6;
+            background: linear-gradient(180deg, #fef3c7, #fde68a) !important;
+            border-color: #d97706;
+            border-bottom-color: #b45309;
+            box-shadow: 0 3px 0 rgba(217, 119, 6, 0.3);
+            transform: translateY(-1px);
         }
         html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .${CONFIG.highlightClass} {
-            background: rgba(99, 102, 241, 0.18) !important;
-            border-bottom-color: #818cf8;
+            background: linear-gradient(180deg, #3a3016, #2b2310) !important;
+            color: #fde047 !important;
+            border: 1px solid rgba(250, 204, 21, 0.55);
+            border-bottom: 3px solid #ca8a04;
+            box-shadow: 0 2px 0 rgba(202, 138, 4, 0.28);
         }
         html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .${CONFIG.highlightClass}:hover {
-            background: rgba(99, 102, 241, 0.28) !important;
-            border-bottom-color: #60a5fa;
+            background: linear-gradient(180deg, #4a3c19, #362c12) !important;
+            border-color: #facc15;
+            border-bottom-color: #eab308;
+            box-shadow: 0 3px 0 rgba(234, 179, 8, 0.35);
+            transform: translateY(-1px);
         }
         html[data-lexipro-skin="animal_island"] .${CONFIG.highlightClass} {
             background:
@@ -602,11 +612,11 @@
         }
         html[data-lexipro-skin="animal_island"] .${CONFIG.highlightClass}:hover {
             background:
-                radial-gradient(circle, rgba(25, 200, 185, .28) 1.5px, transparent 1.6px),
-                #e8faf5 !important;
-            border-color: #82d5bb;
-            border-bottom-color: #60bba5;
-            box-shadow: 0 3px 0 rgba(130, 213, 187, .9);
+                radial-gradient(circle, rgba(245, 195, 28, .42) 1.5px, transparent 1.6px),
+                #ffefc2 !important;
+            border-color: #e6ba4a;
+            border-bottom-color: #c9972c;
+            box-shadow: 0 3px 0 rgba(212, 177, 90, .85);
             transform: translateY(-1px);
         }
     `);
@@ -1886,10 +1896,15 @@
         }
 
         /* ================= 动森皮肤补充状态（收藏星标 & 单词点击胶囊） ================= */
-        :host([data-skin="animal_island"]) .imt-action-btn.imt-favorited {
+        :host([data-skin="animal_island"]) .imt-action-btn.imt-favorited,
+        :host([data-skin="animal_island"]) .imt-action-btn.imt-favorited:hover,
+        :host([data-skin="animal_island"]) #imt-star-btn:hover,
+        :host([data-skin="animal_island"]) #imt-quick-star-btn:hover {
             color: #d6a943;
             border-color: #e6ba4a;
+            border-bottom-color: #c9972c;
             background: linear-gradient(180deg, #fffdf0, #ffefc2);
+            box-shadow: 0 3px 0 rgba(214, 169, 67, .28);
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule {
@@ -2102,12 +2117,10 @@
             box-shadow: 0 1px 0 rgba(79, 70, 229, 0.14);
         }
 
-        :host([data-skin="modern"]) #imt-star-btn:hover,
-        :host([data-skin="modern"]) #imt-quick-star-btn:hover {
-            color: #eab308;
-        }
-
-        :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited {
+        :host([data-skin="modern"][data-theme="light"]) #imt-star-btn:hover,
+        :host([data-skin="modern"][data-theme="light"]) #imt-quick-star-btn:hover,
+        :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited,
+        :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited:hover {
             border: 1px solid #f59e0b;
             border-bottom-width: 3px;
             border-bottom-color: #d97706;
@@ -2116,7 +2129,10 @@
             box-shadow: 0 2px 0 rgba(217, 119, 6, 0.22);
         }
 
-        :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited {
+        :host([data-skin="modern"][data-theme="dark"]) #imt-star-btn:hover,
+        :host([data-skin="modern"][data-theme="dark"]) #imt-quick-star-btn:hover,
+        :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited,
+        :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited:hover {
             border: 1px solid rgba(250, 204, 21, 0.5);
             border-bottom-width: 3px;
             border-bottom-color: #ca8a04;

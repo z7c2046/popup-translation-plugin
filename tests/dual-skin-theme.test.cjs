@@ -222,6 +222,26 @@ test('Modern Skin Tactile & Speaker Alignment: buttons and speakers share Animal
     }
 });
 
+test('Unified Yellow Vocab Highlight: page highlight pills and star buttons use yellow theme across Modern and Animal Island skins', () => {
+    for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
+        const highlightCss = section(source, '// ================= 注入主页面高亮 CSS =================', '.imt-word-click-active');
+        assert.match(highlightCss, /#fef3c7/, `${name}: base/modern highlight pill must use warm yellow background`);
+        assert.match(highlightCss, /border-radius:\s*999px;/, `${name}: modern highlight pill must use pill shape`);
+        assert.match(highlightCss, /#fff8d7/, `${name}: animal_island highlight pill must keep yellow background`);
+        assert.doesNotMatch(highlightCss, /rgba\(79,\s*70,\s*229/, `${name}: vocab highlight pill must not revert to purple`);
+        assert.match(
+            source,
+            /:host\(\[data-skin="animal_island"\]\)\s*\.imt-action-btn\.imt-favorited[\s\S]*?#imt-star-btn:hover/,
+            `${name}: animal_island star button hover/favorited must stay unified yellow`
+        );
+        assert.match(
+            source,
+            /:host\(\[data-skin="modern"\]\[data-theme="light"\]\)\s*#imt-star-btn:hover[\s\S]*?#fef3c7/,
+            `${name}: modern light star button hover/favorited must stay unified yellow`
+        );
+    }
+});
+
 test('Animal Island Wallpaper Picker: background only updates on tile click, never on mouse hover', async () => {
     const helperDefs = section(optionsJs, 'const DEFAULT_CONFIG =', "document.addEventListener('DOMContentLoaded'");
     const pickerDefs = section(optionsJs, '  function renderAnimalBgPicker() {', '  // 侧边栏分栏导航切换');
