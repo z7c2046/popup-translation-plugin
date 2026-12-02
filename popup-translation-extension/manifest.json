@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Popup Translation - AI 划词翻译与生词高亮 (含 Reddit & 路透社一键翻译)",
-  "version": "4.12.0",
-  "description": "全网页 AI 划词翻译、动森 UI 字典弹窗、Notion 生词库增量同步与页面生词高亮。专属适配 Reddit 与路透社一键双语翻译，集成 Kokoro 离线神经网络高清发音。",
+  "version": "4.13.0",
+  "description": "全网页 AI 划词翻译、双皮肤字典弹窗、本地/Notion 生词高亮与导出。支持快捷查词框、沉浸式双语翻译及 Kokoro 本地神经网络发音。",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -36,8 +36,18 @@
   "permissions": [
     "storage",
     "activeTab",
-    "offscreen"
+    "offscreen",
+    "declarativeNetRequest"
   ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "edge_tts_headers",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
   },

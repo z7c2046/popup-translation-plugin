@@ -4,6 +4,7 @@
  */
 
 import { KokoroTTS, env } from './lib/kokoro.web.js';
+import { synthesizeEdgeSpeech } from './lib/edge-tts-client.js';
 
 // 锁定 ONNX Runtime Web 本地扩展资源路径，绝对不向外网 jsdelivr 发起动态模块请求
 if (env && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
@@ -200,10 +201,54 @@ async function playSpeech(text, voice = 'af_heart', speed = 1.0) {
   });
 }
 
+async function playEdgeTtsAudio(text, langHint = '', voice = '', epoch = null) {
+  if (!text || !String(text).trim()) return { success: false, error: 'Empty text' };
+  const result = await synthesizeEdgeSpeech(text, {
+    langHint,
+    enVoice: langHint !== 'ja' && voice ? voice : '',
+    jaVoice: langHint === 'ja' && voice ? voice : ''
+  });
+  if (typeof epoch === 'number' && epoch < currentAudioEpoch) {
+    return { success: false, aborted: true };
+  }
+  const blob = new Blob([result.buffer], { type: 'audio/mpeg' });
+  const blobUrl = URL.createObjectURL(blob);
+  const res = await playAudioDataUrl(blobUrl);
+  return { ...res, voice: result.voice, lang: result.lang };
+}
+
 // 监听来自扩展后台的调度指令
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.target !== 'offscreen') {
     return false;
+  }
+
+  // 0. 微软 Edge 在线神经语音 (Chrome 全平台支持英/日/中)
+  if (message.type === 'EDGE_AUDIO_PLAY') {
+    if (typeof message.epoch === 'number') {
+      if (message.epoch < currentAudioEpoch) {
+        sendResponse({ success: false, aborted: true });
+        return true;
+      }
+      currentAudioEpoch = message.epoch;
+    }
+    playEdgeTtsAudio(message.text, message.langHint || '', message.voice || '', message.epoch ?? null)
+      .then(res => sendResponse(res))
+      .catch(err => sendResponse({ success: false, error: err?.message || String(err) }));
+    return true;
+  }
+
+  if (message.type === 'EDGE_AUDIO_STOP') {
+    if (typeof message.epoch === 'number' && message.epoch < currentAudioEpoch) {
+      sendResponse({ success: true, ignored: true });
+      return true;
+    }
+    if (typeof message.epoch === 'number') {
+      currentAudioEpoch = message.epoch;
+    }
+    stopCurrentAudio();
+    sendResponse({ success: true });
+    return true;
   }
 
   // 0. 播放本地原生伴侣服务音频 Data URL

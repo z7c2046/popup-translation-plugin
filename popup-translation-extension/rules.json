@@ -1,0 +1,33 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        {
+          "header": "Origin",
+          "operation": "set",
+          "value": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold"
+        },
+        {
+          "header": "User-Agent",
+          "operation": "set",
+          "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"
+        },
+        {
+          "header": "Cookie",
+          "operation": "set",
+          "value": "muid=4A7E91D2B8C34F109E2A5C7D8F1B3E60;"
+        }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||speech.platform.bing.com/",
+      "resourceTypes": [
+        "websocket",
+        "xmlhttprequest"
+      ]
+    }
+  }
+]

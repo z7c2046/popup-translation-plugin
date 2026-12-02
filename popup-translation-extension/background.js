@@ -165,7 +165,55 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  // 4. 本地原生伴侣发音服务代理（绕过网页 Mixed Content / PNA / CSP 限制）
+  // 4. 微软 Edge 在线神经语音（Chrome 内经 DNR + Offscreen 原生直连英/日/中神经发音）
+  if (message.type === 'EDGE_TTS_PLAY') {
+    const myEpoch = ++localTtsEpoch;
+    if (activeLocalTtsAbort) {
+      try { activeLocalTtsAbort.abort('superseded'); } catch (e) {}
+      activeLocalTtsAbort = null;
+    }
+    ensureOffscreenDocument()
+      .then(() => {
+        if (myEpoch !== localTtsEpoch) return { success: false, aborted: true };
+        return chrome.runtime.sendMessage({
+          type: 'EDGE_AUDIO_PLAY',
+          target: 'offscreen',
+          text: message.text,
+          langHint: message.langHint || '',
+          voice: message.voice || '',
+          epoch: myEpoch
+        });
+      })
+      .then(res => {
+        resetOffscreenIdleTimer();
+        sendResponse(res || { success: false });
+      })
+      .catch(() => sendResponse({ success: false }));
+    return true;
+  }
+
+  if (message.type === 'EDGE_TTS_STOP') {
+    const stopEpoch = ++localTtsEpoch;
+    if (activeLocalTtsAbort) {
+      try { activeLocalTtsAbort.abort('stopped'); } catch (e) {}
+      activeLocalTtsAbort = null;
+    }
+    if (typeof chrome !== 'undefined' && chrome.offscreen && typeof chrome.offscreen.hasDocument === 'function') {
+      chrome.offscreen.hasDocument()
+        .then(has => {
+          if (has && stopEpoch === localTtsEpoch) {
+            return chrome.runtime.sendMessage({ type: 'EDGE_AUDIO_STOP', target: 'offscreen', epoch: stopEpoch }).catch(() => {});
+          }
+        })
+        .catch(() => {})
+        .finally(() => sendResponse({ success: true }));
+    } else {
+      sendResponse({ success: true });
+    }
+    return true;
+  }
+
+  // 5. 本地原生伴侣发音服务代理（绕过网页 Mixed Content / PNA / CSP 限制）
   if (message.type === 'LOCAL_TTS_PLAY') {
     handleLocalTtsPlay(message.url)
       .then(res => sendResponse(res))
