@@ -11,7 +11,15 @@
     <!-- 头部：品牌、当前状态与设置入口 -->
     <header class="header">
       <div class="brand">
-        <span class="brand-icon">译</span>
+        <span class="brand-icon" aria-hidden="true">
+          <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" fill="currentColor" fill-opacity="0.14"/>
+            <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9.1 10.3H14.7M11.9 8.6V10.3M10.1 10.5C10.55 12.35 11.85 13.7 13.85 14.5M13.7 10.5C13.25 12.35 11.95 13.7 9.95 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.3 2.5L19.1 4.6L21.2 5.4L19.1 6.2L18.3 8.3L17.5 6.2L15.4 5.4L17.5 4.6Z" fill="currentColor"/>
+          </svg>
+        </span>
         <div class="brand-text">
           <h1 class="brand-name">Popup Translation</h1>
           <div class="brand-sub">
@@ -27,6 +35,32 @@
         </svg>
       </button>
     </header>
+
+    <!-- AI 智能翻译工作台入口（点击在新标签页打开内置 AI Translator） -->
+    <section class="translator-launch-section" aria-label="AI 智能翻译工作台">
+      <button type="button" id="btn-open-translator" class="translator-launch-btn" title="在新标签页打开 AI 智能翻译工作台">
+        <div class="translator-launch-left">
+          <span class="translator-launch-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 8l6 6"/>
+              <path d="M4 14l6-6 2-3"/>
+              <path d="M2 5h12"/>
+              <path d="M7 2h1"/>
+              <path d="M22 22l-5-10-5 10"/>
+              <path d="M14 18h6"/>
+            </svg>
+          </span>
+          <div class="translator-launch-copy">
+            <span class="translator-launch-title">打开 AI 翻译工作台</span>
+            <span class="translator-launch-sub">输入翻译 · 英/日双语词典与深度解析</span>
+          </div>
+        </div>
+        <svg class="translator-launch-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="7" y1="17" x2="17" y2="7"/>
+          <polyline points="7 7 17 7 17 17"/>
+        </svg>
+      </button>
+    </section>
 
     <!-- 当前网站主操作按钮 -->
     <section class="site-card" id="site-card">
@@ -44,16 +78,23 @@
       </div>
 
       <div id="special-action-box" class="action-wrap" style="display: none;">
-        <button class="primary-btn" id="btn-site-translate">
-          <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="2" y1="12" x2="22" y2="12"/>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-          </svg>
-          <span id="btn-site-translate-text">一键翻译全页内容</span>
-        </button>
-        <div class="sub-row">
-          <button id="btn-disable-immersion" class="text-link-btn">退出沉浸式</button>
+        <div class="split-action-row">
+          <button class="primary-btn split-btn" id="btn-site-translate" title="翻译当前网页全文内容（快捷键 Alt+T）">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+            <span id="btn-site-translate-text">翻译全部</span>
+          </button>
+          <button class="warning-btn split-btn" id="btn-disable-immersion" title="关闭此网站沉浸式翻译">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>退出沉浸式翻译</span>
+          </button>
         </div>
       </div>
     </section>

@@ -12,7 +12,15 @@
       <!-- 左侧导航侧边栏 -->
       <aside class="sidebar" aria-label="设置导航">
         <div class="sidebar-brand">
-          <span class="brand-icon">译</span>
+          <span class="brand-icon" aria-hidden="true">
+            <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" fill="currentColor" fill-opacity="0.14"/>
+              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.1 10.3H14.7M11.9 8.6V10.3M10.1 10.5C10.55 12.35 11.85 13.7 13.85 14.5M13.7 10.5C13.25 12.35 11.95 13.7 9.95 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18.3 2.5L19.1 4.6L21.2 5.4L19.1 6.2L18.3 8.3L17.5 6.2L15.4 5.4L17.5 4.6Z" fill="currentColor"/>
+            </svg>
+          </span>
           <div class="brand-info">
             <h1>Popup Translation</h1>
           </div>
@@ -66,22 +74,22 @@
               <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
               <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
             </svg>
-            <span>Notion 同步</span>
+            <span>生词本与同步</span>
           </button>
         </nav>
 
         <div class="sidebar-footer">
-          <span class="version-pill">v4.12.0</span>
+          <span class="version-pill">v4.13.0</span>
           <button type="button" id="btn-reset" class="btn-reset-link">恢复出厂配置</button>
         </div>
       </aside>
 
-      <!-- 右侧纯白主内容工作区 -->
+      <!-- 右侧主内容工作区 -->
       <div class="workspace">
         <header class="workspace-topbar">
           <div class="topbar-heading">
             <h2 id="active-panel-title" class="topbar-title">阅读与外观</h2>
-            <p id="panel-subtitle" class="topbar-subtitle">设置译文的呈现方式、排版样式与界面外观。</p>
+            <p id="panel-subtitle" class="topbar-subtitle">设置译文的呈现方式、划词交互触发策略与界面双皮肤外观。</p>
           </div>
           <div class="topbar-actions">
             <span id="save-msg" class="save-msg" aria-live="polite"></span>
@@ -91,22 +99,70 @@
                 <polyline points="17 21 17 13 7 13 7 21"/>
                 <polyline points="7 3 7 8 15 8"/>
               </svg>
-              <span>保存全部设置</span>
+              <span id="btn-save-label">保存全部设置</span>
             </button>
           </div>
         </header>
 
+        <!-- 新手未配置 AI 密钥时的温和引导条 -->
+        <div id="onboarding-ai-banner" class="onboarding-banner" style="display: none;">
+          <div class="onboarding-banner-copy">
+            <svg class="onboarding-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>尚未配置 AI 翻译密钥，当前仅启用基础单词简明速查。填写免费 SiliconFlow Key 或 Kimi Token 后即可解锁 AI 深度例句与沉浸式全文精翻。</span>
+          </div>
+          <button type="button" id="btn-banner-go-ai" class="btn btn-compact btn-secondary">前往配置 ↗</button>
+        </div>
+
         <main class="workspace-body">
           <!-- 1. 阅读与外观 -->
-          <section class="settings-panel is-active" id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" data-title="阅读与外观" data-subtitle="设置译文的呈现方式、排版样式与界面外观。">
+          <section class="settings-panel is-active" id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" data-title="阅读与外观" data-subtitle="设置译文的呈现方式、划词交互触发策略与界面双皮肤外观。">
             <div class="card">
+              <div class="card-section">
+                <h3 class="card-title">
+                  <svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                  </svg>
+                  <span>划词与快捷键交互</span>
+                </h3>
+
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="selection-trigger-select">划词触发方式</label>
+                    <select id="selection-trigger-select" class="form-control">
+                      <option value="click">点击小图标触发 (默认 · 防误触)</option>
+                      <option value="hover">鼠标移入小图标自动触发</option>
+                      <option value="direct">划词松手立即弹出译文</option>
+                      <option value="alt_select">仅按住 Alt 键划词时触发 (写代码推荐)</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="chinese-selection-select">中文划词中译英策略</label>
+                    <select id="chinese-selection-select" class="form-control">
+                      <option value="word_only">仅单个中文词语触发中译英 (推荐)</option>
+                      <option value="always">任意中文词句均可划词英译</option>
+                      <option value="off">关闭中文划词 (仅响应外文选区)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <p class="field-hint">支持按 <code>Esc</code> 快速关闭查词弹窗、按 <code>Alt+T</code> 一键开启或切换全页双语翻译，以及在任意输入框连敲 3 次空格将输入内容双向互译。</p>
+              </div>
+
+              <div class="card-divider"></div>
+
               <div class="card-section">
                 <h3 class="card-title">
                   <svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
                     <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
                   </svg>
-                  <span>阅读呈现与排版</span>
+                  <span>阅读呈现与视觉皮肤</span>
                 </h3>
 
                 <div class="form-grid-2">
@@ -114,16 +170,16 @@
                     <label for="site-style-select">呈现模式</label>
                     <select id="site-style-select" class="form-control">
                       <option value="replace">中文阅读 (原生排版)</option>
-                      <option value="underline">双语对照</option>
-                      <option value="card">译文卡片</option>
+                      <option value="underline">双语对照 (左导引线防串行)</option>
+                      <option value="card">译文卡片 (自适应网页底色)</option>
                     </select>
                   </div>
 
                   <div class="form-group">
                     <label for="ui-theme-select">界面视觉皮肤</label>
                     <select id="ui-theme-select" class="form-control">
-                      <option value="modern">现代极简 (深浅自适应)</option>
-                      <option value="animal_island">动森经典</option>
+                      <option value="modern">现代极简 (扁平微边框)</option>
+                      <option value="animal_island">动森经典 (3D 触感按键)</option>
                     </select>
                   </div>
                 </div>
@@ -141,13 +197,27 @@
                   </div>
                 </div>
 
-                <!-- 动森背景壁纸选择器（仅 animal_island 皮肤显示） -->
+                <!-- 动森昼夜模式开关与背景壁纸选择器（仅 animal_island 皮肤显示） -->
                 <div class="skin-subpanel" id="animal-bg-group" style="display: none; margin-top: 18px;">
-                  <div class="label-between" style="margin-bottom: 10px;">
-                    <label>背景壁纸</label>
-                    <span id="animal-bg-current-badge" class="aiu-bg-current-badge">奶油色波点</span>
+                  <div class="form-group" style="margin-bottom: 16px;">
+                    <div class="label-between" style="margin-bottom: 8px;">
+                      <label>岛屿昼夜氛围</label>
+                    </div>
+                    <div class="segmented-control-track" id="animal-color-mode-control" role="radiogroup" aria-label="动森昼夜色彩模式">
+                      <div class="segmented-indicator" id="animal-color-indicator"></div>
+                      <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-animal-mode="light">晴空昼色</button>
+                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="dark">露营星夜</button>
+                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="auto">跟随系统</button>
+                    </div>
                   </div>
-                  <div class="aiu-bg-picker-grid" id="animal-bg-grid" role="radiogroup" aria-label="动森背景壁纸"></div>
+
+                  <div id="animal-wallpaper-subbox">
+                    <div class="label-between" style="margin-bottom: 10px;">
+                      <label>背景壁纸</label>
+                      <span id="animal-bg-current-badge" class="aiu-bg-current-badge">奶油色波点</span>
+                    </div>
+                    <div class="aiu-bg-picker-grid" id="animal-bg-grid" role="radiogroup" aria-label="动森背景壁纸"></div>
+                  </div>
                 </div>
               </div>
 
@@ -204,10 +274,22 @@
                 <div class="form-group">
                   <label for="tts-engine-select">语音发音引擎</label>
                   <select id="tts-engine-select" class="form-control">
-                    <option value="local_service">本地原生服务 (Kokoro + MeloTTS · 推荐)</option>
+                    <option value="edge">微软 Edge 在线神经语音 (英/日双语推荐)</option>
+                    <option value="local_service">本地原生服务 (Kokoro + MeloTTS)</option>
                     <option value="youdao">有道词典在线发音</option>
-                    <option value="edge">Edge 浏览器自然发音</option>
                   </select>
+                </div>
+
+                <!-- 微软 Edge 神经语音说明与英/日双语试听面板 -->
+                <div class="local-service-card" id="edge-tts-group" style="display: none;">
+                  <div class="local-service-header">
+                    <span class="local-service-title">微软神经语音 (Chrome 直连)</span>
+                    <span class="status-badge status-ready">英 / 日 / 中统一引擎</span>
+                  </div>
+                  <div class="button-group" style="margin-top: 0;">
+                    <button type="button" id="btn-test-edge-en" class="btn btn-secondary btn-compact">试听英文 (Aria)</button>
+                    <button type="button" id="btn-test-edge-ja" class="btn btn-secondary btn-compact">试听日语 (Nanami)</button>
+                  </div>
                 </div>
 
                 <!-- 本地原生服务配置面板 -->
@@ -244,7 +326,7 @@
           </section>
 
           <!-- 3. 站点规则 -->
-          <section class="settings-panel" id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" data-title="站点规则" data-subtitle="管理进站自动翻译域名白名单与生词高亮排除名单。">
+          <section class="settings-panel" id="panel-sites" role="tabpanel" aria-labelledby="tab-sites" data-title="站点规则" data-subtitle="清晰管理沉浸式增强站点、进站自动翻译白名单与生词高亮排除名单。">
             <div class="panel-grid-2">
               <div class="card">
                 <h3 class="card-title">
@@ -254,8 +336,8 @@
                   <span>进站自动翻译名单</span>
                 </h3>
                 <div class="form-group">
-                  <label for="auto-translate-sites-input">自动翻译域名</label>
-                  <textarea id="auto-translate-sites-input" class="form-control mono-textarea" rows="8" placeholder="每行一个域名，如 reuters.com"></textarea>
+                  <label for="auto-translate-sites-input">打开网页即自动开始全文翻译（保存时自动加入沉浸式增强）</label>
+                  <textarea id="auto-translate-sites-input" class="form-control mono-textarea" rows="7" placeholder="每行一个域名，如 reuters.com"></textarea>
                 </div>
               </div>
 
@@ -268,9 +350,24 @@
                   <span>生词高亮排除名单</span>
                 </h3>
                 <div class="form-group">
-                  <label for="excluded-sites-input">排除域名</label>
-                  <textarea id="excluded-sites-input" class="form-control mono-textarea" rows="8" placeholder="每行一个域名，如 tradingview.com"></textarea>
+                  <label for="excluded-sites-input">完全禁用生词高亮与右下角悬浮球的网站</label>
+                  <textarea id="excluded-sites-input" class="form-control mono-textarea" rows="7" placeholder="每行一个域名，如 tradingview.com"></textarea>
                 </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top: 18px;">
+              <h3 class="card-title">
+                <svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="2" y1="12" x2="22" y2="12"/>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <span>已开启沉浸式增强网站（手动按需翻译 + 单词点击查词）</span>
+              </h3>
+              <div class="form-group">
+                <label for="immersion-sites-input">除默认支持的 reddit.com 与 reuters.com 外，在此名单中的网站会显示右下角沉浸式悬浮入口</label>
+                <textarea id="immersion-sites-input" class="form-control mono-textarea" rows="5" placeholder="每行一个域名，如 news.ycombinator.com"></textarea>
               </div>
             </div>
           </section>
@@ -328,7 +425,10 @@
                     </svg>
                     <span>SiliconFlow AI 配置</span>
                   </h3>
-                  <span id="sf-active-badge" class="engine-active-badge">当前使用</span>
+                  <div class="card-title-actions">
+                    <span id="sf-active-badge" class="engine-active-badge">当前使用</span>
+                    <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" rel="noopener noreferrer" class="external-link">获取免费 API Key ↗</a>
+                  </div>
                 </div>
 
                 <div class="form-group">
@@ -414,8 +514,35 @@
             </div>
           </section>
 
-          <!-- 5. Notion 同步 -->
-          <section class="settings-panel" id="panel-notion" role="tabpanel" aria-labelledby="tab-notion" data-title="Notion 同步" data-subtitle="连接 Notion 生词本数据库以启用增量同步与页面高亮。">
+          <!-- 5. 生词本与同步（保留 id="panel-notion" 兼容既有路由与测试） -->
+          <section class="settings-panel" id="panel-notion" role="tabpanel" aria-labelledby="tab-notion" data-title="生词本与同步" data-subtitle="开箱即用的本地生词高亮词库管理、CSV 导出，以及可选的 Notion 数据库增量同步。">
+            <!-- 本地生词本管理卡片 -->
+            <div class="card">
+              <div class="card-section">
+                <div class="card-title-row">
+                  <h3 class="card-title">
+                    <svg class="title-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                    </svg>
+                    <span>本地生词本管理</span>
+                  </h3>
+                  <div class="card-title-actions">
+                    <span id="local-vocab-count-badge" class="engine-active-badge">0 词</span>
+                    <button type="button" id="btn-export-vocab-csv" class="btn btn-secondary btn-compact">导出 CSV (Anki/Excel)</button>
+                  </div>
+                </div>
+
+                <p class="field-hint" style="margin-bottom: 14px;">无需配置 Notion 即可直接在划词弹窗或快捷查词框中点击星标收藏生词，并在所有未排除网页上自动高亮显示。</p>
+
+                <div class="vocab-toolbar">
+                  <input type="text" id="vocab-search-input" class="form-control" placeholder="搜索单词或中文释义...">
+                </div>
+
+                <div id="local-vocab-list" class="vocab-list-box" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <!-- 可选的 Notion 云同步卡片 -->
             <div class="card">
               <div class="card-section">
                 <h3 class="card-title">
@@ -423,7 +550,7 @@
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
                     <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
                   </svg>
-                  <span>Notion 生词本同步</span>
+                  <span>Notion 数据库云同步（可选增强）</span>
                 </h3>
 
                 <div class="form-group">

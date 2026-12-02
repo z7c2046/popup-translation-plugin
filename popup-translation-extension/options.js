@@ -1,12 +1,15 @@
 /**
  * Popup Translation - Options Script
- * 遵循 GEMINI_TRANSLATION_UX_BLUEPRINT 规范：真实保存语义、静态排版预览、深浅自适应与请求连通性测试
+ * 遵循 GEMINI_TRANSLATION_UX_BLUEPRINT 规范：即时自动同步与真实保存语义、静态排版预览、双皮肤深浅自适应、本地生词本管理与连通性测试
  */
 
 const DEFAULT_CONFIG = {
   lexipro_ui_theme: 'modern',
   lexipro_modern_color_mode: 'auto',
+  lexipro_animal_color_mode: 'light',
   lexipro_animal_background: 'default',
+  lexipro_selection_trigger_mode: 'click',
+  lexipro_chinese_selection_mode: 'word_only',
   lexipro_llm_provider: 'siliconflow',
   lexipro_sf_model: 'Qwen/Qwen2.5-7B-Instruct',
   lexipro_sf_api_key: '',
@@ -17,11 +20,12 @@ const DEFAULT_CONFIG = {
   lexipro_excluded_sites: [],
   lexipro_notion_token: '',
   lexipro_notion_database_id: '',
+  lexipro_notion_data_v5: '[]',
   lexipro_site_translation_style: 'replace',
   lexipro_site_auto_translate: false,
   lexipro_auto_translate_sites: [],
   lexipro_immersion_sites: [],
-  lexipro_tts_engine: 'local_service',
+  lexipro_tts_engine: 'edge',
   lexipro_kokoro_voice: 'af_heart',
   lexipro_local_tts_url: 'http://127.0.0.1:18080'
 };
@@ -60,6 +64,11 @@ function normalizeColorMode(val) {
   return 'auto';
 }
 
+function normalizeAnimalColorMode(val) {
+  if (val === 'dark' || val === 'auto') return val;
+  return 'light';
+}
+
 function normalizeAnimalBg(val) {
   return ANIMAL_BACKGROUNDS.some(bg => bg.id === val) ? val : 'default';
 }
@@ -68,8 +77,20 @@ function normalizeLlmProvider(val) {
   return val === 'kimi_free' ? 'kimi_free' : 'siliconflow';
 }
 
+function normalizeSelectionTriggerMode(val) {
+  if (val === 'hover' || val === 'direct' || val === 'alt_select') return val;
+  return 'click';
+}
+
+function normalizeChineseSelectionMode(val) {
+  if (val === 'off' || val === 'always') return val;
+  return 'word_only';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   const themeSelect = document.getElementById('ui-theme-select');
+  const selectionTriggerSelect = document.getElementById('selection-trigger-select');
+  const chineseSelectionSelect = document.getElementById('chinese-selection-select');
   const llmProviderSelect = document.getElementById('llm-provider-select');
   const sfActiveBadge = document.getElementById('sf-active-badge');
   const kimiActiveBadge = document.getElementById('kimi-active-badge');
@@ -84,6 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const autoPronounceCheck = document.getElementById('auto-pronounce-check');
   const excludedSitesInput = document.getElementById('excluded-sites-input');
   const autoTranslateSitesInput = document.getElementById('auto-translate-sites-input');
+  const immersionSitesInput = document.getElementById('immersion-sites-input');
   const notionTokenInput = document.getElementById('notion-token-input');
   const notionDbInput = document.getElementById('notion-db-input');
   const siteStyleSelect = document.getElementById('site-style-select');
@@ -96,6 +118,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const kokoroMsg = document.getElementById('kokoro-msg');
 
   const localServiceGroup = document.getElementById('local-service-group');
+  const edgeTtsGroup = document.getElementById('edge-tts-group');
+  const btnTestEdgeEn = document.getElementById('btn-test-edge-en');
+  const btnTestEdgeJa = document.getElementById('btn-test-edge-ja');
   const localServiceUrlInput = document.getElementById('local-service-url');
   const localServiceStatusBadge = document.getElementById('local-service-status-badge');
   const btnCheckLocalService = document.getElementById('btn-check-local-service');
@@ -110,6 +135,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnTestNotion = document.getElementById('btn-test-notion');
   const testNotionResult = document.getElementById('test-notion-result');
   const btnSave = document.getElementById('btn-save');
+  const btnSaveLabel = document.getElementById('btn-save-label');
   const btnReset = document.getElementById('btn-reset');
   const saveMsg = document.getElementById('save-msg');
   const previewBox = document.getElementById('preview-box');
@@ -118,6 +144,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const modernColorIndicator = document.getElementById('modern-color-indicator');
   const modernColorButtons = Array.from(document.querySelectorAll('#modern-color-mode-control .segmented-tab-btn'));
   const animalBgGroup = document.getElementById('animal-bg-group');
+  const animalColorIndicator = document.getElementById('animal-color-indicator');
+  const animalColorButtons = Array.from(document.querySelectorAll('#animal-color-mode-control .segmented-tab-btn'));
+  const animalWallpaperSubbox = document.getElementById('animal-wallpaper-subbox');
   const animalBgGrid = document.getElementById('animal-bg-grid');
   const animalBgCurrentBadge = document.getElementById('animal-bg-current-badge');
   const activePanelTitle = document.getElementById('active-panel-title');
@@ -126,14 +155,41 @@ document.addEventListener('DOMContentLoaded', async () => {
   const navTabs = Array.from(document.querySelectorAll('.sidebar-nav .nav-item'));
   const settingsPanels = Array.from(document.querySelectorAll('.settings-panel'));
 
+  // 新手引导与本地生词本管理引用
+  const onboardingAiBanner = document.getElementById('onboarding-ai-banner');
+  const btnBannerGoAi = document.getElementById('btn-banner-go-ai');
+  const localVocabCountBadge = document.getElementById('local-vocab-count-badge');
+  const btnExportVocabCsv = document.getElementById('btn-export-vocab-csv');
+  const vocabSearchInput = document.getElementById('vocab-search-input');
+  const localVocabListEl = document.getElementById('local-vocab-list');
+
   let currentColorMode = 'auto';
+  let currentAnimalColorMode = 'light';
   let currentAnimalBg = 'default';
+  let hasUnsavedTextEdits = false;
+  let saveMsgTimer = null;
 
   const colorMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function resolveModernTheme(mode) {
     if (mode === 'dark') return 'dark';
     if (mode === 'light') return 'light';
     return (colorMediaQuery && colorMediaQuery.matches) ? 'dark' : 'light';
+  }
+
+  function showSaveFeedback(text = '● 已自动保存', isDirty = false) {
+    hasUnsavedTextEdits = Boolean(isDirty);
+    if (btnSaveLabel) {
+      btnSaveLabel.textContent = hasUnsavedTextEdits ? '保存未提交更改 *' : '保存全部设置';
+    }
+    if (!saveMsg) return;
+    if (saveMsgTimer) clearTimeout(saveMsgTimer);
+    saveMsg.innerText = text;
+    saveMsg.className = isDirty ? 'save-msg text-warning' : 'save-msg text-success';
+    if (!isDirty) {
+      saveMsgTimer = setTimeout(() => {
+        if (!hasUnsavedTextEdits) saveMsg.innerText = '';
+      }, 2400);
+    }
   }
 
   function saveStoragePatch(patch) {
@@ -187,17 +243,33 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.classList.toggle('selected', isSelected);
       btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
     });
+
+    if (typeof animalColorButtons !== 'undefined' && Array.isArray(animalColorButtons)) {
+      const animalModes = ['light', 'dark', 'auto'];
+      const aIdx = Math.max(0, animalModes.indexOf(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light'));
+      if (typeof animalColorIndicator !== 'undefined' && animalColorIndicator) {
+        animalColorIndicator.style.transform = `translateX(${aIdx * 100}%)`;
+      }
+      animalColorButtons.forEach((btn) => {
+        const isSel = btn.dataset.animalMode === (typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light');
+        btn.classList.toggle('selected', isSel);
+        btn.setAttribute('aria-checked', isSel ? 'true' : 'false');
+      });
+    }
   }
 
   function applySkinToDocument() {
     const skin = normalizeUiSkin(themeSelect ? themeSelect.value : 'modern');
-    const resolvedTheme = skin === 'modern' ? resolveModernTheme(currentColorMode) : 'light';
+    const effAnimalMode = typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light';
+    const resolvedTheme = skin === 'modern'
+      ? resolveModernTheme(currentColorMode)
+      : resolveModernTheme(effAnimalMode);
 
     document.body.setAttribute('data-skin', skin);
     document.body.setAttribute('data-theme', resolvedTheme);
 
     if (pageBackdrop) {
-      if (skin === 'animal_island') {
+      if (skin === 'animal_island' && resolvedTheme !== 'dark') {
         pageBackdrop.setAttribute('data-animal-bg', currentAnimalBg);
       } else {
         pageBackdrop.removeAttribute('data-animal-bg');
@@ -209,6 +281,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (animalBgGroup) {
       animalBgGroup.style.display = skin === 'animal_island' ? 'block' : 'none';
+    }
+    if (typeof animalWallpaperSubbox !== 'undefined' && animalWallpaperSubbox) {
+      animalWallpaperSubbox.style.opacity = resolvedTheme === 'dark' ? '0.55' : '1';
     }
 
     syncSegmentedControl();
@@ -249,6 +324,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       panelSubtitle.textContent = targetPanel.dataset.subtitle || '';
     }
 
+    const workspaceBody = document.querySelector('.workspace-body');
+    if (workspaceBody) workspaceBody.scrollTop = 0;
+
     if (updateHash && window.location.hash !== `#${panelName}`) {
       try {
         history.replaceState(null, '', `#${panelName}`);
@@ -287,11 +365,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 支持 Ctrl+S / Cmd+S 快捷保存
+  // 支持 Ctrl+S / Cmd+S 快捷保存与未保存离开提示
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       btnSave?.click();
+    }
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsavedTextEdits) {
+      e.preventDefault();
+      e.returnValue = '';
     }
   });
 
@@ -321,6 +406,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     return result;
   }
 
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[s]));
+  }
+
   // 读取配置
   const hasChromeStorage = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
   let stored = { ...DEFAULT_CONFIG };
@@ -335,8 +426,170 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (e) {}
   }
 
+  // ==================== 本地生词本解析、渲染、删除与 CSV 导出 ====================
+  let localVocabItems = [];
+  function loadLocalVocabFromRaw(rawVal) {
+    if (Array.isArray(rawVal)) {
+      localVocabItems = rawVal;
+      return;
+    }
+    if (typeof rawVal === 'string' && rawVal.trim()) {
+      try {
+        const parsed = JSON.parse(rawVal);
+        localVocabItems = Array.isArray(parsed) ? parsed : [];
+        return;
+      } catch (e) {}
+    }
+    localVocabItems = [];
+  }
+
+  function renderLocalVocabManager() {
+    if (localVocabCountBadge) {
+      localVocabCountBadge.textContent = `${localVocabItems.length} 词`;
+    }
+    if (!localVocabListEl) return;
+
+    const keyword = (vocabSearchInput?.value || '').trim().toLowerCase();
+    const filtered = keyword
+      ? localVocabItems.filter(it =>
+          String(it.originalWord || it.word || '').toLowerCase().includes(keyword) ||
+          String(it.exp || '').toLowerCase().includes(keyword)
+        )
+      : localVocabItems;
+
+    if (filtered.length === 0) {
+      localVocabListEl.innerHTML = `
+        <div class="vocab-empty-state">
+          ${localVocabItems.length === 0
+            ? '生词本暂为空。在网页划词弹窗或右上角快捷查词框中点击星标，即可一键加入生词本并在网页自动高亮。'
+            : '没有找到匹配的生词。'}
+        </div>
+      `;
+      return;
+    }
+
+    localVocabListEl.innerHTML = filtered.slice().reverse().map((item) => {
+      const displayWord = escapeHtml(item.originalWord || item.word || '');
+      const keyWord = escapeHtml(String(item.word || '').toLowerCase());
+      const meaning = escapeHtml(item.exp || '暂无释义');
+      return `
+        <div class="vocab-row-item" data-word="${keyWord}">
+          <div class="vocab-row-main">
+            <span class="vocab-row-word">${displayWord}</span>
+            <span class="vocab-row-exp">${meaning}</span>
+          </div>
+          <div class="vocab-row-actions">
+            <button type="button" class="vocab-row-btn vocab-play-btn" data-play="${displayWord}" title="朗读单词" aria-label="朗读单词">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
+            </button>
+            <button type="button" class="vocab-row-btn vocab-del-btn" data-del="${keyWord}" title="移除该生词" aria-label="移除该生词">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/>
+                <path d="M14 11v6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  localVocabListEl?.addEventListener('click', async (e) => {
+    const playBtn = e.target.closest('.vocab-play-btn');
+    if (playBtn) {
+      const text = playBtn.getAttribute('data-play');
+      if (text) {
+        const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+        if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          chrome.runtime.sendMessage({ type: 'LOCAL_TTS_PLAY', url }, (res) => {
+            if ((!res || !res.success) && window.speechSynthesis) {
+              window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+            }
+          });
+        }
+      }
+      return;
+    }
+
+    const delBtn = e.target.closest('.vocab-del-btn');
+    if (delBtn) {
+      const targetWord = String(delBtn.getAttribute('data-del') || '').toLowerCase();
+      if (!targetWord) return;
+      const idx = localVocabItems.findIndex(it => String(it.word || '').toLowerCase() === targetWord);
+      if (idx >= 0) {
+        const removed = localVocabItems.splice(idx, 1)[0];
+        const notionToken = notionTokenInput?.value.trim() || '';
+        const notionDb = cleanDatabaseId(notionDbInput?.value || '');
+        if (notionToken && notionDb && removed?.id && !String(removed.id).startsWith('local_') && typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+          chrome.runtime.sendMessage({
+            type: 'GM_XHR',
+            details: {
+              url: `https://api.notion.com/v1/pages/${removed.id}`,
+              method: 'PATCH',
+              headers: {
+                'Authorization': `Bearer ${notionToken}`,
+                'Notion-Version': '2022-06-28',
+                'Content-Type': 'application/json'
+              },
+              data: JSON.stringify({ archived: true })
+            }
+          }).catch(() => {});
+        }
+        await saveStoragePatch({ lexipro_notion_data_v5: JSON.stringify(localVocabItems) });
+        renderLocalVocabManager();
+        showSaveFeedback('● 已移除生词');
+      }
+    }
+  });
+
+  vocabSearchInput?.addEventListener('input', renderLocalVocabManager);
+
+  btnExportVocabCsv?.addEventListener('click', () => {
+    if (!localVocabItems.length) {
+      showSaveFeedback('生词本为空，暂无可导出项');
+      return;
+    }
+    const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = ['Word,Meaning', ...localVocabItems.map(it => `${csvEscape(it.originalWord || it.word)},${csvEscape(it.exp || '')}`)];
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `popup-translation-vocab-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showSaveFeedback(`● 已导出 ${localVocabItems.length} 个生词`);
+  });
+
+  function syncOnboardingBanner() {
+    if (!onboardingAiBanner) return;
+    const hasSfKey = Boolean(keyInput?.value.trim());
+    const hasKimiToken = Boolean(kimiAccessInput?.value.trim() || kimiRefreshInput?.value.trim());
+    onboardingAiBanner.style.display = (!hasSfKey && !hasKimiToken) ? 'flex' : 'none';
+  }
+
+  btnBannerGoAi?.addEventListener('click', () => {
+    switchPanel('ai');
+    const provider = normalizeLlmProvider(llmProviderSelect?.value);
+    if (provider === 'kimi_free') {
+      kimiRefreshInput?.focus();
+    } else {
+      keyInput?.focus();
+    }
+  });
+
+  loadLocalVocabFromRaw(stored.lexipro_notion_data_v5);
   renderAnimalBgPicker();
   fillForm(stored);
+  renderLocalVocabManager();
+  syncOnboardingBanner();
   updatePreview();
 
   const EYE_OPEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -352,7 +605,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  llmProviderSelect?.addEventListener('change', updateEngineBadges);
+  llmProviderSelect?.addEventListener('change', async () => {
+    updateEngineBadges();
+    const val = normalizeLlmProvider(llmProviderSelect.value);
+    await saveStoragePatch({ lexipro_llm_provider: val });
+    showSaveFeedback('● 已自动保存');
+  });
 
   function toggleEyeInput(inputEl, btnEl) {
     if (!inputEl || !btnEl) return;
@@ -384,16 +642,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     const style = siteStyleSelect.value || 'replace';
     const skin = normalizeUiSkin(themeSelect ? themeSelect.value : 'modern');
     const isAnimal = skin === 'animal_island';
-    const isDark = !isAnimal && resolveModernTheme(currentColorMode) === 'dark';
+    const isAnimalDark = isAnimal && resolveModernTheme(currentAnimalColorMode) === 'dark';
+    const isDark = isAnimal ? isAnimalDark : (resolveModernTheme(currentColorMode) === 'dark');
 
-    const origColor = isAnimal ? '#9b8567' : (isDark ? '#9ca3af' : '#475569');
-    const transColor = isAnimal ? '#725d42' : (isDark ? '#f3f4f6' : '#0f172a');
-    const accentColor = isAnimal ? '#0b8079' : (isDark ? '#818cf8' : '#4f46e5');
-    const cardBg = isAnimal ? '#fff8e4' : (isDark ? 'rgba(28, 31, 38, 0.9)' : '#ffffff');
-    const cardBorder = isAnimal ? '#d8c8ab' : (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)');
-    const leftAccent = isAnimal ? '#19c8b9' : (isDark ? '#6366f1' : '#4f46e5');
-    const pillBg = isAnimal ? '#e8faf5' : (isDark ? 'rgba(99, 102, 241, 0.16)' : '#ffffff');
-    const pillBorder = isAnimal ? '#82d5bb' : (isDark ? 'rgba(99, 102, 241, 0.35)' : '#cbd5e1');
+    const origColor = isAnimal
+      ? (isAnimalDark ? '#b8a489' : '#9b8567')
+      : (isDark ? '#9ca3af' : '#64748b');
+    const transColor = isAnimal
+      ? (isAnimalDark ? '#f3e7d3' : '#725d42')
+      : (isDark ? '#f3f4f6' : '#0f172a');
+    const accentColor = isAnimal
+      ? (isAnimalDark ? '#5eead4' : '#0b8079')
+      : (isDark ? '#818cf8' : '#4f46e5');
+    const cardBg = isAnimal
+      ? (isAnimalDark ? '#2b251e' : '#fff8e4')
+      : (isDark ? 'rgba(28, 31, 38, 0.9)' : '#ffffff');
+    const cardBorder = isAnimal
+      ? (isAnimalDark ? '#4a3f32' : '#d8c8ab')
+      : (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)');
+    const leftAccent = isAnimal
+      ? '#19c8b9'
+      : (isDark ? '#6366f1' : '#4f46e5');
+    const pillBg = isAnimal
+      ? (isAnimalDark ? 'rgba(25, 200, 185, 0.16)' : '#e8faf5')
+      : (isDark ? 'rgba(99, 102, 241, 0.16)' : '#f8fafc');
+    const pillBorder = isAnimal
+      ? (isAnimalDark ? 'rgba(45, 212, 191, 0.38)' : '#82d5bb')
+      : (isDark ? 'rgba(99, 102, 241, 0.35)' : '#e2e8f0');
 
     const items = [
       {
@@ -407,21 +682,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     ];
 
     const dividerCss = isAnimal
-      ? 'padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1.5px dashed #d8c8ab;'
+      ? `padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1.5px dashed ${isAnimalDark ? '#453b2f' : '#d8c8ab'};`
       : `padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E3E8F0'};`;
 
     if (style === 'replace') {
       previewBox.innerHTML = items.map((it, idx) => `
         <div style="${idx < items.length - 1 ? dividerCss : ''} font-size: 13.5px; line-height: 1.65; color: ${transColor};">
           <span>${it.trans}</span>
-          <span style="display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; font-size: 11px; border-radius: ${isAnimal ? '999px' : '6px'}; border: 1px solid ${pillBorder}; background: ${pillBg}; color: ${accentColor}; font-weight: 600; cursor: pointer;">⇄ 原文</span>
+          <span style="display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; font-size: 11px; border-radius: 999px; border: 1px solid ${pillBorder}; background: ${pillBg}; color: ${accentColor}; font-weight: 600; cursor: pointer;">⇄ 原文</span>
         </div>
       `).join('');
     } else if (style === 'underline') {
       previewBox.innerHTML = items.map((it, idx) => `
         <div style="${idx < items.length - 1 ? dividerCss : ''} font-size: 13.5px; line-height: 1.55;">
           <div style="color: ${origColor};">${it.orig}</div>
-          <div style="border-bottom: 1.5px dashed ${leftAccent}; color: ${transColor}; display: inline-block; padding-bottom: 2px; margin-top: 4px;">${it.trans}</div>
+          <div style="border-left: 2.5px solid ${leftAccent}; border-bottom: 1px dashed ${leftAccent}; color: ${transColor}; padding: 1px 0 2px 9px; margin-top: 6px;">${it.trans}</div>
         </div>
       `).join('');
     } else if (style === 'card') {
@@ -436,7 +711,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  siteStyleSelect.addEventListener('change', updatePreview);
+  // 下拉框与开关即时自动保存（消除保存割裂感）
+  siteStyleSelect.addEventListener('change', async () => {
+    updatePreview();
+    await saveStoragePatch({ lexipro_site_translation_style: siteStyleSelect.value });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  selectionTriggerSelect?.addEventListener('change', async () => {
+    const mode = normalizeSelectionTriggerMode(selectionTriggerSelect.value);
+    await saveStoragePatch({ lexipro_selection_trigger_mode: mode });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  chineseSelectionSelect?.addEventListener('change', async () => {
+    const mode = normalizeChineseSelectionMode(chineseSelectionSelect.value);
+    await saveStoragePatch({ lexipro_chinese_selection_mode: mode });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  modelSelect?.addEventListener('change', async () => {
+    await saveStoragePatch({ lexipro_sf_model: modelSelect.value });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  thinkingCheck?.addEventListener('change', async () => {
+    await saveStoragePatch({
+      lexipro_disable_thinking: thinkingCheck.checked,
+      lexipro_kimi_thinking: !thinkingCheck.checked
+    });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  autoPronounceCheck?.addEventListener('change', async () => {
+    await saveStoragePatch({ lexipro_auto_pronounce: Boolean(autoPronounceCheck.checked) });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  kokoroVoiceSelect?.addEventListener('change', async () => {
+    await saveStoragePatch({ lexipro_kokoro_voice: kokoroVoiceSelect.value });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  // 文本输入框变更时显示未保存提示
+  [keyInput, kimiRefreshInput, kimiAccessInput, notionTokenInput, notionDbInput, localServiceUrlInput, excludedSitesInput, autoTranslateSitesInput, immersionSitesInput]
+    .filter(Boolean)
+    .forEach((el) => {
+      el.addEventListener('input', () => {
+        showSaveFeedback('○ 有未保存的文本更改，请点击右上角保存', true);
+      });
+    });
 
   themeSelect.addEventListener('change', async () => {
     const chosenSkin = normalizeUiSkin(themeSelect.value);
@@ -444,6 +768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     applySkinToDocument();
     updatePreview();
     await saveStoragePatch({ lexipro_ui_theme: chosenSkin });
+    showSaveFeedback('● 已自动保存');
   });
 
   modernColorButtons.forEach((btn) => {
@@ -452,11 +777,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       applySkinToDocument();
       updatePreview();
       await saveStoragePatch({ lexipro_modern_color_mode: currentColorMode });
+      showSaveFeedback('● 已自动保存');
+    });
+  });
+
+  animalColorButtons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      currentAnimalColorMode = normalizeAnimalColorMode(btn.dataset.animalMode);
+      applySkinToDocument();
+      updatePreview();
+      await saveStoragePatch({ lexipro_animal_color_mode: currentAnimalColorMode });
+      showSaveFeedback('● 已自动保存');
     });
   });
 
   colorMediaQuery?.addEventListener?.('change', () => {
-    if (normalizeUiSkin(themeSelect?.value) === 'modern' && currentColorMode === 'auto') {
+    const skin = normalizeUiSkin(themeSelect?.value);
+    if ((skin === 'modern' && currentColorMode === 'auto') || (skin === 'animal_island' && currentAnimalColorMode === 'auto')) {
       applySkinToDocument();
       updatePreview();
     }
@@ -477,6 +814,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentColorMode = normalizeColorMode(changes.lexipro_modern_color_mode.newValue);
         skinDirty = true;
       }
+      if (changes.lexipro_animal_color_mode) {
+        currentAnimalColorMode = normalizeAnimalColorMode(changes.lexipro_animal_color_mode.newValue);
+        skinDirty = true;
+      }
       if (changes.lexipro_animal_background) {
         currentAnimalBg = normalizeAnimalBg(changes.lexipro_animal_background.newValue);
         skinDirty = true;
@@ -484,6 +825,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (skinDirty) {
         applySkinToDocument();
         updatePreview();
+      }
+      if (changes.lexipro_notion_data_v5) {
+        loadLocalVocabFromRaw(changes.lexipro_notion_data_v5.newValue);
+        renderLocalVocabManager();
+      }
+      if (changes.lexipro_selection_trigger_mode && selectionTriggerSelect) {
+        selectionTriggerSelect.value = normalizeSelectionTriggerMode(changes.lexipro_selection_trigger_mode.newValue);
+      }
+      if (changes.lexipro_chinese_selection_mode && chineseSelectionSelect) {
+        chineseSelectionSelect.value = normalizeChineseSelectionMode(changes.lexipro_chinese_selection_mode.newValue);
       }
       if (changes.lexipro_llm_provider && llmProviderSelect) {
         llmProviderSelect.value = normalizeLlmProvider(changes.lexipro_llm_provider.newValue);
@@ -500,12 +851,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (changes.lexipro_sf_api_key && keyInput && document.activeElement !== keyInput) {
         keyInput.value = changes.lexipro_sf_api_key.newValue || '';
+        syncOnboardingBanner();
       }
       if (changes.lexipro_kimi_refresh_token && kimiRefreshInput && document.activeElement !== kimiRefreshInput) {
         kimiRefreshInput.value = changes.lexipro_kimi_refresh_token.newValue || '';
+        syncOnboardingBanner();
       }
       if (changes.lexipro_kimi_access_token && kimiAccessInput && document.activeElement !== kimiAccessInput) {
         kimiAccessInput.value = changes.lexipro_kimi_access_token.newValue || '';
+        syncOnboardingBanner();
       }
       if (changes.lexipro_notion_token && notionTokenInput && document.activeElement !== notionTokenInput) {
         notionTokenInput.value = changes.lexipro_notion_token.newValue || '';
@@ -524,9 +878,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const isKokoro = ttsEngineSelect.value === 'kokoro';
     const isLocalService = ttsEngineSelect.value === 'local_service';
+    const isEdge = ttsEngineSelect.value === 'edge';
 
     if (kokoroOptionsGroup) kokoroOptionsGroup.style.display = isKokoro ? 'block' : 'none';
     if (localServiceGroup) localServiceGroup.style.display = isLocalService ? 'block' : 'none';
+    if (edgeTtsGroup) edgeTtsGroup.style.display = isEdge ? 'block' : 'none';
 
     if (isKokoro) {
       queryKokoroStatus();
@@ -540,8 +896,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!localServiceStatusBadge) return;
     const baseUrl = (localServiceUrlInput?.value || 'http://127.0.0.1:18080').trim().replace(/\/+$/, '');
     localServiceStatusBadge.innerText = '○ 检测中...';
-    localServiceStatusBadge.style.background = '#ECF0FE';
-    localServiceStatusBadge.style.color = '#3154D1';
+    localServiceStatusBadge.style.background = '#EEF2FF';
+    localServiceStatusBadge.style.color = '#4F46E5';
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2000);
@@ -633,7 +989,42 @@ document.addEventListener('DOMContentLoaded', async () => {
       .catch(() => {});
   }
 
-  ttsEngineSelect?.addEventListener('change', updateTtsUI);
+  btnTestEdgeEn?.addEventListener('click', async () => {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      try {
+        const res = await chrome.runtime.sendMessage({
+          type: 'EDGE_TTS_PLAY',
+          text: 'Hello, welcome to unified Microsoft neural speech.',
+          langHint: 'en'
+        });
+        if (!res || !res.success) {
+          showSaveFeedback('微软语音暂时不可用，请检查网络连接');
+        }
+      } catch (e) {}
+    }
+  });
+
+  btnTestEdgeJa?.addEventListener('click', async () => {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
+      try {
+        const res = await chrome.runtime.sendMessage({
+          type: 'EDGE_TTS_PLAY',
+          text: 'おはようございます、今日も日本語の勉強を頑張りましょう。',
+          langHint: 'ja'
+        });
+        if (!res || !res.success) {
+          showSaveFeedback('微软日语语音暂时不可用，请检查网络连接');
+        }
+      } catch (e) {}
+    }
+  });
+
+  ttsEngineSelect?.addEventListener('change', async () => {
+    updateTtsUI();
+    const eng = (ttsEngineSelect && ttsEngineSelect.value !== 'kokoro') ? ttsEngineSelect.value : 'edge';
+    await saveStoragePatch({ lexipro_tts_engine: eng, lexipro_tts_migrated_edge_v1: true });
+    showSaveFeedback('● 已自动保存');
+  });
 
   // 监听来自 Offscreen 的下载进度更新
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
@@ -685,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         voice: voice
       });
       if (res && res.success) {
-        if (kokoroMsg) kokoroMsg.innerText = '🔊 正在播放试听发音...';
+        if (kokoroMsg) kokoroMsg.innerText = '正在播放试听发音...';
       } else {
         if (kokoroMsg) kokoroMsg.innerText = '❌ 发音失败: ' + (res?.error || '未知错误');
       }
@@ -737,7 +1128,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (res && res.success && res.response?.status >= 200 && res.response?.status < 300) {
         const json = JSON.parse(res.response.responseText);
         const trans = json.choices?.[0]?.message?.content || '';
-        testSfResult.innerText = `● 连接成功！模型响应: "${trans.trim()}"`;
+        await saveStoragePatch({ lexipro_sf_api_key: sfApiKey });
+        syncOnboardingBanner();
+        testSfResult.innerText = `● 连接成功并已保存 Key！响应: "${trans.trim()}"`;
         testSfResult.className = 'test-result text-success';
       } else {
         throw new Error(res?.response?.responseText || res?.error || '请求失败');
@@ -867,18 +1260,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         throw new Error(chatRes.error || 'Kimi 会话创建失败');
       }
 
-      if (refreshed) {
-        if (kimiAccessInput) kimiAccessInput.value = accessToken;
-        if (kimiRefreshInput) kimiRefreshInput.value = refreshToken;
-        await saveStoragePatch({
-          lexipro_kimi_access_token: accessToken,
-          lexipro_kimi_refresh_token: refreshToken
-        });
-      }
+      if (kimiAccessInput) kimiAccessInput.value = accessToken;
+      if (kimiRefreshInput) kimiRefreshInput.value = refreshToken;
+      await saveStoragePatch({
+        lexipro_kimi_access_token: accessToken,
+        lexipro_kimi_refresh_token: refreshToken
+      });
+      syncOnboardingBanner();
 
       testKimiResult.innerText = refreshed
-        ? '● 连接成功！已自动刷新并更新最新 Token'
-        : '● 连接成功！Kimi Token 状态有效';
+        ? '● 连接成功！已自动刷新并保存最新 Token'
+        : '● 连接成功！Kimi Token 状态有效并已保存';
       testKimiResult.className = 'test-result text-success';
     } catch (err) {
       testKimiResult.innerText = `○ 连接失败: ${err.message || err}`;
@@ -966,10 +1358,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       autoTranslateSitesInput.value = autoTranslateSites.join('\n');
     }
 
+    // 自动将进站自动翻译域名合并进沉浸式站点名单，防止因未开启沉浸式导致自动翻译不生效
+    const rawImmersionSites = parseExcludedSites(immersionSitesInput ? immersionSitesInput.value : '');
+    const mergedImmersionSites = [...rawImmersionSites];
+    for (const host of autoTranslateSites) {
+      if (host && host !== 'reddit.com' && host !== 'reuters.com' && !mergedImmersionSites.includes(host)) {
+        mergedImmersionSites.push(host);
+      }
+    }
+    if (immersionSitesInput) {
+      immersionSitesInput.value = mergedImmersionSites.join('\n');
+    }
+
     const toSave = {
       lexipro_ui_theme: normalizeUiSkin(themeSelect ? themeSelect.value : 'modern'),
       lexipro_modern_color_mode: currentColorMode,
+      lexipro_animal_color_mode: currentAnimalColorMode,
       lexipro_animal_background: currentAnimalBg,
+      lexipro_selection_trigger_mode: normalizeSelectionTriggerMode(selectionTriggerSelect?.value),
+      lexipro_chinese_selection_mode: normalizeChineseSelectionMode(chineseSelectionSelect?.value),
       lexipro_llm_provider: normalizeLlmProvider(llmProviderSelect ? llmProviderSelect.value : 'siliconflow'),
       lexipro_sf_model: modelSelect.value,
       lexipro_sf_api_key: keyInput.value.trim(),
@@ -980,39 +1387,44 @@ document.addEventListener('DOMContentLoaded', async () => {
       lexipro_auto_pronounce: autoPronounceCheck ? autoPronounceCheck.checked : false,
       lexipro_excluded_sites: excludedSites,
       lexipro_auto_translate_sites: autoTranslateSites,
+      lexipro_immersion_sites: mergedImmersionSites,
       lexipro_notion_token: notionTokenInput.value.trim(),
       lexipro_notion_database_id: cleanedDbId,
       lexipro_site_translation_style: siteStyleSelect.value,
       lexipro_site_auto_translate: false,
-      lexipro_tts_engine: (ttsEngineSelect && ttsEngineSelect.value !== 'kokoro') ? ttsEngineSelect.value : 'local_service',
+      lexipro_tts_engine: (ttsEngineSelect && ttsEngineSelect.value !== 'kokoro') ? ttsEngineSelect.value : 'edge',
+      lexipro_tts_migrated_edge_v1: true,
       lexipro_kokoro_voice: kokoroVoiceSelect ? kokoroVoiceSelect.value : 'af_heart',
       lexipro_local_tts_url: (localServiceUrlInput?.value || 'http://127.0.0.1:18080').trim()
     };
 
     await saveStoragePatch(toSave);
     applySkinToDocument();
+    syncOnboardingBanner();
     updatePreview();
-    saveMsg.innerText = '● 已保存';
-    saveMsg.className = 'save-msg text-success';
-    setTimeout(() => { saveMsg.innerText = ''; }, 3000);
+    showSaveFeedback('● 已保存全部设置', false);
   });
 
   // 恢复出厂默认配置
   btnReset.addEventListener('click', async () => {
     if (confirm('确定要恢复出厂默认设置吗？')) {
-      await saveStoragePatch(DEFAULT_CONFIG);
-      fillForm(DEFAULT_CONFIG);
+      const keepVocab = JSON.stringify(localVocabItems);
+      const resetPayload = { ...DEFAULT_CONFIG, lexipro_notion_data_v5: keepVocab };
+      await saveStoragePatch(resetPayload);
+      fillForm(resetPayload);
+      syncOnboardingBanner();
       updatePreview();
-      saveMsg.innerText = '已恢复出厂默认设置';
-      saveMsg.className = 'save-msg';
-      setTimeout(() => { saveMsg.innerText = ''; }, 2500);
+      showSaveFeedback('已恢复出厂默认设置', false);
     }
   });
 
   function fillForm(cfg) {
     if (themeSelect) themeSelect.value = normalizeUiSkin(cfg.lexipro_ui_theme);
     currentColorMode = normalizeColorMode(cfg.lexipro_modern_color_mode);
+    currentAnimalColorMode = normalizeAnimalColorMode(cfg.lexipro_animal_color_mode);
     currentAnimalBg = normalizeAnimalBg(cfg.lexipro_animal_background);
+    if (selectionTriggerSelect) selectionTriggerSelect.value = normalizeSelectionTriggerMode(cfg.lexipro_selection_trigger_mode);
+    if (chineseSelectionSelect) chineseSelectionSelect.value = normalizeChineseSelectionMode(cfg.lexipro_chinese_selection_mode);
     if (llmProviderSelect) llmProviderSelect.value = normalizeLlmProvider(cfg.lexipro_llm_provider);
     modelSelect.value = cfg.lexipro_sf_model || DEFAULT_CONFIG.lexipro_sf_model;
     keyInput.value = cfg.lexipro_sf_api_key || '';
@@ -1029,10 +1441,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const autoList = Array.isArray(cfg.lexipro_auto_translate_sites) ? cfg.lexipro_auto_translate_sites : [];
       autoTranslateSitesInput.value = autoList.join('\n');
     }
+    if (immersionSitesInput) {
+      const immList = Array.isArray(cfg.lexipro_immersion_sites) ? cfg.lexipro_immersion_sites : [];
+      immersionSitesInput.value = immList.join('\n');
+    }
     notionTokenInput.value = cfg.lexipro_notion_token || '';
     notionDbInput.value = cfg.lexipro_notion_database_id || '';
     siteStyleSelect.value = cfg.lexipro_site_translation_style || 'replace';
-    let savedEngine = cfg.lexipro_tts_engine || 'local_service';
+    let savedEngine = cfg.lexipro_tts_engine || 'edge';
     if (savedEngine === 'kokoro') savedEngine = 'local_service';
     if (ttsEngineSelect) ttsEngineSelect.value = savedEngine;
     if (kokoroVoiceSelect) kokoroVoiceSelect.value = cfg.lexipro_kokoro_voice || 'af_heart';

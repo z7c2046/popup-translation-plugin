@@ -1,6 +1,6 @@
 /**
  * Popup Translation - Popup Script
- * 按网站独立控制沉浸式翻译与自动翻译，保持极简界面交互
+ * 按网站独立控制沉浸式翻译与自动翻译，内置快捷查词与生词收藏闭环
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -20,6 +20,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const quickAutoCheck = document.getElementById('quick-auto-check');
   const quickExcludeCheck = document.getElementById('quick-exclude-check');
 
+  // AI 智能翻译工作台入口引用
+  const btnOpenTranslator = document.getElementById('btn-open-translator');
+
   // 域名匹配判断
   function matchesPattern(host, pat) {
     if (!host || !pat) return false;
@@ -31,6 +34,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       return host === root || host.endsWith('.' + root);
     }
     return host === cleanPat || host.endsWith('.' + cleanPat);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[s]));
+  }
+
+  function normalizeWord(word) {
+    return String(word || '').toLowerCase().trim();
   }
 
   // 皮肤与配色模式归一化（兼容历史 market_desk 配置）
@@ -45,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const colorMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  function resolveModernTheme(mode) {
+  function resolveTheme(mode) {
     if (mode === 'dark') return 'dark';
     if (mode === 'light') return 'light';
     return (colorMediaQuery && colorMediaQuery.matches) ? 'dark' : 'light';
@@ -56,12 +69,25 @@ document.addEventListener('DOMContentLoaded', async () => {
   const DEFAULT_POPUP_CFG = {
     lexipro_ui_theme: 'modern',
     lexipro_modern_color_mode: 'auto',
+    lexipro_animal_color_mode: 'light',
     lexipro_animal_background: 'default',
     lexipro_site_translation_style: 'replace',
     lexipro_site_auto_translate: false,
     lexipro_auto_translate_sites: [],
     lexipro_immersion_sites: [],
-    lexipro_excluded_sites: []
+    lexipro_excluded_sites: [],
+    lexipro_llm_provider: 'siliconflow',
+    lexipro_sf_model: 'Qwen/Qwen2.5-7B-Instruct',
+    lexipro_sf_api_key: '',
+    lexipro_kimi_refresh_token: '',
+    lexipro_kimi_access_token: '',
+    lexipro_disable_thinking: true,
+    lexipro_tts_engine: 'local_service',
+    lexipro_kokoro_voice: 'af_heart',
+    lexipro_local_tts_url: 'http://127.0.0.1:18080',
+    lexipro_notion_token: '',
+    lexipro_notion_database_id: '',
+    lexipro_notion_data_v5: '[]'
   };
 
   let storedConfig = { ...DEFAULT_POPUP_CFG };
@@ -78,13 +104,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let currentSkin = normalizeUiSkin(storedConfig.lexipro_ui_theme);
   let currentColorMode = normalizeColorMode(storedConfig.lexipro_modern_color_mode);
+  let currentAnimalColorMode = normalizeColorMode(storedConfig.lexipro_animal_color_mode || 'light');
   let currentAnimalBg = storedConfig.lexipro_animal_background || 'default';
 
   function applyPopupSkin() {
-    const resolvedTheme = currentSkin === 'modern' ? resolveModernTheme(currentColorMode) : 'light';
+    const resolvedTheme = currentSkin === 'modern'
+      ? resolveTheme(currentColorMode)
+      : resolveTheme(currentAnimalColorMode);
     document.body.setAttribute('data-skin', currentSkin);
     document.body.setAttribute('data-theme', resolvedTheme);
-    if (currentSkin === 'animal_island') {
+    if (currentSkin === 'animal_island' && resolvedTheme !== 'dark') {
       document.body.setAttribute('data-animal-bg', currentAnimalBg || 'default');
     } else {
       document.body.removeAttribute('data-animal-bg');
@@ -92,6 +121,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function savePopupPatch(patch) {
+    Object.assign(storedConfig, patch);
     if (hasChromeStorage) {
       return chrome.storage.local.set(patch).catch(() => {});
     }
@@ -103,10 +133,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     return Promise.resolve();
   }
 
+  function openOptionsTab(hash = '') {
+    const suffix = hash ? `#${hash.replace(/^#/, '')}` : '';
+    if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function' && suffix) {
+      window.open(chrome.runtime.getURL(`options.html${suffix}`), '_blank', 'noopener');
+      return;
+    }
+    if (chrome?.runtime?.openOptionsPage) {
+      chrome.runtime.openOptionsPage();
+    } else if (chrome?.runtime?.getURL) {
+      window.open(chrome.runtime.getURL(`options.html${suffix}`));
+    }
+  }
+
   applyPopupSkin();
 
   colorMediaQuery?.addEventListener?.('change', () => {
-    if (currentSkin === 'modern' && currentColorMode === 'auto') {
+    if (
+      (currentSkin === 'modern' && currentColorMode === 'auto') ||
+      (currentSkin === 'animal_island' && currentAnimalColorMode === 'auto')
+    ) {
       applyPopupSkin();
     }
   });
@@ -139,6 +185,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
       let dirty = false;
+      for (const [k, change] of Object.entries(changes)) {
+        storedConfig[k] = change.newValue;
+      }
       if (changes.lexipro_ui_theme) {
         currentSkin = normalizeUiSkin(changes.lexipro_ui_theme.newValue);
         if (quickThemeSelect) quickThemeSelect.value = currentSkin;
@@ -148,6 +197,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentColorMode = normalizeColorMode(changes.lexipro_modern_color_mode.newValue);
         dirty = true;
       }
+      if (changes.lexipro_animal_color_mode) {
+        currentAnimalColorMode = normalizeColorMode(changes.lexipro_animal_color_mode.newValue || 'light');
+        dirty = true;
+      }
       if (changes.lexipro_animal_background) {
         currentAnimalBg = changes.lexipro_animal_background.newValue || 'default';
         dirty = true;
@@ -155,6 +208,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (dirty) applyPopupSkin();
     });
   }
+
+  // ==================== AI 智能翻译工作台跳转入口 ====================
+  function openAiTranslatorWorkbench() {
+    const targetUrl = (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function')
+      ? chrome.runtime.getURL('translator/index.html')
+      : 'translator/index.html';
+    if (typeof chrome !== 'undefined' && chrome.tabs && typeof chrome.tabs.create === 'function') {
+      chrome.tabs.create({ url: targetUrl }).then(() => window.close()).catch(() => {
+        window.open(targetUrl, '_blank', 'noopener');
+      });
+    } else {
+      window.open(targetUrl, '_blank', 'noopener');
+    }
+  }
+
+  btnOpenTranslator?.addEventListener('click', openAiTranslatorWorkbench);
 
   // 获取当前活跃标签页
   let activeTab = null;
@@ -189,12 +258,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentExcludedSites = Array.isArray(storedConfig.lexipro_excluded_sites) ? storedConfig.lexipro_excluded_sites : [];
   let isCurrentExcluded = Boolean(hostname && currentExcludedSites.some(pat => matchesPattern(hostname, pat)));
 
-  let currentImmersionSites = Array.isArray(storedConfig.lexipro_immersion_sites) ? storedConfig.lexipro_immersion_sites : [];
-  let isUserImmersion = Boolean(hostname && currentImmersionSites.some(pat => matchesPattern(hostname, pat)));
-  let isImmersionActive = !isCurrentExcluded && (isReddit || isReuters || isUserImmersion);
-
   let currentAutoTranslateSites = Array.isArray(storedConfig.lexipro_auto_translate_sites) ? storedConfig.lexipro_auto_translate_sites : [];
   let isCurrentAutoTranslate = Boolean(hostname && currentAutoTranslateSites.some(pat => matchesPattern(hostname, pat)));
+
+  let currentImmersionSites = Array.isArray(storedConfig.lexipro_immersion_sites) ? storedConfig.lexipro_immersion_sites : [];
+  let isUserImmersion = Boolean(hostname && currentImmersionSites.some(pat => matchesPattern(hostname, pat)));
+  let isImmersionActive = !isCurrentExcluded && (isReddit || isReuters || isUserImmersion || isCurrentAutoTranslate);
 
   let pageState = null;
   if (activeTab?.id && isImmersionActive) {
@@ -219,7 +288,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           currentExcludedSites.push(hostname);
         }
         currentImmersionSites = currentImmersionSites.filter(p => !matchesPattern(hostname, p));
-        await chrome.storage.local.set({ lexipro_excluded_sites: currentExcludedSites, lexipro_immersion_sites: currentImmersionSites });
+        currentAutoTranslateSites = currentAutoTranslateSites.filter(p => !matchesPattern(hostname, p));
+        isCurrentAutoTranslate = false;
+        if (quickAutoCheck) quickAutoCheck.checked = false;
+        await chrome.storage.local.set({
+          lexipro_excluded_sites: currentExcludedSites,
+          lexipro_immersion_sites: currentImmersionSites,
+          lexipro_auto_translate_sites: currentAutoTranslateSites
+        });
         isUserImmersion = false;
         isImmersionActive = false;
         if (activeTab?.id) {
@@ -228,14 +304,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       } else {
         currentExcludedSites = currentExcludedSites.filter(p => !matchesPattern(hostname, p));
         await chrome.storage.local.set({ lexipro_excluded_sites: currentExcludedSites });
-        isImmersionActive = isReddit || isReuters || isUserImmersion;
+        isImmersionActive = isReddit || isReuters || isUserImmersion || isCurrentAutoTranslate;
       }
 
       renderPageState();
     });
   }
 
-  // 进站自动翻译开关
+  // 进站自动翻译开关（修复联动死锁：勾选自动翻译时自动联动开启当前站点沉浸式权限并即时启动翻译）
   if (quickAutoCheck) {
     quickAutoCheck.checked = isCurrentAutoTranslate;
     quickAutoCheck.disabled = !isWebPage;
@@ -248,11 +324,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!currentAutoTranslateSites.some(p => matchesPattern(hostname, p))) {
           currentAutoTranslateSites.push(hostname);
         }
+        if (!isReddit && !isReuters && !currentImmersionSites.some(p => matchesPattern(hostname, p))) {
+          currentImmersionSites.push(hostname);
+          isUserImmersion = true;
+        }
+        if (isCurrentExcluded) {
+          currentExcludedSites = currentExcludedSites.filter(p => !matchesPattern(hostname, p));
+          isCurrentExcluded = false;
+          if (quickExcludeCheck) quickExcludeCheck.checked = false;
+        }
+        isImmersionActive = true;
+        await chrome.storage.local.set({
+          lexipro_auto_translate_sites: currentAutoTranslateSites,
+          lexipro_immersion_sites: currentImmersionSites,
+          lexipro_excluded_sites: currentExcludedSites
+        });
+        if (activeTab?.id) {
+          chrome.tabs.sendMessage(activeTab.id, { type: 'ENABLE_IMMERSION_FOR_SITE', autoStart: true }).catch(() => {});
+        }
       } else {
         currentAutoTranslateSites = currentAutoTranslateSites.filter(p => !matchesPattern(hostname, p));
+        await chrome.storage.local.set({ lexipro_auto_translate_sites: currentAutoTranslateSites });
       }
 
-      await chrome.storage.local.set({ lexipro_auto_translate_sites: currentAutoTranslateSites });
+      renderPageState();
     });
   }
 
@@ -275,7 +370,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   btnDisableImmersion?.addEventListener('click', async () => {
     if (!hostname) return;
     currentImmersionSites = currentImmersionSites.filter(p => !matchesPattern(hostname, p));
-    await chrome.storage.local.set({ lexipro_immersion_sites: currentImmersionSites });
+    currentAutoTranslateSites = currentAutoTranslateSites.filter(p => !matchesPattern(hostname, p));
+    isCurrentAutoTranslate = false;
+    if (quickAutoCheck) quickAutoCheck.checked = false;
+    await chrome.storage.local.set({
+      lexipro_immersion_sites: currentImmersionSites,
+      lexipro_auto_translate_sites: currentAutoTranslateSites
+    });
     isUserImmersion = false;
     isImmersionActive = isReddit || isReuters;
     if (activeTab?.id) {
@@ -313,11 +414,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else if (isReuters) {
       envBadge.innerText = '路透社增强';
       envBadge.className = 'badge badge-orange';
-    } else if (isUserImmersion) {
+    } else if (isUserImmersion || isCurrentAutoTranslate) {
       envBadge.innerText = '沉浸式已开启';
       envBadge.className = 'badge badge-green';
     } else {
-      envBadge.innerText = '通用网页 (轻量查词模式)';
+      envBadge.innerText = '轻量查词模式';
+      envBadge.title = '通用网页 (轻量查词模式)';
       envBadge.className = 'badge badge-green';
     }
 
@@ -326,22 +428,22 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (generalImmersionBox) generalImmersionBox.style.display = 'none';
 
       if (btnDisableImmersion) {
-        btnDisableImmersion.style.display = (!isReddit && !isReuters && isUserImmersion) ? 'inline-block' : 'none';
+        btnDisableImmersion.style.display = (!isReddit && !isReuters && (isUserImmersion || isCurrentAutoTranslate)) ? 'inline-flex' : 'none';
       }
 
       if (!pageState) {
         connStatusMsg.style.display = 'none';
-        btnSiteTranslateText.innerText = '一键翻译全页内容';
+        btnSiteTranslateText.innerText = '翻译全部';
       } else {
         connStatusMsg.style.display = 'none';
         if (pageState.jobState === 'running') {
-          btnSiteTranslateText.innerText = `⏳ 正在翻译 (${pageState.translatedCount}/${pageState.totalCount})`;
+          btnSiteTranslateText.innerText = `正在翻译 (${pageState.translatedCount}/${pageState.totalCount})`;
         } else if (pageState.failedCount > 0) {
-          btnSiteTranslateText.innerText = `⚠️ 重试失败段落 (${pageState.failedCount})`;
+          btnSiteTranslateText.innerText = `重试失败段落 (${pageState.failedCount})`;
         } else if (pageState.jobState === 'completed') {
           btnSiteTranslateText.innerText = pageState.isShowingOriginal ? '返回中文译文' : '查看英文原文';
         } else {
-          btnSiteTranslateText.innerText = '一键翻译全页内容';
+          btnSiteTranslateText.innerText = '翻译全部';
         }
       }
     } else {
@@ -360,7 +462,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!pageState) {
       try {
         await chrome.tabs.sendMessage(activeTab.id, { type: 'START_PAGE_TRANSLATION' });
-        btnSiteTranslateText.innerText = '⏳ 已启动翻译...';
+        btnSiteTranslateText.innerText = '已启动翻译...';
       } catch (err) {
         if (connStatusMsg) {
           connStatusMsg.style.display = 'block';
@@ -373,14 +475,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       if (pageState.failedCount > 0) {
         await chrome.tabs.sendMessage(activeTab.id, { type: 'RETRY_FAILED' });
-        btnSiteTranslateText.innerText = '⏳ 正在重试...';
+        btnSiteTranslateText.innerText = '正在重试...';
       } else if (pageState.jobState === 'completed') {
         const res = await chrome.tabs.sendMessage(activeTab.id, { type: 'TOGGLE_ORIGINAL' });
         pageState.isShowingOriginal = Boolean(res?.isShowingOriginal);
         renderPageState();
       } else {
         await chrome.tabs.sendMessage(activeTab.id, { type: 'START_PAGE_TRANSLATION' });
-        btnSiteTranslateText.innerText = '⏳ 已启动翻译...';
+        btnSiteTranslateText.innerText = '已启动翻译...';
       }
     } catch (err) {
       if (connStatusMsg) {
@@ -391,11 +493,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // 打开设置页
-  btnOpenOptions?.addEventListener('click', () => {
-    if (chrome.runtime.openOptionsPage) {
-      chrome.runtime.openOptionsPage();
-    } else {
-      window.open(chrome.runtime.getURL('options.html'));
-    }
-  });
+  btnOpenOptions?.addEventListener('click', () => openOptionsTab());
 });
