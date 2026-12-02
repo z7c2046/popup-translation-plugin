@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Popup Translation - AI 划词翻译与生词高亮
 // @namespace    http://tampermonkey.net/
-// @version      4.12.0
+// @version      4.13.0
 // @description  完整未压缩源码版。包含 SWR 本地直出与 Notion 增量同步算法。移植 animal-island-ui 原生效果：小圆点点击泡泡破裂、AI 翻译打字机渐显、生词高亮 island 不规则气泡。支持硅基流动与 Kimi 网页免费版。
 // @author       Gemini
 // @match        *://*/*
@@ -13,6 +13,7 @@
 // @connect      api.siliconflow.cn
 // @connect      kimi.moonshot.cn
 // @connect      dict.youdao.com
+// @connect      speech.platform.bing.com
 // @connect      api.notion.com
 // @connect      127.0.0.1
 // @connect      localhost
@@ -64,16 +65,31 @@
     let initialAutoPronounce = GM_getValue('lexipro_auto_pronounce', false);
     initialAutoPronounce = Boolean(initialAutoPronounce);
 
-    // 初始化语音发音引擎配置（默认本地原生伴侣服务，可选 youdao 在线发音、edge 自然语音）
-    let initialTtsEngine = GM_getValue('lexipro_tts_engine', 'local_service');
+    // 初始化语音发音引擎配置（统一默认微软 Edge 在线神经语音，支持 Chrome 直连英/日/中发音）
+    let initialTtsEngine = GM_getValue('lexipro_tts_engine', 'edge');
     if (initialTtsEngine === 'kokoro') {
-        initialTtsEngine = 'local_service';
+        initialTtsEngine = 'edge';
+    }
+    if (initialTtsEngine === 'local_service' && !GM_getValue('lexipro_tts_migrated_edge_v1', false)) {
+        initialTtsEngine = 'edge';
     }
     if (!['local_service', 'youdao', 'edge'].includes(initialTtsEngine)) {
-        initialTtsEngine = 'local_service';
+        initialTtsEngine = 'edge';
     }
     let initialKokoroVoice = GM_getValue('lexipro_kokoro_voice', 'af_heart');
     let initialLocalTtsUrl = GM_getValue('lexipro_local_tts_url', 'http://127.0.0.1:18080');
+
+    // 初始化划词触发方式与中文划词策略
+    function normalizeSelectionTriggerMode(val) {
+        if (val === 'hover' || val === 'direct' || val === 'alt_select') return val;
+        return 'click';
+    }
+    function normalizeChineseSelectionMode(val) {
+        if (val === 'off' || val === 'always') return val;
+        return 'word_only';
+    }
+    let initialSelectionTriggerMode = normalizeSelectionTriggerMode(GM_getValue('lexipro_selection_trigger_mode', 'click'));
+    let initialChineseSelectionMode = normalizeChineseSelectionMode(GM_getValue('lexipro_chinese_selection_mode', 'word_only'));
 
     // 初始化生词高亮排除名单配置（黑名单列表：处于名单中的网站不标注生词高亮）
     let initialExcludedSites = GM_getValue('lexipro_excluded_sites', []);
@@ -197,7 +213,8 @@
         notionDatabaseId: initialNotionDbId,
         highlightClass: 'notion-vocab-highlight',
         cacheTTL: 12 * 60 * 60 * 1000, // 本地缓存有效期：12小时
-        defaultTriggerMode: 'click', // 默认小红点激活模式：'hover' (悬停) 或 'click' (点击)
+        defaultTriggerMode: initialSelectionTriggerMode, // 划词激活模式：'click' | 'hover' | 'direct' | 'alt_select'
+        chineseSelectionMode: initialChineseSelectionMode, // 中文划词策略：'word_only' | 'always' | 'off'
     };
 
     // animal-island-ui「island 动森不规则有机气泡」轮廓路径（objectBoundingBox 0~1，与官方 Tooltip 一致）
@@ -257,6 +274,7 @@
                 return true;
             }
             if (typeof CONFIG !== 'undefined' && CONFIG.isSessionImmersionEnabled) return true;
+            if (typeof isCurrentSiteAutoTranslate === 'function' && isCurrentSiteAutoTranslate()) return true;
             const list = (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG.immersionSites)) ? CONFIG.immersionSites : [];
             return list.some(pat => matchesDomainPattern(host, pat));
         } catch (e) {
@@ -314,10 +332,8 @@
             }
             CONFIG.isSessionImmersionEnabled = false;
         } else {
-            // 恢复正常生词高亮
-            if (CONFIG.notionToken && CONFIG.notionDatabaseId) {
-                syncVocabData();
-            }
+            // 恢复正常生词高亮（支持纯本地生词本与 Notion 云同步）
+            syncVocabData();
             // 若原本配置了沉浸式翻译，重新唤醒
             if (isCurrentSiteImmersionEnabled() && !window.__lexipro_site_initialized) {
                 initSiteSpecificTranslator();
@@ -395,8 +411,14 @@
         return 'auto';
     }
 
+    function normalizeAnimalColorMode(val) {
+        if (val === 'dark' || val === 'auto') return val;
+        return 'light';
+    }
+
     let currentUiSkin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', 'modern'));
     let currentModernColorMode = normalizeColorMode(GM_getValue('lexipro_modern_color_mode', 'auto'));
+    let currentAnimalColorMode = normalizeAnimalColorMode(GM_getValue('lexipro_animal_color_mode', 'light'));
     const skinMediaQuery = (typeof window !== 'undefined' && window.matchMedia)
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : null;
@@ -481,6 +503,11 @@
                 #ffefc2 !important;
             box-shadow: inset 0 0 0 1px #e6ba4a, inset 0 -2px 0 #c9972c !important;
         }
+        html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .${CONFIG.highlightClass} {
+            background: #3d3218 !important;
+            color: #fde047 !important;
+            box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5), inset 0 -2px 0 #ca8a04 !important;
+        }
     `);
 
     // ================= 构建 Shadow DOM UI =================
@@ -490,10 +517,13 @@
     document.body.appendChild(host);
     const shadow = host.attachShadow({ mode: 'closed' });
 
-    function applyUISkin(skinOverride, colorModeOverride) {
+    function applyUISkin(skinOverride, colorModeOverride, animalColorOverride) {
         if (skinOverride !== undefined) currentUiSkin = normalizeUiSkin(skinOverride);
         if (colorModeOverride !== undefined) currentModernColorMode = normalizeColorMode(colorModeOverride);
-        const resolvedTheme = currentUiSkin === 'modern' ? resolveUiColorTheme(currentModernColorMode) : 'light';
+        if (animalColorOverride !== undefined) currentAnimalColorMode = normalizeAnimalColorMode(animalColorOverride);
+        const resolvedTheme = currentUiSkin === 'modern'
+            ? resolveUiColorTheme(currentModernColorMode)
+            : resolveUiColorTheme(currentAnimalColorMode);
         host.setAttribute('data-skin', currentUiSkin);
         host.setAttribute('data-theme', resolvedTheme);
         if (document.documentElement) {
@@ -502,14 +532,28 @@
         }
         const logoIcon = document.querySelector('#lexipro-site-fab .lexipro-site-logo-icon');
         if (logoIcon) {
-            logoIcon.innerText = currentUiSkin === 'animal_island' ? '🍃' : '译';
+            logoIcon.innerText = '🍃';
+        }
+        const islandShapePath = shadow.querySelector('#imt-quick-tooltip .imt-island-shape path');
+        if (islandShapePath) {
+            if (currentUiSkin === 'animal_island') {
+                islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#2b251e' : 'rgb(247,243,223)');
+                islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#4a3f32' : '#c4b89e');
+            } else {
+                islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#101010' : '#FFFFFF');
+                islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#2D2D2D' : '#CECECE');
+            }
         }
         const skinSel = shadow.querySelector('#imt-skin-select');
         if (skinSel && skinSel.value !== currentUiSkin) skinSel.value = currentUiSkin;
         const colorGroup = shadow.querySelector('#imt-color-mode-group');
         if (colorGroup) colorGroup.style.display = currentUiSkin === 'modern' ? 'block' : 'none';
+        const animalColorGroup = shadow.querySelector('#imt-animal-color-group');
+        if (animalColorGroup) animalColorGroup.style.display = currentUiSkin === 'animal_island' ? 'block' : 'none';
         const colorSel = shadow.querySelector('#imt-color-mode-select');
         if (colorSel && colorSel.value !== currentModernColorMode) colorSel.value = currentModernColorMode;
+        const animalColorSel = shadow.querySelector('#imt-animal-color-select');
+        if (animalColorSel && animalColorSel.value !== currentAnimalColorMode) animalColorSel.value = currentAnimalColorMode;
         if (typeof window !== 'undefined' && typeof window.__lexipro_sync_site_theme === 'function') {
             window.__lexipro_sync_site_theme(currentUiSkin);
         }
@@ -517,7 +561,10 @@
 
     applyUISkin();
     skinMediaQuery?.addEventListener?.('change', () => {
-        if (currentUiSkin === 'modern' && currentModernColorMode === 'auto') {
+        if (
+            (currentUiSkin === 'modern' && currentModernColorMode === 'auto') ||
+            (currentUiSkin === 'animal_island' && currentAnimalColorMode === 'auto')
+        ) {
             applyUISkin();
         }
     });
@@ -653,14 +700,64 @@
 
         #imt-tooltip {
             position: absolute;
-            width: 410px;
+            width: 392px;
             min-width: 280px;
             max-width: calc(100vw - 16px);
-            min-height: 116px;
+            min-height: 112px;
             max-height: calc(100vh - 16px);
             display: none;
             flex-direction: column;
             resize: both;
+            transition: opacity .15s ease-in-out, transform .15s ease-in-out;
+        }
+
+        .imt-action-btn svg,
+        .imt-speaker svg,
+        .imt-capsule-icon svg {
+            display: block;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+
+        .imt-brief-subhint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.35);
+            font-size: 12px;
+            color: var(--aiu-text-soft);
+        }
+
+        .imt-error-guide-card {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 13.5px;
+            line-height: 1.55;
+        }
+
+        .imt-error-guide-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--aiu-primary);
+            background: var(--aiu-primary-soft);
+            color: var(--aiu-primary-dark);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+
+        .imt-error-guide-btn:hover {
+            filter: brightness(0.97);
+            transform: translateY(-1px);
         }
 
         #imt-tooltip.imt-fixed-mode {
@@ -1812,286 +1909,385 @@
             color: #ffffff;
         }
 
+        /* ================= 动森经典 · 露营星夜暗色模式 (:host([data-skin="animal_island"][data-theme="dark"])) ================= */
+        :host([data-skin="animal_island"][data-theme="dark"]) {
+            --aiu-bg: #1f1b16;
+            --aiu-card: #2a241d;
+            --aiu-card-soft: #312a22;
+            --aiu-text: #f3e7d3;
+            --aiu-text-soft: #bda88e;
+            --aiu-primary: #19c8b9;
+            --aiu-primary-dark: #0e8f85;
+            --aiu-primary-soft: rgba(25, 200, 185, 0.18);
+            --aiu-yellow: #3b3123;
+            --aiu-yellow-dark: #544532;
+            --aiu-border: #4a3f32;
+            --aiu-shadow: rgba(0, 0, 0, .52);
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) #imt-tooltip {
+            background:
+                radial-gradient(circle, rgba(247, 205, 103, .09) 1.2px, transparent 1.4px),
+                linear-gradient(180deg, #312a22, #262019);
+            background-size: 16px 16px, auto;
+            border-color: #4a3f32;
+            box-shadow: 0 7px 0 #16130f, 0 18px 40px rgba(0, 0, 0, .52);
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) #imt-header {
+            background:
+                radial-gradient(circle, rgba(247, 205, 103, .12) 1.2px, transparent 1.4px),
+                linear-gradient(180deg, #3a3126, #2f281f);
+            background-size: 14px 14px, auto;
+            border-bottom-color: #4d4133;
+            color: #f3e7d3;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-drag-indicator {
+            color: #d5c2aa;
+            text-shadow: none;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-action-btn,
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-font-step-btn,
+        :host([data-skin="animal_island"][data-theme="dark"]) #imt-font-reset-btn {
+            background: linear-gradient(180deg, #3b3329, #2f2820);
+            border-color: #544738;
+            border-bottom-color: #1a1611;
+            color: #eadbc6;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, .38);
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-action-btn:hover,
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-font-step-btn:hover:not(:disabled):not(.imt-disabled),
+        :host([data-skin="animal_island"][data-theme="dark"]) #imt-font-reset-btn:hover:not(:disabled):not(.imt-disabled) {
+            background: rgba(25, 200, 185, 0.22);
+            border-color: #2dd4bf;
+            color: #5eead4;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-example {
+            background: rgba(31, 27, 22, 0.72);
+            border-color: #4a3f32;
+            box-shadow: none;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-speaker,
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-speaker.imt-ex-speaker {
+            background: rgba(25, 200, 185, 0.18);
+            border-color: rgba(45, 212, 191, 0.45);
+            border-bottom-color: #0f766e;
+            color: #5eead4;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-island-arrow {
+            background: #2b251e;
+            border-color: #4a3f32 !important;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-word-action-capsule {
+            background: #2a241d;
+            color: #f3e7d3;
+            border-color: #4a3f32;
+            box-shadow: 0 4px 0 #15120e, 0 12px 26px rgba(0, 0, 0, .48);
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-word-action-capsule .imt-capsule-word {
+            color: #f3e7d3;
+        }
+
+        :host([data-skin="animal_island"][data-theme="dark"]) .imt-word-action-capsule .imt-capsule-btn-audio {
+            background: #383026;
+            color: #eadbc6;
+            border-color: #544738;
+            border-bottom-color: #1c1712;
+        }
+
         /* ================= 皮肤一：现代极简风格 (:host([data-skin="modern"])) ================= */
         :host([data-skin="modern"]) {
             --aiu-font: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-            --modern-btn-radius: 20px;
-            --modern-card-radius: 24px;
+            --modern-btn-radius: 9px;
+            --modern-card-radius: 16px;
         }
 
         :host([data-skin="modern"][data-theme="light"]) {
-            --aiu-bg: #f5f7fb;
-            --aiu-card: #ffffff;
-            --aiu-card-soft: #f8fafd;
-            --aiu-text: #0f172a;
-            --aiu-text-soft: #475569;
-            --modern-text-muted: #94a3b8;
-            --aiu-primary: #4f46e5;
-            --aiu-primary-dark: #4338ca;
-            --aiu-primary-soft: rgba(79, 70, 229, 0.1);
-            --aiu-border: rgba(15, 23, 42, 0.08);
-            --aiu-shadow: rgba(15, 23, 42, 0.1);
-            --modern-accent-gradient: #4f46e5;
-            --modern-accent-glow: rgba(79, 70, 229, 0.22);
-            --modern-input-bg: #ffffff;
-            --modern-divider: rgba(15, 23, 42, 0.08);
-            --modern-card-border: rgba(15, 23, 42, 0.1);
-            --modern-header-bg: #f8fafd;
-            --modern-dict-box-bg: #f3f4f6;
-            --modern-dict-accent: #b02a5f;
-            --modern-dict-badge-bg: #0da175;
-            --modern-dict-bullet: #111827;
-            --modern-arrow-bg: #ffffff;
+            --aiu-bg: #F9F9F9;
+            --aiu-card: #FFFFFF;
+            --aiu-card-soft: #F9F9F9;
+            --aiu-text: #101010;
+            --aiu-text-soft: #6C6C6C;
+            --modern-text-muted: #787878;
+            --aiu-primary: #2976FF;
+            --aiu-primary-dark: #174789;
+            --aiu-primary-soft: #EEF5FF;
+            --aiu-border: #CECECE;
+            --aiu-shadow: rgba(16, 16, 16, 0.14);
+            --modern-lip: #CFCFCF;
+            --modern-accent-lip: #17468A;
+            --modern-accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+            --modern-accent-glow: rgba(41, 118, 255, 0.24);
+            --modern-input-bg: #FFFFFF;
+            --modern-divider: #E3E3E3;
+            --modern-card-border: #CECECE;
+            --modern-header-bg: linear-gradient(180deg, #FFFFFF, #EEF5FF);
+            --modern-header-border: #95B6F9;
+            --modern-btn-bg: linear-gradient(180deg, #FFFFFF, #F9F9F9);
+            --modern-dict-box-bg: #F9F9F9;
+            --modern-dict-accent: #101010;
+            --modern-dict-badge-bg: #EEF5FF;
+            --modern-dict-badge-text: #2976FF;
+            --modern-dict-bullet: #101010;
+            --modern-arrow-bg: #FFFFFF;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) {
-            --aiu-bg: #12141a;
-            --aiu-card: #1b1e25;
-            --aiu-card-soft: #161920;
-            --aiu-text: #f3f4f6;
-            --aiu-text-soft: #9ca3af;
-            --modern-text-muted: #6b7280;
-            --aiu-primary: #6366f1;
-            --aiu-primary-dark: #4f46e5;
-            --aiu-primary-soft: rgba(99, 102, 241, 0.16);
-            --aiu-border: rgba(255, 255, 255, 0.09);
-            --aiu-shadow: rgba(0, 0, 0, 0.5);
-            --modern-accent-gradient: #6366f1;
-            --modern-accent-glow: rgba(99, 102, 241, 0.24);
-            --modern-input-bg: #151820;
-            --modern-divider: rgba(255, 255, 255, 0.08);
-            --modern-card-border: rgba(255, 255, 255, 0.12);
-            --modern-header-bg: #161920;
-            --modern-dict-box-bg: #151820;
-            --modern-dict-accent: #f472b6;
-            --modern-dict-badge-bg: #0d9488;
-            --modern-dict-bullet: #f3f4f6;
-            --modern-arrow-bg: #1b1e25;
+            --aiu-bg: #000000;
+            --aiu-card: #101010;
+            --aiu-card-soft: #2D2D2D;
+            --aiu-text: #FFFFFF;
+            --aiu-text-soft: #AFAFAF;
+            --modern-text-muted: #787878;
+            --aiu-primary: #4384EC;
+            --aiu-primary-dark: #174789;
+            --aiu-primary-soft: rgba(67, 132, 236, 0.18);
+            --aiu-border: #2D2D2D;
+            --aiu-shadow: rgba(0, 0, 0, 0.62);
+            --modern-lip: #2D2D2D;
+            --modern-accent-lip: #17468A;
+            --modern-accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+            --modern-accent-glow: rgba(67, 132, 236, 0.28);
+            --modern-input-bg: #2D2D2D;
+            --modern-divider: #2D2D2D;
+            --modern-card-border: #2D2D2D;
+            --modern-header-bg: linear-gradient(180deg, #2D2D2D, #101010);
+            --modern-header-border: #174789;
+            --modern-btn-bg: linear-gradient(180deg, #2D2D2D, #101010);
+            --modern-dict-box-bg: #2D2D2D;
+            --modern-dict-accent: #FFFFFF;
+            --modern-dict-badge-bg: rgba(67, 132, 236, 0.22);
+            --modern-dict-badge-text: #A8CEF5;
+            --modern-dict-bullet: #FFFFFF;
+            --modern-arrow-bg: #101010;
         }
 
         :host([data-skin="modern"]) #imt-dot {
-            background: var(--modern-accent-gradient);
-            border: 2.5px solid #ffffff;
-            box-shadow: 0 4px 14px var(--modern-accent-glow);
+            background:
+                radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .9) 0 3px, transparent 4px),
+                var(--modern-accent-gradient);
+            border: 3px solid #FFFFFF;
+            border-radius: 50%;
+            box-shadow:
+                0 4px 0 var(--aiu-primary-dark),
+                0 8px 16px var(--modern-accent-glow);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) #imt-dot {
-            border-color: #1c1f26;
+            border-color: #2D2D2D;
         }
 
         :host([data-skin="modern"]) #imt-dot:hover {
-            transform: translate(4px, 2px) scale(1.1);
-            box-shadow: 0 6px 18px var(--modern-accent-glow);
+            transform: translate(4px, 2px) scale(1.08);
+            box-shadow:
+                0 5px 0 var(--aiu-primary-dark),
+                0 12px 24px var(--modern-accent-glow);
         }
 
         :host([data-skin="modern"]) #imt-tooltip {
-            background: var(--aiu-card);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1.5px solid var(--modern-card-border);
-            border-radius: 20px;
-            box-shadow: 0 16px 48px var(--aiu-shadow);
+            background:
+                radial-gradient(circle, rgba(206, 206, 206, .35) 1.2px, transparent 1.4px),
+                linear-gradient(180deg, var(--aiu-card-soft), var(--aiu-card));
+            background-size: 16px 16px, auto;
+            border: 2px solid var(--aiu-border);
+            border-radius: var(--aiu-radius);
+            box-shadow:
+                0 7px 0 var(--modern-lip),
+                0 16px 34px var(--aiu-shadow);
             color: var(--aiu-text);
             font-family: var(--aiu-font);
         }
 
+        :host([data-skin="modern"][data-theme="dark"]) #imt-tooltip {
+            background:
+                radial-gradient(circle, rgba(175, 175, 175, .14) 1.2px, transparent 1.4px),
+                linear-gradient(180deg, #101010, #101010);
+            background-size: 16px 16px, auto;
+        }
+
         :host([data-skin="modern"]) #imt-tooltip.imt-fixed-mode {
             box-shadow:
-                0 0 0 1px var(--aiu-primary-soft),
-                0 24px 56px var(--aiu-shadow);
+                0 8px 0 var(--modern-lip),
+                0 22px 46px var(--aiu-shadow);
         }
 
         :host([data-skin="modern"]) #imt-tooltip::before,
-        :host([data-skin="modern"]) #imt-tooltip::after,
-        :host([data-skin="modern"]) .imt-word-title::before {
-            display: none;
+        :host([data-skin="modern"]) #imt-quick-tooltip::before {
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, .36), transparent 38%),
+                radial-gradient(circle at 20% 0%, rgba(168, 206, 245, .24), transparent 35%);
         }
 
-        :host([data-skin="modern"]) #imt-header {
-            background: var(--modern-header-bg);
-            border-bottom: 1px solid var(--modern-divider);
-            border-radius: 18px 18px 0 0;
-            padding: 10px 14px;
+        :host([data-skin="modern"][data-theme="dark"]) #imt-tooltip::before,
+        :host([data-skin="modern"][data-theme="dark"]) #imt-quick-tooltip::before {
+            background:
+                linear-gradient(135deg, rgba(168, 206, 245, .08), transparent 38%),
+                radial-gradient(circle at 20% 0%, rgba(67, 132, 236, .16), transparent 35%);
+        }
+
+        :host([data-skin="modern"]) #imt-tooltip::after,
+        :host([data-skin="modern"]) .imt-word-title::before {
+            background: linear-gradient(180deg, #31B869, #38AB70);
+            border: 1px solid rgba(56, 171, 112, .5);
+            box-shadow: 0 2px 0 rgba(23, 71, 137, .22);
+        }
+
+        :host([data-skin="modern"]) #imt-header,
+        :host([data-skin="modern"]) #imt-quick-header {
+            background:
+                radial-gradient(circle, rgba(255, 255, 255, .45) 1.2px, transparent 1.4px),
+                var(--modern-header-bg);
+            background-size: 14px 14px, auto;
+            border-bottom: 2px solid var(--modern-header-border);
             color: var(--aiu-text);
         }
 
-        :host([data-skin="modern"]) #imt-tooltip.quick-mode #imt-header {
-            padding-left: 14px;
+        :host([data-skin="modern"][data-theme="dark"]) #imt-header,
+        :host([data-skin="modern"][data-theme="dark"]) #imt-quick-header {
+            background:
+                radial-gradient(circle, rgba(168, 206, 245, .14) 1.2px, transparent 1.4px),
+                var(--modern-header-bg);
+            background-size: 14px 14px, auto;
         }
 
         :host([data-skin="modern"]) .imt-drag-indicator {
-            color: var(--aiu-text-soft);
-            font-weight: 700;
+            color: var(--aiu-text);
             text-shadow: none;
-            opacity: 0.9;
         }
 
         :host([data-skin="modern"]) .imt-header-actions > .imt-adv-only[style] {
-            width: 1px !important;
-            height: 16px !important;
             background: var(--modern-divider) !important;
             box-shadow: none;
         }
 
+        /* 现代皮肤与动森保持完全一致的图标按键轮廓与按压弹性，仅使用系统配色 */
         :host([data-skin="modern"]) .imt-action-btn {
             width: 31px;
             height: 31px;
             min-width: 31px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--aiu-border);
             border-bottom-width: 3px;
-            border-bottom-color: #94a3b8;
             border-radius: 999px;
-            background: linear-gradient(180deg, #ffffff, #f1f5f9);
-            box-shadow: 0 2px 0 rgba(71, 85, 105, 0.16);
-            color: var(--aiu-text-soft);
-            font-weight: 900;
-        }
-
-        :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-            border-color: rgba(255, 255, 255, 0.16);
-            border-bottom-color: rgba(0, 0, 0, 0.65);
-            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+            background: var(--modern-btn-bg);
+            box-shadow: 0 2px 0 var(--modern-lip);
+            color: var(--aiu-text);
         }
 
         :host([data-skin="modern"]) .imt-action-btn:hover {
-            background: linear-gradient(180deg, #eef2ff, #e0e7ff);
-            border-color: #818cf8;
-            border-bottom-color: #4f46e5;
-            color: #4338ca;
+            background: #EEF5FF;
+            border-color: #2976FF;
+            color: #2976FF;
             transform: translateY(-1px);
-            box-shadow: 0 4px 0 rgba(79, 70, 229, 0.24), 0 4px 10px var(--modern-accent-glow);
+            box-shadow: 0 4px 0 rgba(41, 118, 255, 0.25);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn:hover {
-            background: linear-gradient(180deg, rgba(99, 102, 241, 0.34), rgba(79, 70, 229, 0.22));
-            border-color: #818cf8;
-            border-bottom-color: #4338ca;
-            color: #ffffff;
+            background: #2D2D2D;
+            border-color: #4384EC;
+            color: #A8CEF5;
             transform: translateY(-1px);
-            box-shadow: 0 4px 0 rgba(79, 70, 229, 0.32), 0 4px 10px var(--modern-accent-glow);
+            box-shadow: 0 4px 0 var(--aiu-primary-dark);
         }
 
         :host([data-skin="modern"]) .imt-action-btn:active,
         :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn:active {
             transform: translateY(2px);
             border-bottom-width: 1px;
-            box-shadow: 0 1px 0 rgba(79, 70, 229, 0.14);
+            box-shadow: 0 1px 0 var(--modern-lip);
         }
 
         :host([data-skin="modern"][data-theme="light"]) #imt-star-btn:hover,
         :host([data-skin="modern"][data-theme="light"]) #imt-quick-star-btn:hover,
         :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited,
         :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited:hover {
-            border: 1px solid #f59e0b;
-            border-bottom-width: 3px;
-            border-bottom-color: #d97706;
-            background: linear-gradient(180deg, #fffbeb, #fef3c7);
-            color: #d97706;
-            box-shadow: 0 2px 0 rgba(217, 119, 6, 0.22);
+            border-color: #F37D42;
+            border-bottom-color: #E4551A;
+            background: #fef3c7;
+            color: #E4551A;
+            box-shadow: 0 3px 0 rgba(228, 85, 26, 0.22);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) #imt-star-btn:hover,
         :host([data-skin="modern"][data-theme="dark"]) #imt-quick-star-btn:hover,
         :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited,
         :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited:hover {
-            border: 1px solid rgba(250, 204, 21, 0.5);
-            border-bottom-width: 3px;
-            border-bottom-color: #ca8a04;
-            background: linear-gradient(180deg, #3a3016, #2b2310);
-            color: #facc15;
-            box-shadow: 0 2px 0 rgba(202, 138, 4, 0.25);
-        }
-
-        :host([data-skin="modern"][data-theme="light"]) .imt-action-btn.imt-favorited:active,
-        :host([data-skin="modern"][data-theme="dark"]) .imt-action-btn.imt-favorited:active {
-            transform: translateY(2px);
-            border-bottom-width: 1px;
-            box-shadow: 0 1px 0 rgba(217, 119, 6, 0.15);
+            border-color: #F37D42;
+            border-bottom-color: #E4551A;
+            background: rgba(243, 125, 66, 0.18);
+            color: #F37D42;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
         }
 
         :host([data-skin="modern"]) .imt-pinned {
             background: var(--modern-accent-gradient) !important;
-            border: 1px solid #4f46e5 !important;
-            border-bottom: 3px solid #3730a3 !important;
-            color: #ffffff !important;
-            box-shadow: 0 2px 0 rgba(55, 48, 163, 0.35), 0 4px 12px var(--modern-accent-glow) !important;
-        }
-
-        :host([data-skin="modern"]) .imt-pinned:active {
-            transform: translateY(2px) !important;
-            border-bottom-width: 1px !important;
-            box-shadow: 0 1px 0 rgba(55, 48, 163, 0.25) !important;
+            border-color: var(--aiu-primary-dark) !important;
+            border-bottom-width: 3px !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 3px 0 var(--modern-accent-lip) !important;
         }
 
         :host([data-skin="modern"]) #imt-font-popover {
-            background: var(--aiu-card);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1.5px solid var(--modern-card-border);
-            border-radius: 16px;
-            box-shadow: 0 14px 36px var(--aiu-shadow);
+            background:
+                radial-gradient(circle, rgba(206, 206, 206, .3) 1.2px, transparent 1.4px),
+                linear-gradient(180deg, var(--aiu-card-soft), var(--aiu-card));
+            background-size: 14px 14px, auto;
+            border: 2px solid var(--aiu-border);
+            border-radius: 20px;
+            box-shadow:
+                0 6px 0 var(--modern-lip),
+                0 14px 28px var(--aiu-shadow);
             color: var(--aiu-text);
             font-family: var(--aiu-font);
+        }
+
+        :host([data-skin="modern"][data-theme="dark"]) #imt-font-popover {
+            background: #101010;
         }
 
         :host([data-skin="modern"]) .imt-font-popover-title,
         :host([data-skin="modern"]) #imt-font-value {
             color: var(--aiu-text);
-            font-weight: 700;
         }
 
         :host([data-skin="modern"]) .imt-font-step-btn,
         :host([data-skin="modern"]) #imt-font-reset-btn {
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--aiu-border);
             border-bottom-width: 3px;
-            border-bottom-color: #94a3b8;
             border-radius: 999px;
-            background: linear-gradient(180deg, #ffffff, #f1f5f9);
-            box-shadow: 0 2px 0 rgba(71, 85, 105, 0.16);
+            background: var(--modern-btn-bg);
+            box-shadow: 0 2px 0 var(--modern-lip);
             color: var(--aiu-text);
-            font-weight: 900;
-        }
-
-        :host([data-skin="modern"][data-theme="dark"]) .imt-font-step-btn,
-        :host([data-skin="modern"][data-theme="dark"]) #imt-font-reset-btn {
-            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-            border-color: rgba(255, 255, 255, 0.16);
-            border-bottom-color: rgba(0, 0, 0, 0.65);
-            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
         }
 
         :host([data-skin="modern"]) .imt-font-step-btn:hover:not(:disabled):not(.imt-disabled),
         :host([data-skin="modern"]) #imt-font-reset-btn:hover:not(:disabled):not(.imt-disabled) {
-            background: linear-gradient(180deg, #eef2ff, #e0e7ff);
-            border-color: #818cf8;
-            border-bottom-color: #4f46e5;
-            color: #4338ca;
+            background: var(--aiu-primary-soft);
+            border-color: var(--aiu-primary);
+            color: var(--aiu-primary);
             transform: translateY(-1px);
-            box-shadow: 0 4px 0 rgba(79, 70, 229, 0.24), 0 4px 10px var(--modern-accent-glow);
-        }
-
-        :host([data-skin="modern"][data-theme="dark"]) .imt-font-step-btn:hover:not(:disabled):not(.imt-disabled),
-        :host([data-skin="modern"][data-theme="dark"]) #imt-font-reset-btn:hover:not(:disabled):not(.imt-disabled) {
-            background: linear-gradient(180deg, rgba(99, 102, 241, 0.34), rgba(79, 70, 229, 0.22));
-            border-color: #818cf8;
-            border-bottom-color: #4338ca;
-            color: #ffffff;
+            box-shadow: 0 4px 0 rgba(41, 118, 255, 0.25);
         }
 
         :host([data-skin="modern"]) .imt-font-step-btn:active:not(:disabled):not(.imt-disabled),
         :host([data-skin="modern"]) #imt-font-reset-btn:active:not(:disabled):not(.imt-disabled) {
             transform: translateY(2px);
             border-bottom-width: 1px;
-            box-shadow: 0 1px 0 rgba(79, 70, 229, 0.14);
+            box-shadow: 0 1px 0 var(--modern-lip);
         }
 
         :host([data-skin="modern"]) #imt-content,
         :host([data-skin="modern"]) #imt-settings {
             color: var(--aiu-text);
             font-family: var(--aiu-font);
-            font-weight: 500;
-            border-radius: 0 0 18px 18px;
+            border-radius: 0 0 22px 22px;
         }
 
         :host([data-skin="modern"]) .imt-spinner {
@@ -2101,123 +2297,77 @@
 
         :host([data-skin="modern"]) .imt-word-title {
             color: var(--aiu-text);
-            font-weight: 800;
-            letter-spacing: -0.02em;
         }
 
         :host([data-skin="modern"]) .imt-phonetic {
-            background: rgba(99, 102, 241, 0.1);
-            color: #4f46e5;
+            background: var(--modern-dict-badge-bg);
+            color: var(--modern-dict-badge-text);
             padding: 2px 8px;
-            border-radius: 6px;
-            font-size: .78em;
-            font-weight: 600;
-            margin-left: 4px;
+            border-radius: 999px;
+            font-size: .82em;
+            font-weight: 700;
+            margin-left: 6px;
         }
 
-        :host([data-skin="modern"][data-theme="dark"]) .imt-phonetic {
-            background: rgba(99, 102, 241, 0.18);
-            color: #a5b4fc;
-        }
-
-        /* 现代极简：喇叭发音按钮（与动森版及顶部工具栏 .imt-action-btn 完全一致的圆形 3D 凸起、悬浮抬升与按压下沉物理动效，仅切换极简配色） */
+        /* 喇叭发音按键与动森保持完全一致的圆形实体按键手感和按压回弹 */
         :host([data-skin="modern"]) .imt-speaker,
         :host([data-skin="modern"]) .imt-speaker.imt-ex-speaker {
-            border: 1px solid #a5b4fc;
+            border: 1px solid #95B6F9;
             border-bottom-width: 3px;
-            border-bottom-color: #6366f1;
             border-radius: 999px;
-            background: linear-gradient(180deg, #ffffff, #eef2ff);
-            box-shadow: 0 2px 0 rgba(79, 70, 229, 0.16);
-            color: #4338ca;
-            font-weight: 900;
-        }
-
-        :host([data-skin="modern"]) .imt-speaker {
-            width: 28px;
-            height: 28px;
-            min-width: 28px;
-            border-radius: 999px;
-        }
-
-        :host([data-skin="modern"]) .imt-speaker.imt-ex-speaker {
-            width: 22px;
-            height: 22px;
-            min-width: 22px;
-            border-radius: 999px;
-            font-size: 11px;
+            background: linear-gradient(180deg, #FFFFFF, #EEF5FF);
+            box-shadow: 0 2px 0 rgba(41, 118, 255, 0.18);
+            color: #2976FF;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-speaker,
         :host([data-skin="modern"][data-theme="dark"]) .imt-speaker.imt-ex-speaker {
-            background: linear-gradient(180deg, rgba(99, 102, 241, 0.22), rgba(79, 70, 229, 0.12));
-            border-color: rgba(129, 140, 248, 0.45);
-            border-bottom-color: #3730a3;
-            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
-            color: #c7d2fe;
+            border-color: #3F67BF;
+            background: rgba(67, 132, 236, 0.2);
+            box-shadow: 0 2px 0 #174789;
+            color: #A8CEF5;
         }
 
         :host([data-skin="modern"]) .imt-speaker:hover,
         :host([data-skin="modern"]) .imt-speaker.imt-ex-speaker:hover {
-            background: linear-gradient(180deg, #eef2ff, #e0e7ff);
-            border-color: #818cf8;
-            border-bottom-color: #4f46e5;
-            color: #3730a3;
+            background: #EEF5FF;
+            border-color: #2976FF;
+            color: #174789;
             transform: translateY(-1px);
-            box-shadow: 0 4px 0 rgba(79, 70, 229, 0.28), 0 4px 10px var(--modern-accent-glow);
+            box-shadow: 0 4px 0 rgba(41, 118, 255, 0.28);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-speaker:hover,
         :host([data-skin="modern"][data-theme="dark"]) .imt-speaker.imt-ex-speaker:hover {
-            background: linear-gradient(180deg, rgba(99, 102, 241, 0.36), rgba(79, 70, 229, 0.24));
-            border-color: #818cf8;
-            border-bottom-color: #4338ca;
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 0 rgba(79, 70, 229, 0.34), 0 4px 10px var(--modern-accent-glow);
+            background: rgba(67, 132, 236, 0.34);
+            border-color: #95B6F9;
+            color: #FFFFFF;
+            box-shadow: 0 4px 0 #174789;
         }
 
         :host([data-skin="modern"]) .imt-speaker:active,
-        :host([data-skin="modern"]) .imt-speaker.imt-ex-speaker:active,
-        :host([data-skin="modern"][data-theme="dark"]) .imt-speaker:active,
-        :host([data-skin="modern"][data-theme="dark"]) .imt-speaker.imt-ex-speaker:active {
+        :host([data-skin="modern"]) .imt-speaker.imt-ex-speaker:active {
             transform: translateY(2px);
             border-bottom-width: 1px;
-            box-shadow: 0 1px 0 rgba(79, 70, 229, 0.14);
+            box-shadow: 0 1px 0 rgba(41, 118, 255, 0.14);
         }
 
         :host([data-skin="modern"]) .imt-speaker.playing {
-            background: linear-gradient(180deg, #e0e7ff, #c7d2fe);
-            border-color: #6366f1;
-            border-bottom-color: #4338ca;
-            color: #3730a3;
-            box-shadow: 0 2px 0 rgba(79, 70, 229, 0.22), 0 0 0 2px var(--modern-accent-glow);
-        }
-
-        :host([data-skin="modern"][data-theme="dark"]) .imt-speaker.playing {
-            background: linear-gradient(180deg, rgba(99, 102, 241, 0.42), rgba(79, 70, 229, 0.28));
-            border-color: #818cf8;
-            border-bottom-color: #3730a3;
-            color: #ffffff;
-        }
-
-        :host([data-skin="modern"]) .imt-speaker.playing:active,
-        :host([data-skin="modern"][data-theme="dark"]) .imt-speaker.playing:active {
-            transform: translateY(2px);
-            border-bottom-width: 1px;
-            box-shadow: 0 1px 0 rgba(79, 70, 229, 0.14);
+            background: var(--modern-accent-gradient);
+            border-color: var(--aiu-primary-dark);
+            color: #FFFFFF;
+            box-shadow: 0 2px 0 var(--modern-accent-lip);
         }
 
         :host([data-skin="modern"]) .imt-section {
-            border-top: 1px solid var(--modern-divider);
+            border-top: 2px dashed var(--modern-divider);
         }
 
         :host([data-skin="modern"]) .imt-pos {
-            background: var(--modern-dict-badge-bg);
-            box-shadow: none;
-            border-radius: 6px;
-            padding: 2px 8px;
-            font-weight: 700;
+            border-radius: 999px;
+            background: var(--modern-accent-gradient);
+            box-shadow: 0 2px 0 var(--aiu-primary-dark);
+            color: #FFFFFF;
         }
 
         :host([data-skin="modern"]) .imt-meaning,
@@ -2225,25 +2375,22 @@
         :host([data-skin="modern"]) .imt-translation,
         :host([data-skin="modern"]) .imt-preserved-heading {
             color: var(--aiu-text);
-            font-weight: 500;
-        }
-
-        :host([data-skin="modern"]) .imt-preserved-heading {
-            font-weight: 700;
         }
 
         :host([data-skin="modern"]) .imt-example {
             background: var(--modern-dict-box-bg);
-            border: 1px solid var(--modern-divider);
-            border-radius: 12px;
-            box-shadow: none;
-            font-weight: 500;
+            border: 2px dashed var(--modern-divider);
+            border-radius: 17px;
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+        }
+
+        :host([data-skin="modern"][data-theme="dark"]) .imt-example {
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.04);
         }
 
         :host([data-skin="modern"]) .imt-example strong,
         :host([data-skin="modern"]) .imt-meta strong {
             color: var(--modern-dict-accent);
-            font-weight: 700;
         }
 
         :host([data-skin="modern"]) .imt-example-num,
@@ -2257,51 +2404,39 @@
         }
 
         :host([data-skin="modern"]) .imt-code {
-            background: var(--modern-dict-box-bg);
-            border: 1px solid #cbd5e1;
-            border-bottom: 3px solid #94a3b8;
+            border: 1px solid #95B6F9;
+            border-bottom: 3px solid #4384EC;
             border-radius: 999px;
-            color: var(--aiu-text);
-            font-weight: 700;
+            background: #EEF5FF;
+            color: #174789;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-code {
-            border-color: rgba(255, 255, 255, 0.16);
-            border-bottom-color: rgba(0, 0, 0, 0.6);
+            border-color: #3F67BF;
+            border-bottom-color: #174789;
+            background: rgba(67, 132, 236, 0.22);
+            color: #A8CEF5;
         }
 
-        /* 现代极简：悬停生词速查卡（隐藏有机 SVG 轮廓，使用毛玻璃卡片与箭头） */
         :host([data-skin="modern"]) #imt-quick-tooltip {
-            background: var(--aiu-card);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1.5px solid var(--modern-card-border);
-            border-radius: 16px;
-            box-shadow: 0 14px 36px var(--aiu-shadow);
+            background: transparent;
+            border: none;
+            box-shadow: none;
             color: var(--aiu-text);
             font-family: var(--aiu-font);
-            filter: none;
-            width: 310px;
-        }
-
-        :host([data-skin="modern"]) #imt-quick-tooltip .imt-island-shape {
-            display: none !important;
-        }
-
-        :host([data-skin="modern"]) #imt-quick-tooltip .imt-island-content {
-            padding: 10px 14px 14px;
+            filter: drop-shadow(0 8px 0 var(--modern-lip)) drop-shadow(0 16px 32px var(--aiu-shadow));
         }
 
         :host([data-skin="modern"]) #imt-quick-tooltip #imt-quick-header {
+            background: none;
+            border-bottom: 2px dashed var(--modern-divider);
             padding: 0 0 8px;
             margin-bottom: 8px;
-            border-bottom: 1px solid var(--modern-divider);
         }
 
         :host([data-skin="modern"]) #imt-quick-tooltip .imt-quick-content {
             color: var(--aiu-text);
             font-family: var(--aiu-font);
-            font-weight: 500;
         }
 
         :host([data-skin="modern"]) .imt-island-arrow {
@@ -2309,44 +2444,36 @@
         }
 
         :host([data-skin="modern"]) #imt-quick-tooltip:not(.imt-flip-up) .imt-island-arrow {
-            border-top: 1.5px solid var(--modern-card-border);
-            border-left: 1.5px solid var(--modern-card-border);
+            border-top: 2px solid var(--aiu-border);
+            border-left: 2px solid var(--aiu-border);
         }
 
         :host([data-skin="modern"]) #imt-quick-tooltip.imt-flip-up .imt-island-arrow {
-            border-right: 1.5px solid var(--modern-card-border);
-            border-bottom: 1.5px solid var(--modern-card-border);
+            border-right: 2px solid var(--aiu-border);
+            border-bottom: 2px solid var(--aiu-border);
         }
 
-        /* 现代极简：弹窗内置设置面板 */
+        /* 现代：弹窗内置设置面板 */
         :host([data-skin="modern"]) .imt-settings-title {
             color: var(--aiu-text);
-            font-weight: 700;
-            border-bottom: 1px solid var(--modern-divider);
+            border-bottom: 2px dashed var(--modern-divider);
         }
 
         :host([data-skin="modern"]) .imt-settings-group label {
             color: var(--aiu-text-soft);
-            font-weight: 600;
         }
 
         :host([data-skin="modern"]) .imt-settings-panel .form-input {
             background: var(--modern-input-bg);
-            border: 1px solid var(--modern-divider);
-            border-radius: 10px;
+            border: 2px solid var(--aiu-border);
+            border-radius: 12px;
             color: var(--aiu-text);
             font-family: var(--aiu-font);
-            font-weight: 500;
-            box-shadow: none;
-        }
-
-        :host([data-skin="modern"][data-theme="dark"]) .imt-settings-panel .form-input {
-            border-color: rgba(255, 255, 255, 0.14);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-settings-panel select.form-input option {
-            background: #1c1f26;
-            color: #f3f4f6;
+            background: #101010;
+            color: #FFFFFF;
         }
 
         :host([data-skin="modern"]) .imt-settings-panel .form-input:focus {
@@ -2364,27 +2491,24 @@
         }
 
         :host([data-skin="modern"]) .imt-ext-settings-footer {
-            border-top: 1px solid var(--modern-divider);
+            border-top: 2px dashed var(--modern-divider);
         }
 
         :host([data-skin="modern"]) .imt-ext-settings-link-btn {
             background: var(--modern-input-bg);
-            border: 2px solid #cbd5e1;
+            border: 2px solid var(--aiu-border);
             border-bottom-width: 3px;
-            border-bottom-color: #94a3b8;
             border-radius: 12px;
             color: var(--aiu-primary);
             font-family: var(--aiu-font);
-            font-weight: 700;
-            box-shadow: none;
         }
 
         :host([data-skin="modern"]) .imt-ext-settings-link-btn:hover {
-            background: rgba(79, 70, 229, 0.08);
-            border-color: #818cf8;
-            border-bottom-color: #4f46e5;
+            background: #EEF5FF;
+            border-color: #2976FF;
+            border-bottom-color: #174789;
             transform: translateY(-1px);
-            box-shadow: 0 3px 0 rgba(79, 70, 229, 0.22);
+            box-shadow: 0 3px 0 rgba(41, 118, 255, 0.22);
         }
 
         :host([data-skin="modern"]) .imt-ext-settings-link-btn:active {
@@ -2394,56 +2518,58 @@
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-ext-settings-link-btn {
-            border-color: rgba(255, 255, 255, 0.16);
-            border-bottom-color: rgba(0, 0, 0, 0.6);
-            color: #a5b4fc;
+            border-color: #2D2D2D;
+            border-bottom-color: #000000;
+            color: #A8CEF5;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-ext-settings-link-btn:hover {
-            background: rgba(99, 102, 241, 0.18);
-            border-color: #818cf8;
-            border-bottom-color: #4338ca;
+            background: #2D2D2D;
+            border-color: #4384EC;
+            border-bottom-color: #174789;
         }
 
         :host([data-skin="modern"]) .imt-animal-switch {
-            min-width: 44px;
-            height: 24px;
-            border: none;
-            background: rgba(148, 163, 184, 0.36);
-            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+            min-width: 52px;
+            height: 28px;
+            background: #CECECE;
+            border: 2.5px solid #AFAFAF;
+            box-shadow: inset 0 2px 4px rgba(16, 16, 16, 0.12);
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-animal-switch {
-            background: rgba(255, 255, 255, 0.18);
+            background: #2D2D2D;
+            border-color: #787878;
         }
 
         :host([data-skin="modern"]) .imt-animal-switch.imt-animal-switch-checked {
-            background: var(--modern-accent-gradient);
-            border: none;
-            box-shadow: 0 2px 8px var(--modern-accent-glow);
+            background: #31B869;
+            border: 2.5px solid #38AB70;
+            box-shadow: inset 0 2px 4px rgba(56, 171, 112, 0.22);
         }
 
         :host([data-skin="modern"]) .imt-animal-switch-handle {
-            width: 18px;
-            height: 18px;
-            left: 3px;
-            border: none;
-            background: #ffffff;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            width: 21px;
+            height: 21px;
+            left: 2px;
+            background: #FFFFFF;
+            border: 2.5px solid #AFAFAF;
+            box-shadow: none;
         }
 
         :host([data-skin="modern"]) .imt-animal-switch.imt-animal-switch-checked .imt-animal-switch-handle {
-            left: calc(100% - 21px);
-            border: none;
+            left: calc(100% - 24px);
+            border-color: #38AB70;
         }
 
         :host([data-skin="modern"]) .imt-switch-status-badge.imt-status-off {
-            background: rgba(16, 185, 129, 0.14);
-            color: #059669;
+            background: rgb(184, 242, 230);
+            color: #38AB70;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-switch-status-badge.imt-status-off {
-            color: #34d399;
+            background: rgba(56, 171, 112, 0.18);
+            color: rgb(184, 242, 230);
         }
 
         :host([data-skin="modern"]) .imt-switch-status-badge.imt-status-on {
@@ -2451,7 +2577,6 @@
             color: var(--aiu-text-soft);
         }
 
-        /* 现代极简：滚动条、输入框 Loading & 黑曜石单词点击胶囊 */
         :host([data-skin="modern"]) #imt-content::-webkit-scrollbar-track,
         :host([data-skin="modern"]) #imt-settings::-webkit-scrollbar-track,
         :host([data-skin="modern"]) #imt-quick-tooltip .imt-quick-content::-webkit-scrollbar-track {
@@ -2461,15 +2586,15 @@
         :host([data-skin="modern"]) #imt-content::-webkit-scrollbar-thumb,
         :host([data-skin="modern"]) #imt-settings::-webkit-scrollbar-thumb,
         :host([data-skin="modern"]) #imt-quick-tooltip .imt-quick-content::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.45);
+            background: rgba(120, 120, 120, 0.4);
             border: 2px solid transparent;
             background-clip: padding-box;
         }
 
         :host([data-skin="modern"]) #imt-input-loading {
             background: var(--modern-accent-gradient);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+            border: 2px solid var(--aiu-primary-dark);
+            border-bottom: 4px solid var(--modern-accent-lip);
             box-shadow: 0 8px 20px var(--modern-accent-glow);
             font-family: var(--aiu-font);
             font-weight: 700;
@@ -2477,49 +2602,51 @@
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule {
-            background: rgba(28, 31, 38, 0.96);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+            border: 1px solid #2D2D2D;
+            background: #101010;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
             font-family: var(--aiu-font);
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-arrow {
-            border-bottom-color: #1c1f26;
+            border-bottom-color: #101010;
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule.imt-flip-up .imt-capsule-arrow {
-            border-top-color: #1c1f26;
+            border-top-color: #101010;
+        }
+
+        :host([data-skin="modern"]) .imt-word-action-capsule::after {
+            border-top-color: #101010;
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-btn-audio {
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-bottom: 2px solid rgba(0, 0, 0, 0.45);
-            color: #f8fafc;
+            background: #2D2D2D;
+            border: 1px solid #787878;
+            border-bottom: 2px solid #000000;
+            color: #FFFFFF;
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-btn-audio:hover {
-            background: rgba(99, 102, 241, 0.28);
-            border-color: rgba(129, 140, 248, 0.55);
-            color: #ffffff;
+            background: rgba(67, 132, 236, 0.25);
+            border-color: #4384EC;
+            color: #A8CEF5;
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-btn-ai {
-            background: linear-gradient(180deg, #6366f1, #4f46e5);
-            border: 1px solid #4338ca;
-            border-bottom: 2px solid #3730a3;
-            color: #ffffff;
+            background: linear-gradient(180deg, #4384EC, #2976FF);
+            border: 1px solid #174789;
+            border-bottom: 2px solid #17468A;
+            color: #FFFFFF;
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-btn-ai:hover {
-            background: linear-gradient(180deg, #818cf8, #6366f1);
-            box-shadow: 0 0 10px rgba(99, 102, 241, 0.45);
+            background: linear-gradient(180deg, #95B6F9, #4384EC);
+            box-shadow: 0 0 10px rgba(41, 118, 255, 0.45);
         }
 
         :host([data-skin="modern"]) .imt-word-action-capsule .imt-capsule-btn:active {
-            transform: translateY(1px);
+            transform: translateY(2px);
             border-bottom-width: 1px;
         }
 `;
@@ -2532,20 +2659,36 @@
     const tooltip = document.createElement('div');
     tooltip.id = 'imt-tooltip';
 
+    // 统一精致线性 1.8px SVG 图标库（彻底告别廉价彩色贴纸 Emoji 混搭）
+    const IMT_ICONS = {
+        grip: '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="1.2"/><circle cx="11" cy="4" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12" r="1.2"/><circle cx="11" cy="12" r="1.2"/></svg>',
+        sparkle: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9L12 3z"/></svg>',
+        starEmpty: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        starFilled: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        copy: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+        check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+        refresh: '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        pin: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>',
+        close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        speaker: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>',
+        speakerMini: '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>'
+    };
+
     // 完整展开的 HTML 结构，不再进行压缩
     tooltip.innerHTML = `
         <div id="imt-header">
-            <span class="imt-drag-indicator">⣿ 拖拽</span>
+            <span class="imt-drag-indicator" title="按住拖拽窗口">${IMT_ICONS.grip}</span>
             <div class="imt-header-actions">
-                <span class="imt-action-btn" id="imt-ai-btn" title="AI 详细解析" style="display:none;">✨</span>
-                <span class="imt-action-btn" id="imt-star-btn" title="收藏同步到 Notion" style="display:none;">☆</span>
-                <span class="imt-action-btn" id="imt-copy-btn" title="复制内容">📋</span>
-                <span class="imt-action-btn imt-adv-only" id="imt-refresh-btn" title="重新翻译"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span>
+                <span class="imt-action-btn" id="imt-ai-btn" title="AI 详细解析" style="display:none;">${IMT_ICONS.sparkle}</span>
+                <span class="imt-action-btn" id="imt-star-btn" title="加入生词本" style="display:none;">${IMT_ICONS.starEmpty}</span>
+                <span class="imt-action-btn" id="imt-copy-btn" title="复制译文">${IMT_ICONS.copy}</span>
+                <span class="imt-action-btn imt-adv-only" id="imt-refresh-btn" title="重新翻译">${IMT_ICONS.refresh}</span>
                 <span class="imt-action-btn imt-adv-only" id="imt-font-menu-btn" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="imt-font-popover" aria-expanded="false" title="调整译文字号">Aa</span>
-                <span class="imt-action-btn imt-adv-only" id="imt-settings-btn" title="设置">⚙️</span>
+                <span class="imt-action-btn imt-adv-only" id="imt-settings-btn" title="快捷设置">${IMT_ICONS.settings}</span>
                 <span class="imt-adv-only" style="width:1px; height:14px; background:rgba(128,128,128,.3); margin:0 2px;"></span>
-                <span class="imt-action-btn imt-adv-only" id="imt-pin-btn" title="固定在屏幕上">📌</span>
-                <span class="imt-action-btn imt-adv-only" id="imt-close-btn" title="关闭">✖</span>
+                <span class="imt-action-btn imt-adv-only" id="imt-pin-btn" title="固定在屏幕上">${IMT_ICONS.pin}</span>
+                <span class="imt-action-btn imt-adv-only" id="imt-close-btn" title="关闭 (Esc)">${IMT_ICONS.close}</span>
             </div>
         </div>
         <div id="imt-content"></div>
@@ -2579,9 +2722,9 @@
         <div class="imt-island-content">
             <div id="imt-quick-header">
                 <div class="imt-header-actions">
-                    <span class="imt-action-btn" id="imt-quick-ai-btn" title="AI 详细解析">✨</span>
-                    <span class="imt-action-btn" id="imt-quick-star-btn" title="收藏同步到 Notion">★</span>
-                    <span class="imt-action-btn" id="imt-quick-copy-btn" title="复制内容">📋</span>
+                    <span class="imt-action-btn" id="imt-quick-ai-btn" title="AI 详细解析">${IMT_ICONS.sparkle}</span>
+                    <span class="imt-action-btn" id="imt-quick-star-btn" title="移出生词本">${IMT_ICONS.starFilled}</span>
+                    <span class="imt-action-btn" id="imt-quick-copy-btn" title="复制内容">${IMT_ICONS.copy}</span>
                 </div>
             </div>
             <div class="imt-quick-content"></div>
@@ -2598,11 +2741,11 @@
         <span class="imt-capsule-arrow"></span>
         <span class="imt-capsule-word" id="imt-capsule-word"></span>
         <button type="button" class="imt-capsule-btn imt-capsule-btn-audio" id="imt-capsule-btn-audio">
-            <span class="imt-capsule-icon">🔊</span>
+            <span class="imt-capsule-icon">${IMT_ICONS.speakerMini}</span>
             <span>读音</span>
         </button>
         <button type="button" class="imt-capsule-btn imt-capsule-btn-ai" id="imt-capsule-btn-ai">
-            <span class="imt-capsule-icon">✨</span>
+            <span class="imt-capsule-icon">${IMT_ICONS.sparkle}</span>
             <span>AI 解释</span>
         </button>
     `;
@@ -2655,6 +2798,8 @@
 
     function isLikelyChineseText(text) {
         const value = String(text || '');
+        // 含日语平假名/片假名的文本属于日语，绝不按中文过滤拦截
+        if (/[\u3040-\u309F\u30A0-\u30FF\u31F0-\u31FF\uFF65-\uFF9F]/.test(value)) return false;
         const hanCount = (value.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length;
         if (!hanCount) return false;
 
@@ -2857,6 +3002,16 @@
         }
     }
 
+    function detectTtsLanguage(text, langHint = '') {
+        const clean = String(text || '').trim();
+        if (langHint === 'ja') return 'ja';
+        if (langHint === 'zh') return 'zh';
+        if (/[\u3040-\u309F\u30A0-\u30FF\u31F0-\u31FF\uFF65-\uFF9F]/.test(clean)) return 'ja';
+        if (langHint === 'en') return 'en';
+        if (/[\u4E00-\u9FFF]/.test(clean) && !/[A-Za-z]/.test(clean)) return 'zh';
+        return 'en';
+    }
+
     function stopCurrentAudio() {
         localTtsPlayToken++;
         if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -2872,7 +3027,7 @@
             currentAudio = null;
         }
         if (isChromeExtensionRuntime() && typeof chrome.runtime.sendMessage === 'function') {
-            for (const payload of [{ type: 'LOCAL_TTS_STOP' }, { type: 'KOKORO_TTS_STOP' }]) {
+            for (const payload of [{ type: 'EDGE_TTS_STOP' }, { type: 'LOCAL_TTS_STOP' }, { type: 'KOKORO_TTS_STOP' }]) {
                 try {
                     const p = chrome.runtime.sendMessage(payload);
                     if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -2881,11 +3036,12 @@
         }
     }
 
-    function playAudio(text) {
+    function playAudio(text, langHint = '') {
         if (!text) return;
         stopCurrentAudio();
 
-        const engine = CONFIG.ttsEngine || 'local_service';
+        const resolvedLang = detectTtsLanguage(text, langHint);
+        const engine = CONFIG.ttsEngine || 'edge';
 
         // 0. 如果配置为本地原生伴侣服务 (Sherpa-ONNX / Kokoro + MeloTTS 双引擎) 或旧版 kokoro
         if (engine === 'local_service' || engine === 'kokoro') {
@@ -2893,22 +3049,40 @@
             return;
         }
 
-        // 2. 如果配置为 Edge 自然发音（或在 edge 选项下）
+        // 1. 统一微软 Edge 神经语音发音（Chrome 扩展通过 Offscreen直连，Edge 浏览器优先本地自然语音，失败优雅回退有道）
         if (engine === 'edge') {
-            if (isEdgeBrowser() && window.speechSynthesis) {
-                playEdgeJennyTTS(text);
-                return;
-            }
-            // 非 Edge 环境下自动回退到有道
-            playYoudaoTTS(text);
+            playEdgeNeuralTTS(text, resolvedLang);
             return;
         }
 
-        // 3. 默认有道发音
-        playYoudaoTTS(text);
+        // 2. 有道在线发音（自动区分英文与日语）
+        playYoudaoTTS(text, resolvedLang);
+    }
+
+    function playEdgeNeuralTTS(text, langHint = '') {
+        const resolvedLang = detectTtsLanguage(text, langHint);
+        const requestToken = localTtsPlayToken;
+
+        // Chrome 扩展模式：统一经 background + Offscreen 调用微软 Edge 在线神经语音 (支持英/日/中单词与例句)
+        if (sendTtsRuntimeMessage({
+            type: 'EDGE_TTS_PLAY',
+            text,
+            langHint: resolvedLang
+        }, requestToken, () => playYoudaoTTS(text, resolvedLang))) {
+            return;
+        }
+
+        // 油猴脚本 / 非扩展环境：若在 Edge 浏览器则使用原生 Edge 自然语音，否则回退到有道 + 系统语音
+        if (isEdgeBrowser() && window.speechSynthesis) {
+            playEdgeJennyTTS(text, resolvedLang);
+            return;
+        }
+
+        playYoudaoTTS(text, resolvedLang);
     }
 
     function playLocalServiceTTS(text) {
+        const resolvedLang = detectTtsLanguage(text);
         const baseUrl = (CONFIG.localTtsUrl || GM_getValue('lexipro_local_tts_url', 'http://127.0.0.1:18080')).replace(/\/+$/, '');
         const voice = CONFIG.kokoroVoice || 'af_heart';
         const url = `${baseUrl}/tts?text=${encodeURIComponent(text)}&voice=${encodeURIComponent(voice)}&speed=1.0`;
@@ -2936,7 +3110,7 @@
                 if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
                     return;
                 }
-                playYoudaoTTS(text);
+                playYoudaoTTS(text, resolvedLang);
             });
         }
     }
@@ -2955,17 +3129,25 @@
         playYoudaoTTS(text);
     }
 
-    function playYoudaoTTS(text) {
-        const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+    function playYoudaoTTS(text, langHint = '') {
+        const resolvedLang = detectTtsLanguage(text, langHint);
+        let url;
+        if (resolvedLang === 'ja') {
+            url = `https://dict.youdao.com/dictvoice?le=jap&audio=${encodeURIComponent(text)}`;
+        } else if (resolvedLang === 'zh') {
+            url = `https://dict.youdao.com/dictvoice?le=zh&audio=${encodeURIComponent(text)}`;
+        } else {
+            url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+        }
         const requestToken = localTtsPlayToken;
 
         // 1. Chrome 扩展环境：走后台 + Offscreen 代理播放，彻底规避 X 等站点的 CSP media-src 拦截
-        if (sendTtsRuntimeMessage({ type: 'LOCAL_TTS_PLAY', url }, requestToken, () => fallbackSpeechSynthesis(text))) {
+        if (sendTtsRuntimeMessage({ type: 'LOCAL_TTS_PLAY', url }, requestToken, () => fallbackSpeechSynthesis(text, resolvedLang))) {
             return;
         }
 
         // 2. 油猴脚本或扩展上下文失效时：经 GM_xmlhttpRequest + Web Audio 解码播放，失败则回退到 SpeechSynthesis
-        if (playAudioUrlViaGmXhr(url, requestToken, () => fallbackSpeechSynthesis(text))) {
+        if (playAudioUrlViaGmXhr(url, requestToken, () => fallbackSpeechSynthesis(text, resolvedLang))) {
             return;
         }
 
@@ -2978,43 +3160,67 @@
                     if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
                         return;
                     }
-                    fallbackSpeechSynthesis(text);
+                    fallbackSpeechSynthesis(text, resolvedLang);
                 });
             }
         } catch (e) {
-            fallbackSpeechSynthesis(text);
+            fallbackSpeechSynthesis(text, resolvedLang);
         }
     }
 
-    function playEdgeJennyTTS(text) {
+    function playEdgeJennyTTS(text, langHint = '') {
+        const resolvedLang = detectTtsLanguage(text, langHint);
         const utterance = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
-        let selectedVoice = voices.find(v => v.name === 'Microsoft Jenny Online (Natural) - English (United States)') ||
+        let selectedVoice = null;
+        if (resolvedLang === 'ja') {
+            selectedVoice = voices.find(v => v.name.includes('Nanami') && v.name.includes('Online')) ||
+                            voices.find(v => v.name.includes('Online') && v.lang.startsWith('ja')) ||
+                            voices.find(v => v.lang.startsWith('ja'));
+        } else if (resolvedLang === 'zh') {
+            selectedVoice = voices.find(v => v.name.includes('Xiaoxiao') && v.name.includes('Online')) ||
+                            voices.find(v => v.name.includes('Online') && v.lang.startsWith('zh')) ||
+                            voices.find(v => v.lang.startsWith('zh'));
+        } else {
+            selectedVoice = voices.find(v => v.name === 'Microsoft Jenny Online (Natural) - English (United States)') ||
+                            voices.find(v => v.name.includes('Aria') && v.name.includes('Online')) ||
                             voices.find(v => v.name.includes('Jenny') && v.name.includes('Online')) ||
                             voices.find(v => v.name.includes('Online') && v.lang.startsWith('en'));
+        }
 
         if (selectedVoice) {
             utterance.voice = selectedVoice;
             utterance.lang = selectedVoice.lang;
         } else {
-            playYoudaoTTS(text);
+            playYoudaoTTS(text, resolvedLang);
             return;
         }
         utterance.rate = 0.95;
         window.speechSynthesis.speak(utterance);
     }
 
-    function fallbackSpeechSynthesis(text) {
+    function fallbackSpeechSynthesis(text, langHint = '') {
         if (!window.speechSynthesis) return;
+        const resolvedLang = detectTtsLanguage(text, langHint);
         const utterance = new SpeechSynthesisUtterance(text);
         const voices = window.speechSynthesis.getVoices();
-        let selectedVoice = voices.find(v => /^Google US English/i.test(v.name) && v.lang === 'en-US') ||
-                            voices.find(v => v.lang === 'en-US');
+        let selectedVoice = null;
+        if (resolvedLang === 'ja') {
+            selectedVoice = voices.find(v => /Microsoft.*Nanami|Microsoft.*Haruka|Google 日本語/i.test(v.name) && v.lang.startsWith('ja')) ||
+                            voices.find(v => v.lang.startsWith('ja'));
+            utterance.lang = selectedVoice?.lang || 'ja-JP';
+        } else if (resolvedLang === 'zh') {
+            selectedVoice = voices.find(v => /Microsoft.*Xiaoxiao|Google 普通话/i.test(v.name) && v.lang.startsWith('zh')) ||
+                            voices.find(v => v.lang.startsWith('zh'));
+            utterance.lang = selectedVoice?.lang || 'zh-CN';
+        } else {
+            selectedVoice = voices.find(v => /Microsoft.*Aria|Microsoft.*Jenny|Google US English/i.test(v.name) && v.lang.startsWith('en')) ||
+                            voices.find(v => v.lang === 'en-US') ||
+                            voices.find(v => v.lang.startsWith('en'));
+            utterance.lang = selectedVoice?.lang || 'en-US';
+        }
         if (selectedVoice) {
             utterance.voice = selectedVoice;
-            utterance.lang = selectedVoice.lang;
-        } else {
-            utterance.lang = 'en-US';
         }
         utterance.rate = 0.95;
         window.speechSynthesis.speak(utterance);
@@ -3023,7 +3229,7 @@
     function playHighlightedWordAudio(word) {
         const key = normalizeWord(word);
         const info = vocabMap.get(key);
-        playAudio(info?.originalWord || word);
+        playAudio(info?.originalWord || word, info?.lang || '');
     }
 
     // ================= Notion 增量同步算法 (SWR) =================
@@ -3056,7 +3262,7 @@
         });
     }
 
-    // SWR 核心逻辑：读取缓存并渲染 -> 后台发起增量请求
+    // SWR 核心逻辑：读取本地词库并渲染 -> 若配置了 Notion 则后台发起增量同步
     async function syncVocabData() {
         if (isCurrentSiteExcluded()) {
             clearPageHighlights();
@@ -3065,10 +3271,30 @@
         const cachedDataStr = GM_getValue(CACHE_KEYS.data);
         const lastSyncTime = GM_getValue(CACHE_KEYS.syncTime) || 0;
         const now = Date.now();
+        const hasNotionConfig = Boolean(CONFIG.notionToken && CONFIG.notionDatabaseId);
 
-        // 1. 如果有缓存且未过期，极速使用缓存
-        if (cachedDataStr && (now - lastSyncTime < CONFIG.cacheTTL)) {
-            const cachedWords = JSON.parse(cachedDataStr);
+        let cachedWords = [];
+        if (cachedDataStr) {
+            try {
+                const parsed = typeof cachedDataStr === 'string' ? JSON.parse(cachedDataStr) : cachedDataStr;
+                if (Array.isArray(parsed)) cachedWords = parsed;
+            } catch (e) {}
+        }
+
+        // 0. 未配置 Notion 时：直接启用开箱即用的纯本地生词本与网页生词高亮
+        if (!hasNotionConfig) {
+            clearPageHighlights();
+            vocabMap = new Map(cachedWords.filter(it => it && it.word).map(item => [normalizeWord(item.word), item]));
+            globalRegex = buildRegex([...vocabMap.keys()]);
+            if (globalRegex) {
+                scanPage(globalRegex);
+                observeDynamicContent(globalRegex);
+            }
+            return;
+        }
+
+        // 1. 已配置 Notion 且有缓存未过期：极速使用缓存并后台增量拉取
+        if (cachedWords.length > 0 && (now - lastSyncTime < CONFIG.cacheTTL)) {
             currentMaxNo = GM_getValue(CACHE_KEYS.maxNo) || 0;
             noColumnName = GM_getValue(CACHE_KEYS.colName) || null;
 
@@ -3080,16 +3306,26 @@
                 observeDynamicContent(globalRegex);
             }
 
-            console.log(`[Popup Translation] ⚡ 极速加载缓存完成: ${vocabMap.size} 词。开始后台增量检查...`);
-
             // 2. 异步触发后台增量拉取，不阻塞当前页面
             fetchDeltaUpdates(lastSyncTime, cachedWords);
 
         } else {
-            // 没有缓存时，首次全量拉取
-            console.log('[Popup Translation] ⏳ 首次使用或无缓存，全量拉取 Notion 数据...');
-            const allWords = await fetchFromNotion(null);
-            updateLocalState(allWords);
+            // 没有缓存时，首次全量拉取并合并已有的纯本地生词
+            try {
+                const allWords = await fetchFromNotion(null);
+                const localOnlyWords = cachedWords.filter(w => w && String(w.id || '').startsWith('local_'));
+                const mergedMap = new Map(localOnlyWords.map(w => [normalizeWord(w.word), w]));
+                allWords.forEach(w => mergedMap.set(normalizeWord(w.word), w));
+                updateLocalState(Array.from(mergedMap.values()));
+            } catch (err) {
+                // 网络失败时仍保底挂载本地缓存高亮
+                vocabMap = new Map(cachedWords.map(item => [item.word, item]));
+                globalRegex = buildRegex([...vocabMap.keys()]);
+                if (globalRegex) {
+                    scanPage(globalRegex);
+                    observeDynamicContent(globalRegex);
+                }
+            }
         }
     }
 
@@ -3371,7 +3607,7 @@
         return `
             <div class="imt-word-title">
                 ${escapeHtml(info.originalWord || word)}
-                <span class="imt-speaker" data-text="${escapeHtml(info.originalWord || word)}" title="点击或悬停朗读">🔊</span>
+                <span class="imt-speaker" data-text="${escapeHtml(info.originalWord || word)}" data-lang="${escapeHtml(info.lang || '')}" title="点击朗读发音">${IMT_ICONS.speaker}</span>
             </div>
             <div class="imt-quick-exp">
                 ${expHtml}
@@ -3385,8 +3621,9 @@
 
     function updateHighlightPopupStarUI(word) {
         const starred = vocabMap.has(normalizeWord(word));
-        quickStarBtn.innerText = starred ? '★' : '☆';
+        quickStarBtn.innerHTML = starred ? IMT_ICONS.starFilled : IMT_ICONS.starEmpty;
         quickStarBtn.classList.toggle('imt-favorited', starred);
+        quickStarBtn.title = starred ? '从生词本移除' : '加入生词本';
         quickStarBtn.style.color = '';
     }
 
@@ -3483,19 +3720,19 @@
         setTimeout(() => { if (!isPinned) tooltip.style.display = 'none'; }, 150);
     }
 
-    // 弹窗内部的发音喇叭点击事件：严格遵循用户点击发音手势，多次点击可重复朗读
+    // 弹窗内部的发音喇叭点击事件：严格遵循用户点击发音手势，多次点击可重复朗读（携带语言提示）
     contentBox.addEventListener('click', (e) => {
         const speaker = e.target.closest('.imt-speaker');
         if (speaker) {
             e.stopPropagation();
-            playAudio(speaker.getAttribute('data-text'));
+            playAudio(speaker.getAttribute('data-text'), speaker.getAttribute('data-lang') || '');
         }
     });
     quickContentBox.addEventListener('click', (e) => {
         const speaker = e.target.closest('.imt-speaker');
         if (speaker) {
             e.stopPropagation();
-            playAudio(speaker.getAttribute('data-text'));
+            playAudio(speaker.getAttribute('data-text'), speaker.getAttribute('data-lang') || '');
         }
     });
 
@@ -3609,15 +3846,15 @@
     // 复制翻译内容按钮
     function copyContentFromBox(sourceBox, button) {
         const cloneNode = sourceBox.cloneNode(true);
-        cloneNode.querySelectorAll('.imt-speaker').forEach(s => s.remove());
+        cloneNode.querySelectorAll('.imt-speaker, .imt-brief-subhint').forEach(s => s.remove());
         const textToCopy = cloneNode.innerText;
 
         if (!textToCopy || textToCopy.includes('正在翻译') || textToCopy.includes('正在获取')) return;
 
         navigator.clipboard.writeText(textToCopy).then(() => {
-            button.innerText = '✔';
-            button.style.color = '#6fba2c';
-            setTimeout(() => { button.innerText = '📋'; button.style.color = ''; }, 1500);
+            button.innerHTML = IMT_ICONS.check;
+            button.style.color = '#10b981';
+            setTimeout(() => { button.innerHTML = IMT_ICONS.copy; button.style.color = ''; }, 1500);
         });
     }
 
@@ -3750,6 +3987,15 @@
                     </select>
                 </div>
 
+                <div class="imt-settings-group" id="imt-animal-color-group" style="display: ${currentUiSkin === 'animal_island' ? 'block' : 'none'};">
+                    <label for="imt-animal-color-select">岛屿昼夜氛围</label>
+                    <select class="form-input" id="imt-animal-color-select">
+                        <option value="light" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'light' ? 'selected' : ''}>晴空昼色</option>
+                        <option value="dark" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'dark' ? 'selected' : ''}>露营星夜 (护眼暗色)</option>
+                        <option value="auto" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'auto' ? 'selected' : ''}>跟随系统</option>
+                    </select>
+                </div>
+
                 <div class="imt-settings-group">
                     <label for="imt-provider-select">AI 服务商</label>
                     <select class="form-input" id="imt-provider-select">
@@ -3819,6 +4065,7 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
 
         const skinSelect = settingsBox.querySelector('#imt-skin-select');
         const colorModeSelect = settingsBox.querySelector('#imt-color-mode-select');
+        const animalColorSelect = settingsBox.querySelector('#imt-animal-color-select');
         skinSelect?.addEventListener('change', () => {
             const val = normalizeUiSkin(skinSelect.value);
             GM_setValue('lexipro_ui_theme', val);
@@ -3828,6 +4075,11 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
             const val = normalizeColorMode(colorModeSelect.value);
             GM_setValue('lexipro_modern_color_mode', val);
             applyUISkin(undefined, val);
+        });
+        animalColorSelect?.addEventListener('change', () => {
+            const val = typeof normalizeAnimalColorMode === 'function' ? normalizeAnimalColorMode(animalColorSelect.value) : animalColorSelect.value;
+            GM_setValue('lexipro_animal_color_mode', val);
+            applyUISkin(undefined, undefined, val);
         });
 
         const providerSelect = settingsBox.querySelector('#imt-provider-select');
@@ -3995,7 +4247,7 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
         // 智能抓取并提取大模型生成的释义
         if (cached && cached.entries && cached.entries.length > 0) {
             const entry = cached.entries[0];
-            if (cached.mode === 'en_word') {
+            if (cached.mode === 'en_word' || cached.mode === 'ja_word') {
                 return entry.pos ? `${entry.pos} ${entry.meaning}` : entry.meaning;
             }
             if (cached.mode === 'zh_word') {
@@ -4009,49 +4261,65 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
 
     async function setVocabStarState(word, willStar, sourceText = word) {
         const key = normalizeWord(word);
+        const hasNotionConfig = Boolean(CONFIG.notionToken && CONFIG.notionDatabaseId);
 
         if (willStar) {
             const meaningToSave = getMeaningToSave(key, sourceText);
+            let savedPageId = `local_${Date.now()}`;
 
-            // 准备要推送到 Notion API 的 Properties 结构
-            const properties = {
-                "Words": { title: [{ text: { content: key } }] },
-                "Meaning": { rich_text: [{ text: { content: meaningToSave } }] }
-            };
+            if (hasNotionConfig) {
+                const properties = {
+                    "Words": { title: [{ text: { content: key } }] },
+                    "Meaning": { rich_text: [{ text: { content: meaningToSave } }] }
+                };
 
-            // 执行 Notion ID 自动递增
-            if (noColumnName) {
-                currentMaxNo += 1;
-                properties[noColumnName] = { number: currentMaxNo };
-                GM_setValue(CACHE_KEYS.maxNo, currentMaxNo);
+                if (noColumnName) {
+                    currentMaxNo += 1;
+                    properties[noColumnName] = { number: currentMaxNo };
+                    GM_setValue(CACHE_KEYS.maxNo, currentMaxNo);
+                }
+
+                const data = {
+                    parent: { database_id: CONFIG.notionDatabaseId },
+                    properties: properties
+                };
+
+                const res = await requestNotion('https://api.notion.com/v1/pages', 'POST', data);
+                if (res && res.id) savedPageId = res.id;
             }
 
-            const data = {
-                parent: { database_id: CONFIG.notionDatabaseId },
-                properties: properties
-            };
-
-            // 推送至数据库
-            const res = await requestNotion('https://api.notion.com/v1/pages', 'POST', data);
-
-            // 更新内存中的词汇表，并保存返回的 Page ID 供后续可能的删除操作使用
+            const cached = translationCache.get(sourceText) || translationCache.get(key);
+            const wordLang = cached?.mode === 'ja_word' ? 'ja' : '';
             vocabMap.set(key, {
                 word: key,
                 originalWord: sourceText || key,
                 exp: meaningToSave,
-                id: res.id
+                id: savedPageId,
+                ...(wordLang ? { lang: wordLang } : {})
             });
 
             globalRegex = buildRegex([...vocabMap.keys()]);
-            scanPage(globalRegex);
+            if (!isCurrentSiteExcluded() && globalRegex) {
+                scanPage(globalRegex);
+                observeDynamicContent(globalRegex);
+            }
         } else {
-            // 取消收藏：在 Notion 中将此页移入回收站 (archive)
             const pageId = vocabMap.get(key)?.id;
-            if (pageId) {
+            if (hasNotionConfig && pageId && !String(pageId).startsWith('local_')) {
                 await requestNotion(`https://api.notion.com/v1/pages/${pageId}`, 'PATCH', { archived: true });
             }
             vocabMap.delete(key);
             globalRegex = buildRegex([...vocabMap.keys()]);
+
+            // 即时移除当前页面上对应单词的高亮标签
+            const selector = `.${CONFIG.highlightClass}[data-word="${CSS && CSS.escape ? CSS.escape(key) : key.replace(/"/g, '\\"')}"]`;
+            document.querySelectorAll(selector).forEach(node => {
+                const parent = node.parentNode;
+                if (parent) {
+                    parent.replaceChild(document.createTextNode(node.textContent || ''), node);
+                    try { parent.normalize(); } catch (e) {}
+                }
+            });
         }
 
         // 操作完成后，将内存中的字典立刻同步到本地磁盘缓存
@@ -4071,8 +4339,22 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
             updateStarUI();
             updateHighlightPopupStarUI(quickTooltip.dataset.word || currentTranslatedWord);
         } catch (e) {
-            console.error('[Popup Translation] 同步到 Notion 失败', e);
-            alert('同步到 Notion 失败，请检查开发者控制台网络请求。');
+            console.error('[Popup Translation] 生词同步失败，已回退保存至本地生词本', e);
+            // 即使 Notion 云端请求异常，也确保本地生词状态不丢失且不弹打断式原生 alert
+            const key = normalizeWord(currentTranslatedWord);
+            if (willStar) {
+                vocabMap.set(key, {
+                    word: key,
+                    originalWord: currentText || key,
+                    exp: getMeaningToSave(key, currentText),
+                    id: `local_${Date.now()}`
+                });
+            } else {
+                vocabMap.delete(key);
+            }
+            saveVocabToCache();
+            isStarred = willStar;
+            updateStarUI();
         } finally {
             starBtn.style.opacity = '1';
         }
@@ -4095,8 +4377,7 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
                 updateStarUI();
             }
         } catch (e) {
-            console.error('[Popup Translation] 同步到 Notion 失败', e);
-            alert('同步到 Notion 失败，请检查开发者控制台网络请求。');
+            console.error('[Popup Translation] 生词同步失败，已回退保存至本地生词本', e);
         } finally {
             quickStarBtn.style.opacity = '1';
         }
@@ -4110,7 +4391,8 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
             return;
         }
         starBtn.style.display = 'flex';
-        starBtn.innerText = isStarred ? '★' : '☆';
+        starBtn.innerHTML = isStarred ? IMT_ICONS.starFilled : IMT_ICONS.starEmpty;
+        starBtn.title = isStarred ? '从生词本移除' : '加入生词本（网页自动高亮）';
         starBtn.classList.toggle('imt-favorited', Boolean(isStarred));
         starBtn.style.color = '';
     }
@@ -4516,28 +4798,70 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
     window.addEventListener('resize', updateFontPopoverPosition);
     window.addEventListener('scroll', updateFontPopoverPosition, { passive: true });
 
+    function shouldAllowChineseSelection(text) {
+        if (typeof isLikelyChineseText === 'function' && !isLikelyChineseText(text)) return true;
+        const mode = CONFIG.chineseSelectionMode || 'word_only';
+        if (mode === 'always') return true;
+        if (mode === 'off') return false;
+        // word_only：仅允许 1~6 个汉字的纯中文短词触发中译英词典，不拦截整段中文阅读复制
+        const trimmed = String(text || '').trim();
+        return /^[\u4e00-\u9fa5]{1,6}$/.test(trimmed);
+    }
+
+    function openTooltipDirectlyAt(pageX, pageY) {
+        dot.style.display = 'none';
+        dot.dataset.animating = 'false';
+        const estWidth = 392;
+        if (!isPinned) {
+            const maxLeft = window.scrollX + window.innerWidth - estWidth - 14;
+            tooltip.style.left = `${Math.max(8, Math.min(maxLeft, pageX - 12))}px`;
+            tooltip.style.top = `${Math.max(8, pageY + 8)}px`;
+        }
+        tooltip.style.display = 'flex';
+        tooltip.classList.remove('quick-mode');
+        requestAnimationFrame(() => { tooltip.style.opacity = '1'; });
+        triggerFetch(currentText, currentSelectionFormat);
+    }
+
     document.addEventListener('mouseup', (e) => {
         isDragging = false;
 
         if (e.composedPath().includes(host)) return;
         const mouseX = e.clientX + window.scrollX + 10;
         const mouseY = e.clientY + window.scrollY + 10;
+        const altPressed = Boolean(e.altKey);
 
         setTimeout(() => {
             const selection = window.getSelection();
             const selectionFormat = getSelectionFormat(selection);
             const text = (selectionFormat?.text || selection.toString()).trim();
-            // 中文选区不显示小圆点，避免触发后续划词解析入口
-            if (text && isLikelyChineseText(text)) {
+
+            if (!text) return;
+
+            // 若配置为“仅按住 Alt 划词触发”，未按 Alt 时静默放行，不打扰复制与代码编辑
+            if (triggerMode === 'alt_select' && !altPressed) {
+                dot.style.display = 'none';
+                dot.dataset.animating = 'false';
+                return;
+            }
+
+            // 根据用户的中文划词策略决定是否响应中文选区
+            if (isLikelyChineseText(text) && !shouldAllowChineseSelection(text)) {
                 dot.style.display = 'none';
                 dot.dataset.animating = 'false';
                 return;
             }
 
             // 如果选中了文本，且选中的不是已经高亮的生词
-            if (text && !e.target.closest(`.${CONFIG.highlightClass}`)) {
+            if (!e.target.closest(`.${CONFIG.highlightClass}`)) {
                 currentText = text;
                 currentSelectionFormat = selectionFormat;
+
+                if (triggerMode === 'direct' || triggerMode === 'alt_select') {
+                    openTooltipDirectlyAt(mouseX, mouseY);
+                    return;
+                }
+
                 dot.style.display = 'block';
                 dot.style.transform = 'translate(4px,4px) scale(1)';
                 dot.style.opacity = '1';
@@ -4602,8 +4926,10 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
             shadow.appendChild(splash);
             setTimeout(() => splash.remove(), 800);
 
+            const estWidth = 392;
             if (!isPinned) {
-                tooltip.style.left = `${parseFloat(dot.style.left) - 15}px`;
+                const maxLeft = window.scrollX + window.innerWidth - estWidth - 14;
+                tooltip.style.left = `${Math.max(8, Math.min(maxLeft, parseFloat(dot.style.left) - 15))}px`;
                 tooltip.style.top = `${parseFloat(dot.style.top) - 15}px`;
             }
 
@@ -4635,12 +4961,13 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
     // ================= 硅基流动 AI 大语言模型翻译系统 =================
 
     // 给 LLM 的 System Prompt 指令
-    const SYSTEM_PROMPT = `You are a professional bilingual English-Chinese dictionary and translation engine.
+    const SYSTEM_PROMPT = `You are a professional multilingual (English / Japanese / Chinese) dictionary and translation engine.
 
 You must first classify the input:
 Mode 1: Single English Word
-Mode 2: Single Chinese Word
-Mode 3: Phrase or Sentence
+Mode 2: Single Japanese Word (hiragana, katakana, or kanji+okurigana / Japanese vocabulary)
+Mode 3: Single Chinese Word
+Mode 4: Phrase or Sentence (English, Japanese, or Chinese)
 
 Return RAW JSON ONLY. Do not use markdown code blocks.
 
@@ -4662,7 +4989,25 @@ Return this JSON structure:
   ]
 }
 
-For Mode 2: Single Chinese Word
+For Mode 2: Single Japanese Word
+Return this JSON structure:
+{
+  "mode": "ja_word",
+  "word": "日本語の単語",
+  "phonetic": "ふりがな（仮名读音，例：こもれび）",
+  "entries": [
+    {
+      "pos": "词性（如 名詞 / 動詞 / 形容詞 / 副詞）",
+      "meaning": "中文核心释义",
+      "examples": [
+        {"source": "自然な日本語の例文 1。", "target": "地道中文例句翻译 1。"},
+        {"source": "自然な日本語の例文 2。", "target": "地道中文例句翻译 2。"}
+      ]
+    }
+  ]
+}
+
+For Mode 3: Single Chinese Word
 Return this JSON structure:
 {
   "mode": "zh_word",
@@ -4679,20 +5024,20 @@ Return this JSON structure:
   ]
 }
 
-Vocabulary rules for Mode 1 & Mode 2:
+Vocabulary rules for Mode 1, Mode 2 & Mode 3:
 - Do NOT include synonyms, antonyms, or related words.
 - Only provide part of speech (pos), core definitions/meanings, and example sentences with translations.
 - For every entry in "entries", the "examples" array MUST contain at least 2 diverse, natural bilingual example sentences (up to 3 for common core senses) — never return only 1 example sentence.
 
-For Mode 3: Phrase or Sentence
+For Mode 4: Phrase or Sentence
 Return this JSON structure:
 {
   "mode": "sentence",
-  "translation": "Simplified Chinese translation. Preserve distinct paragraph or list item line breaks.",
+  "translation": "Simplified Chinese translation (or English if input is Chinese). Preserve distinct paragraph or list item line breaks.",
   "segments": ["Optional. One translated segment per original FORMAT_BLOCKS item or per original line, in the same order."]
 }
 
-Format preservation rules for Mode 3:
+Format preservation rules for Mode 4:
 - If the user message includes FORMAT_BLOCKS, return a "segments" array with exactly the same number of items as FORMAT_BLOCKS.
 - If the input contains multiple lines, preserve line breaks in "translation" when lines represent distinct paragraphs, headings, or list items. If multiple lines are fragments of a single continuous sentence, translate them as one coherent sentence.
 - Do not merge separate titles, list items, bullets, paragraphs, or table cells.
@@ -4762,7 +5107,7 @@ Formatting requirements: Output valid JSON only.`;
     // 将 AI 返回的 JSON 渲染为漂亮的 HTML 结构
     function renderTranslation(data, originalText, { syncMainState = true, format = null } = {}) {
         if (syncMainState) {
-            if (data.mode === "en_word" || data.mode === "zh_word") {
+            if (data.mode === "en_word" || data.mode === "ja_word" || data.mode === "zh_word") {
                 currentTranslatedWord = normalizeWord(data.word || originalText);
                 isStarred = vocabMap.has(currentTranslatedWord);
                 updateStarUI();
@@ -4773,7 +5118,7 @@ Formatting requirements: Output valid JSON only.`;
         }
 
         if (data.mode === "en_word") {
-            let html = `<div class="imt-word-title">${escapeHtml(data.word || originalText)}<span class="imt-phonetic">${escapeHtml(data.phonetic || '')}</span><span class="imt-speaker" data-text="${escapeHtml(data.word || originalText)}" title="点击朗读单词">🔊</span></div>`;
+            let html = `<div class="imt-word-title">${escapeHtml(data.word || originalText)}<span class="imt-phonetic">${escapeHtml(data.phonetic || '')}</span><span class="imt-speaker" data-text="${escapeHtml(data.word || originalText)}" data-lang="en" title="点击朗读单词">${IMT_ICONS.speaker}</span></div>`;
             (data.entries || []).forEach(entry => {
                 html += `<div class="imt-section"><div><span class="imt-pos">${escapeHtml(entry.pos || '')}</span><span class="imt-meaning">${escapeHtml(entry.meaning || '')}</span></div></div>`;
                 if (entry.examples && entry.examples.length > 0) {
@@ -4785,7 +5130,33 @@ Formatting requirements: Output valid JSON only.`;
                             <div class="imt-example-body">
                                 <div class="imt-ex-src">
                                     <span class="imt-ex-text">${escapeHtml(ex.source || '')}</span>
-                                    <span class="imt-speaker imt-ex-speaker" data-text="${escapeHtml(ex.source || '')}" title="朗读英文例句">🔊</span>
+                                    <span class="imt-speaker imt-ex-speaker" data-text="${escapeHtml(ex.source || '')}" data-lang="en" title="朗读英文例句">${IMT_ICONS.speakerMini}</span>
+                                </div>
+                                <div class="imt-ex-tgt">${escapeHtml(ex.target || '')}</div>
+                            </div>
+                        </div>`;
+                    });
+                    html += `</div>`;
+                }
+            });
+            return html;
+        }
+
+        if (data.mode === "ja_word") {
+            const readingText = data.phonetic || data.kana || '';
+            let html = `<div class="imt-word-title">${escapeHtml(data.word || originalText)}${readingText ? `<span class="imt-phonetic">${escapeHtml(readingText)}</span>` : ''}<span class="imt-speaker" data-text="${escapeHtml(data.word || originalText)}" data-lang="ja" title="点击朗读日语单词">${IMT_ICONS.speaker}</span></div>`;
+            (data.entries || []).forEach(entry => {
+                html += `<div class="imt-section"><div><span class="imt-pos">${escapeHtml(entry.pos || '')}</span><span class="imt-meaning">${escapeHtml(entry.meaning || '')}</span></div></div>`;
+                if (entry.examples && entry.examples.length > 0) {
+                    html += `<div class="imt-example"><strong>例句：</strong>`;
+                    entry.examples.forEach((ex, index) => {
+                        html += `
+                        <div class="imt-example-item">
+                            <span class="imt-example-num">${index + 1}.</span>
+                            <div class="imt-example-body">
+                                <div class="imt-ex-src">
+                                    <span class="imt-ex-text">${escapeHtml(ex.source || '')}</span>
+                                    <span class="imt-speaker imt-ex-speaker" data-text="${escapeHtml(ex.source || '')}" data-lang="ja" title="朗读日语例句">${IMT_ICONS.speakerMini}</span>
                                 </div>
                                 <div class="imt-ex-tgt">${escapeHtml(ex.target || '')}</div>
                             </div>
@@ -4813,7 +5184,7 @@ Formatting requirements: Output valid JSON only.`;
                                 </div>
                                 <div class="imt-ex-tgt">
                                     <span class="imt-ex-text">${escapeHtml(ex.target || '')}</span>
-                                    <span class="imt-speaker imt-ex-speaker" data-text="${escapeHtml(ex.target || '')}" title="朗读英文例句">🔊</span>
+                                    <span class="imt-speaker imt-ex-speaker" data-text="${escapeHtml(ex.target || '')}" data-lang="en" title="朗读英文例句">${IMT_ICONS.speakerMini}</span>
                                 </div>
                             </div>
                         </div>`;
@@ -4873,6 +5244,15 @@ Formatting requirements: Output valid JSON only.`;
     function typewriterReveal(container, { speed = 14 } = {}) {
         typewriterToken++;
         const myToken = typewriterToken;
+
+        // 现代极简皮肤下跳过逐字打字延迟，瞬间清晰直出全文与发音喇叭；动森皮肤保留原汁原味打字机律动
+        if (typeof currentUiSkin !== 'undefined' && currentUiSkin === 'modern') {
+            container.querySelectorAll('.imt-speaker').forEach(sp => {
+                sp.classList.remove('imt-speaker-pending');
+                sp.classList.add('imt-speaker-visible');
+            });
+            return;
+        }
 
         // 1. 初始化按文档流收集全部打字项
         const items = collectTypewriterItems(container);
@@ -4960,7 +5340,9 @@ Formatting requirements: Output valid JSON only.`;
             const data = translationCache.get(text);
             contentBox.innerHTML = renderTranslation(data, text, { format });
             typewriterReveal(contentBox);
-            if (CONFIG.autoPronounce && data.mode === "en_word") playAudio(data.word || text);
+            if (CONFIG.autoPronounce && (data.mode === "en_word" || data.mode === "ja_word")) {
+                playAudio(data.word || text, data.mode === "ja_word" ? "ja" : "en");
+            }
             return;
         }
 
@@ -4979,7 +5361,9 @@ Formatting requirements: Output valid JSON only.`;
             typewriterReveal(quickContentBox);
             quickTooltip.dataset.word = normalizeWord(data.word || text);
             updateHighlightPopupStarUI(quickTooltip.dataset.word);
-            if (CONFIG.autoPronounce && data.mode === "en_word") playAudio(data.word || text);
+            if (CONFIG.autoPronounce && (data.mode === "en_word" || data.mode === "ja_word")) {
+                playAudio(data.word || text, data.mode === "ja_word" ? "ja" : "en");
+            }
             return;
         }
 
@@ -5407,6 +5791,46 @@ Formatting requirements: Output valid JSON only.`;
     }
 
     // 发起真实的 API Post 请求
+    function openAiEngineConfigFromTooltip() {
+        if (isChromeExtensionRuntime()) {
+            if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
+                window.open(chrome.runtime.getURL('options.html#ai'), '_blank', 'noopener');
+                return;
+            }
+            if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function') {
+                chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE' });
+                return;
+            }
+        }
+        setSettingsOpen(true);
+    }
+
+    function fetchFastWordBrief(word, onBrief) {
+        const clean = String(word || '').trim();
+        if (!/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*$/.test(clean) || clean.length > 42) return;
+        try {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: `https://dict.youdao.com/suggest?num=1&doctype=json&q=${encodeURIComponent(clean)}`,
+                timeout: 2200,
+                onload: (res) => {
+                    if (res && res.status === 200 && res.responseText) {
+                        try {
+                            const json = JSON.parse(res.responseText);
+                            const entry = json?.data?.entries?.[0];
+                            if (entry && entry.explain) {
+                                onBrief({
+                                    word: entry.entry || clean,
+                                    explain: String(entry.explain).trim()
+                                });
+                            }
+                        } catch (e) {}
+                    }
+                }
+            });
+        } catch (e) {}
+    }
+
     function fetchTranslation(text, targetBox = contentBox, { syncMainState = true, format = null } = {}) {
         // 如果有上一次正在进行的请求，立即中断取消
         abortActiveFetch();
@@ -5414,6 +5838,38 @@ Formatting requirements: Output valid JSON only.`;
         currentRequestId++;
         const requestId = currentRequestId;
         isRequesting = true;
+
+        // 针对单个英文生词：并行发起 0.15s 极速简明词典首屏预渲染，消除大模型长例句生成期间的空白转圈等待
+        let hasRenderedFastBrief = false;
+        const trimmedQuery = String(text || '').trim();
+        if (/^[a-zA-Z]+(?:[-'][a-zA-Z]+)*$/.test(trimmedQuery) && trimmedQuery.length <= 42) {
+            fetchFastWordBrief(trimmedQuery, (brief) => {
+                if (requestId !== currentRequestId || !isRequesting) return;
+                hasRenderedFastBrief = true;
+                if (syncMainState) {
+                    currentTranslatedWord = normalizeWord(brief.word || trimmedQuery);
+                    isStarred = vocabMap.has(currentTranslatedWord);
+                    updateStarUI();
+                }
+                // 写入轻量级释义缓存兜底，确保即便未配置 AI 密钥也可正常收藏该生词及释义
+                if (!translationCache.has(text)) {
+                    translationCache.set(text, {
+                        mode: 'en_word',
+                        word: brief.word || trimmedQuery,
+                        phonetic: '',
+                        entries: [{ pos: '', meaning: brief.explain, examples: [] }]
+                    });
+                }
+                targetBox.innerHTML = `
+                    <div class="imt-word-title">
+                        ${escapeHtml(brief.word || trimmedQuery)}
+                        <span class="imt-speaker imt-speaker-visible" data-text="${escapeHtml(brief.word || trimmedQuery)}" title="点击朗读单词">${IMT_ICONS.speaker}</span>
+                    </div>
+                    <div class="imt-quick-exp">${escapeHtml(brief.explain)}</div>
+                    <div class="imt-brief-subhint"><div class="imt-spinner" style="width:12px;height:12px;border-width:2px;"></div><span>正在补充 AI 词性与双语例句...</span></div>
+                `;
+            });
+        }
 
         requestLLMChatCompletion({
             timeout: 45000,
@@ -5441,15 +5897,45 @@ Formatting requirements: Output valid JSON only.`;
                 }
 
                 // 单词模式下仅在开启自动发音设置时自动朗读
-                if (CONFIG.autoPronounce && resultData.mode === "en_word") playAudio(resultData.word || text);
+                if (CONFIG.autoPronounce && (resultData.mode === "en_word" || resultData.mode === "ja_word")) {
+                    playAudio(resultData.word || text, resultData.mode === "ja_word" ? "ja" : "en");
+                }
             } catch (e) {
-                targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">解析失败: ${escapeHtml(e.message)}</div>`;
+                if (!hasRenderedFastBrief) {
+                    targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">解析失败: ${escapeHtml(e.message)}</div>`;
+                }
             }
         }).catch(e => {
             if (requestId !== currentRequestId) return;
             isRequesting = false;
             activeFetchRequest = null;
-            targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">${escapeHtml(e.message)}</div>`;
+            const errMsg = String(e?.message || e || '');
+            const isMissingCreds = /填写 API Key|未配置 Kimi|Token/i.test(errMsg);
+
+            if (hasRenderedFastBrief) {
+                const hintEl = targetBox.querySelector('.imt-brief-subhint');
+                if (hintEl) {
+                    if (isMissingCreds) {
+                        hintEl.innerHTML = `<button type="button" class="imt-error-guide-btn" data-open-ai-cfg="1">配置 AI 密钥以解锁双语例句 ↗</button>`;
+                        hintEl.querySelector('[data-open-ai-cfg]')?.addEventListener('click', openAiEngineConfigFromTooltip);
+                    } else {
+                        hintEl.remove();
+                    }
+                }
+                return;
+            }
+
+            if (isMissingCreds) {
+                targetBox.innerHTML = `
+                    <div class="imt-error-guide-card">
+                        <div style="color:#ef746f;">${escapeHtml(errMsg)}</div>
+                        <button type="button" class="imt-error-guide-btn" data-open-ai-cfg="1">立即前往配置 AI 翻译引擎 ↗</button>
+                    </div>
+                `;
+                targetBox.querySelector('[data-open-ai-cfg]')?.addEventListener('click', openAiEngineConfigFromTooltip);
+            } else {
+                targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">${escapeHtml(errMsg)}</div>`;
+            }
         });
     }
 
@@ -5471,8 +5957,9 @@ Formatting requirements: Output valid JSON only.`;
     }
 
     function translateText(text) {
-        // 精确判定输入语言：若包含中文字符，则定向翻译为英文；反之定向翻译为中文
-        const hasChinese = /[\u4e00-\u9fa5\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/.test(text);
+        // 精确判定输入语言：日语或英文定向译为中文，中文定向译为英文
+        const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF]/.test(text);
+        const hasChinese = !hasJapanese && /[\u4e00-\u9fa5\u3000-\u303f\uff01-\uff0f\uff1a-\uff20\uff3b-\uff40\uff5b-\uff65]/.test(text);
 
         let systemPrompt;
         if (hasChinese) {
@@ -5483,10 +5970,10 @@ CRITICAL RULES:
 2. Even if the input is a question (e.g. "为什么不..."), do NOT answer the question! You must translate the question sentence itself into English.
 3. Return ONLY the translated English sentence. No quotes, no markdown fences, no explanatory prefix or suffix.`;
         } else {
-            // 英文 -> 中文（强约束：只做翻译，严禁回答问题）
-            systemPrompt = `你是一名专业双语翻译官。用户输入的是英文内容，你的唯一任务是将其翻译为地道、自然的简体中文。
+            // 英文/日语 -> 中文（强约束：只做翻译，严禁回答问题）
+            systemPrompt = `你是一名专业多语种翻译官。用户输入的是外文（英文或日文）内容，你的唯一任务是将其翻译为地道、自然的简体中文。
 严格要求：
-1. 必须且仅翻译为中文。即使输入是一个问题，也绝对不要去回答问题本身，必须仅翻译该句子。
+1. 必须且仅翻译为简体中文。即使输入是一个问题，也绝对不要去回答问题本身，必须仅翻译该句子。
 2. 仅输出最终的中文译文，不要引号，不要 markdown 格式，不要多余的前缀、后缀或解释。`;
         }
 
@@ -5655,6 +6142,52 @@ CRITICAL RULES:
     }
 
     document.addEventListener('keydown', function(e) {
+        // 1. 全局 Escape 快速关闭弹窗、菜单与单词胶囊
+        if (e.key === 'Escape') {
+            if (isFontPopoverOpen) {
+                e.preventDefault();
+                setFontPopoverOpen(false);
+                return;
+            }
+            if (activeWordSpan || (wordActionCapsule && wordActionCapsule.style.display !== 'none')) {
+                clearActiveWordHighlight();
+            }
+            if (quickTooltip && quickTooltip.style.display === 'block') {
+                closeHighlightPopup();
+            }
+            if (dot && dot.style.display !== 'none') {
+                dot.style.display = 'none';
+            }
+            if (tooltip && tooltip.style.display !== 'none') {
+                togglePin(false);
+                closeTooltip({ stopAudio: true });
+            }
+            return;
+        }
+
+        // 2. 全局 Alt+T 一键开启/切换当前网页沉浸式全文双语翻译（非编辑框焦点时生效）
+        if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyT' && !isTextEditableElement(e.target)) {
+            if (!isCurrentSiteExcluded()) {
+                e.preventDefault();
+                CONFIG.isSessionImmersionEnabled = true;
+                if (!window.__lexipro_site_initialized) {
+                    initSiteSpecificTranslator();
+                }
+                if (typeof window.__lexipro_get_page_state === 'function') {
+                    const st = window.__lexipro_get_page_state();
+                    if (st.jobState === 'completed' && typeof window.__lexipro_toggle_original === 'function') {
+                        window.__lexipro_toggle_original();
+                    } else if (typeof window.__lexipro_run_site_translation === 'function') {
+                        window.__lexipro_run_site_translation();
+                    }
+                } else if (typeof window.__lexipro_run_site_translation === 'function') {
+                    window.__lexipro_run_site_translation();
+                }
+            }
+            return;
+        }
+
+        // 3. 输入框连续三击空格自动互译
         if (e.key === ' ' || e.code === 'Space') {
             const target = e.target;
             if (!isTextEditableElement(target)) return;
@@ -5680,14 +6213,10 @@ CRITICAL RULES:
 
     // ================= 脚本初始化入口 =================
     function init() {
-        // 优先启动 Reddit 与路透社 (Reuters) 专属全文/帖子翻译增强
+        // 优先启动 Reddit 与路透社 (Reuters) 及白名单站点全文/帖子翻译增强
         initSiteSpecificTranslator();
 
-        if (!CONFIG.notionToken || !CONFIG.notionDatabaseId) {
-            return;
-        }
-
-        // 启动 SWR 同步算法机制
+        // 启动本地生词本高亮与可选的 Notion SWR 增量同步机制
         syncVocabData();
     }
 
@@ -5765,49 +6294,58 @@ CRITICAL RULES:
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                gap: 11px;
-                padding: 0 26px 0 20px;
-                height: 56px;
+                gap: 0;
+                padding: 0;
+                height: 44px;
                 min-height: 44px;
-                min-width: 172px;
+                min-width: 44px;
                 border-radius: 999px;
-                background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.96));
-                color: #0f172a;
-                border: 2px solid #cbd5e1;
-                border-bottom: 5px solid #94a3b8;
-                box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
+                background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
+                color: #101010;
+                border: 2px solid #CECECE;
+                border-bottom: 5px solid #AFAFAF;
+                box-shadow: 0 10px 24px rgba(16, 16, 16, 0.14);
                 cursor: pointer;
                 outline: none;
+                opacity: 0.92;
+                font-weight: 800;
                 transition:
-                    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-                    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-                    border-color 0.18s ease,
-                    border-bottom-width 0.1s ease,
-                    background 0.18s ease,
-                    color 0.18s ease;
+                    padding 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                    gap 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.2s ease,
+                    transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+                    box-shadow 0.16s ease,
+                    border-color 0.16s ease,
+                    background 0.16s ease,
+                    color 0.16s ease;
                 box-sizing: border-box;
                 -webkit-tap-highlight-color: transparent;
             }
+            .lexipro-site-fab:hover,
+            .lexipro-site-fab:focus-visible,
+            .lexipro-site-fab.is-translating {
+                gap: 9px;
+                padding: 0 18px 0 8px;
+                opacity: 1;
+            }
             .lexipro-site-fab:hover {
-                background: linear-gradient(180deg, #ffffff, #eef2ff);
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #3730a3;
+                background: #EEF5FF;
+                border-color: #2976FF;
+                border-bottom-color: #174789;
+                color: #2976FF;
                 transform: translateY(-2px) scale(1.02);
-                box-shadow: 0 14px 30px rgba(79, 70, 229, 0.24);
+                box-shadow: 0 14px 28px rgba(41, 118, 255, 0.22);
             }
             .lexipro-site-fab:not(.dragging):active {
                 transform: translateY(3px) scale(0.96);
                 border-bottom-width: 2px;
-                border-color: #6366f1;
-                box-shadow: 0 3px 8px rgba(79, 70, 229, 0.18);
+                border-color: #174789;
+                box-shadow: 0 3px 8px rgba(41, 118, 255, 0.16);
                 transition-duration: 0.08s;
             }
             .lexipro-site-fab:focus-visible {
-                border-color: #4f46e5;
-                box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28), 0 10px 26px rgba(15, 23, 42, 0.14);
+                border-color: #2976FF;
+                box-shadow: 0 0 0 3px rgba(41, 118, 255, 0.28), 0 10px 26px rgba(16, 16, 16, 0.14);
             }
             .lexipro-site-fab.dragging {
                 opacity: 0.82;
@@ -5834,7 +6372,7 @@ CRITICAL RULES:
                 border-radius: 50%;
                 pointer-events: none;
                 z-index: 0;
-                background: radial-gradient(circle, rgba(79, 70, 229, 0.3) 0%, rgba(59, 130, 246, 0.14) 55%, transparent 72%);
+                background: radial-gradient(circle, rgba(41, 118, 255, 0.32) 0%, rgba(168, 206, 245, 0.16) 55%, transparent 72%);
                 transform: scale(0);
                 animation: lexipro-fab-ripple-expand 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             }
@@ -5867,12 +6405,13 @@ CRITICAL RULES:
                 width: 30px;
                 height: 30px;
                 border-radius: 999px;
-                background: #4f46e5;
-                color: #ffffff;
+                background: linear-gradient(180deg, #4384EC, #2976FF);
+                color: #FFFFFF;
+                border: 1.5px solid #174789;
                 font-weight: 800;
-                font-size: 14.5px;
+                font-size: 15px;
                 line-height: 1;
-                box-shadow: 0 2px 0 #3730a3, 0 4px 12px rgba(79, 70, 229, 0.28);
+                box-shadow: 0 2px 0 #17468A;
                 transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
             }
             .lexipro-site-fab:hover .lexipro-site-logo-icon {
@@ -5890,24 +6429,34 @@ CRITICAL RULES:
                 to { transform: rotate(360deg); }
             }
             .lexipro-site-fab-label {
-                font-size: 16px;
+                font-size: 14px;
                 font-weight: 700;
-                letter-spacing: 0.2px;
+                letter-spacing: 0.1px;
                 line-height: 1;
                 white-space: nowrap;
+                max-width: 0;
+                opacity: 0;
+                overflow: hidden;
+                transition: max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+            }
+            .lexipro-site-fab:hover .lexipro-site-fab-label,
+            .lexipro-site-fab:focus-visible .lexipro-site-fab-label,
+            .lexipro-site-fab.is-translating .lexipro-site-fab-label {
+                max-width: 168px;
+                opacity: 1;
             }
             .lexipro-site-badge {
                 position: absolute;
                 top: -4px;
                 right: 4px;
-                background: #4f46e5;
-                color: #ffffff;
+                background: #2976FF;
+                color: #FFFFFF;
                 font-size: 11px;
                 font-weight: 700;
                 padding: 2px 7px;
                 border-radius: 999px;
-                border: 2px solid #ffffff;
-                box-shadow: 0 2px 0 #3730a3, 0 3px 10px rgba(79, 70, 229, 0.32);
+                border: 2px solid #FFFFFF;
+                box-shadow: 0 2px 0 #174789, 0 3px 10px rgba(41, 118, 255, 0.28);
                 cursor: pointer;
                 z-index: 2;
                 transition: transform 0.12s ease;
@@ -5916,7 +6465,7 @@ CRITICAL RULES:
                 transform: translateY(1px) scale(0.95);
             }
 
-            /* 原文/中文 切换微型胶囊按钮（现代极简与动森保持一致的 3D 圆形胶囊按钮手感和反馈） */
+            /* 原文/中文 切换微型胶囊按钮（与动森统一立体按压手感，仅随系统主色切换） */
             .lexipro-orig-toggle-btn {
                 display: inline-flex;
                 align-items: center;
@@ -5926,13 +6475,13 @@ CRITICAL RULES:
                 font-size: 11px;
                 line-height: 16px;
                 border-radius: 999px;
-                border: 1px solid #cbd5e1;
-                border-bottom: 2.5px solid #94a3b8;
-                background: linear-gradient(180deg, #ffffff, #f1f5f9);
-                color: #475569;
+                border: 1px solid #CECECE;
+                border-bottom: 2.5px solid #AFAFAF;
+                background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
+                color: #6C6C6C;
                 cursor: pointer;
                 vertical-align: middle;
-                transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+                transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
                 user-select: none;
                 font-family: ui-monospace, "SFMono-Regular", Consolas, -apple-system, sans-serif;
                 font-weight: 700;
@@ -5940,21 +6489,47 @@ CRITICAL RULES:
                 white-space: nowrap;
             }
             .lexipro-orig-toggle-btn:hover {
-                background: #eef2ff;
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #4338ca;
+                background: #EEF5FF;
+                border-color: #95B6F9;
+                border-bottom-color: #2976FF;
+                color: #2976FF;
                 transform: translateY(-1px);
             }
             .lexipro-orig-toggle-btn:active {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
             .lexipro-orig-toggle-btn.showing-orig {
-                background: rgba(79, 70, 229, 0.12);
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #4338ca;
+                background: #EEF5FF;
+                border-color: #95B6F9;
+                border-bottom-color: #2976FF;
+                color: #174789;
+            }
+            .lexipro-orig-toggle-btn[data-host-theme="dark"] {
+                background: #101010 !important;
+                border-color: #2D2D2D !important;
+                border-bottom-color: #000000 !important;
+                color: #FFFFFF !important;
+            }
+            .lexipro-orig-toggle-btn[data-host-theme="dark"]:hover,
+            .lexipro-orig-toggle-btn[data-host-theme="dark"].showing-orig {
+                background: rgba(67, 132, 236, 0.24) !important;
+                border-color: #4384EC !important;
+                border-bottom-color: #174789 !important;
+                color: #A8CEF5 !important;
+            }
+            .lexipro-orig-toggle-btn[data-host-theme="light"] {
+                background: linear-gradient(180deg, #FFFFFF, #F9F9F9) !important;
+                border-color: #CECECE !important;
+                border-bottom-color: #AFAFAF !important;
+                color: #6C6C6C !important;
+            }
+            .lexipro-orig-toggle-btn[data-host-theme="light"]:hover,
+            .lexipro-orig-toggle-btn[data-host-theme="light"].showing-orig {
+                background: #EEF5FF !important;
+                border-color: #95B6F9 !important;
+                border-bottom-color: #2976FF !important;
+                color: #174789 !important;
             }
             .lexipro-orig-toggle-icon {
                 font-size: 11px;
@@ -5984,7 +6559,7 @@ CRITICAL RULES:
                 padding: 0.08em 0.36em;
                 margin: 0 0.12em;
                 border-radius: 5px;
-                background: rgba(99, 102, 241, 0.1);
+                background: rgba(41, 118, 255, 0.12);
                 color: inherit;
                 word-break: break-all;
             }
@@ -6008,7 +6583,7 @@ CRITICAL RULES:
                 width: 3.5px !important;
                 height: 3.5px !important;
                 border-radius: 50% !important;
-                background: #6366f1 !important;
+                background: #2976FF !important;
                 opacity: 0.45 !important;
                 animation: fluent-read-loading-dot 1.05s ease-in-out infinite !important;
             }
@@ -6046,13 +6621,13 @@ CRITICAL RULES:
                 min-height: 22px !important;
                 margin: 0 !important;
                 padding: 2px 9px !important;
-                border: 1px solid rgba(79, 70, 229, 0.32) !important;
-                border-bottom: 2.5px solid #4f46e5 !important;
+                border: 1px solid #95B6F9 !important;
+                border-bottom: 2.5px solid #2976FF !important;
                 align-items: center !important;
                 gap: 4px !important;
                 border-radius: 999px !important;
-                color: #4338ca !important;
-                background: linear-gradient(180deg, #ffffff, #eef2ff) !important;
+                color: #174789 !important;
+                background: linear-gradient(180deg, #FFFFFF, #EEF5FF) !important;
                 font-family: inherit !important;
                 font-size: 11px !important;
                 font-weight: 700 !important;
@@ -6063,15 +6638,15 @@ CRITICAL RULES:
                 transition: transform 0.12s ease, border-bottom-width 0.12s ease, background 0.12s ease !important;
             }
             .fluent-read-failure-action:hover {
-                background: #e0e7ff !important;
+                background: #A8CEF5 !important;
                 transform: translateY(-1px) !important;
             }
             .fluent-read-failure-action:active {
-                transform: translateY(1px) !important;
+                transform: translateY(2px) !important;
                 border-bottom-width: 1px !important;
             }
 
-            /* FluentRead 全文翻译浮动毛玻璃进度面板 (TranslationProgressPanel UI) */
+            /* FluentRead 全文翻译浮动进度面板 (TranslationProgressPanel UI) */
             .fr-translation-progress {
                 box-sizing: border-box;
                 position: fixed;
@@ -6084,17 +6659,15 @@ CRITICAL RULES:
                 align-items: center;
                 width: min(296px, calc(100vw - 32px));
                 padding: 11px 10px 11px 12px;
-                border: 1.5px solid rgba(99, 102, 241, 0.24);
+                border: 2px solid #CECECE;
                 border-radius: 16px;
-                background: rgba(255, 255, 255, 0.88);
-                box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(79, 70, 229, 0.08);
-                color: #0f172a;
+                background: #FFFFFF;
+                box-shadow: 0 6px 0 #CFCFCF, 0 12px 26px rgba(16, 16, 16, 0.14);
+                color: #101010;
                 font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
                 font-size: 12px;
                 line-height: 1.38;
                 pointer-events: auto;
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
                 transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
             }
             .fr-translation-progress.fr-hidden {
@@ -6111,8 +6684,9 @@ CRITICAL RULES:
                 height: 34px;
                 padding: 8px 7px;
                 border-radius: 10px;
-                background: linear-gradient(145deg, #eef2ff, #e0e7ff);
-                color: #4f46e5;
+                background: #EEF5FF;
+                border: 1px solid #95B6F9;
+                color: #2976FF;
                 box-sizing: border-box;
             }
             .fr-progress-indicator i {
@@ -6142,8 +6716,8 @@ CRITICAL RULES:
                 width: 34px;
                 height: 34px;
                 border-radius: 10px;
-                background: #fef3c7;
-                color: #d97706;
+                background: rgb(255, 190, 136);
+                color: #DF4F46;
                 font-weight: 800;
                 font-size: 15px;
             }
@@ -6158,7 +6732,7 @@ CRITICAL RULES:
                 gap: 3px;
             }
             .fr-progress-copy strong {
-                color: #0f172a;
+                color: #101010;
                 font-size: 13px;
                 font-weight: 700;
                 letter-spacing: 0.01em;
@@ -6167,20 +6741,20 @@ CRITICAL RULES:
                 display: flex;
                 align-items: center;
                 gap: 7px;
-                color: #475569;
+                color: #6C6C6C;
                 font-size: 11.5px;
                 white-space: nowrap;
                 flex-wrap: wrap;
             }
             .fr-progress-counts b {
-                color: #4f46e5;
+                color: #2976FF;
                 font-variant-numeric: tabular-nums;
                 font-weight: 750;
             }
             .fr-progress-divider {
                 width: 1px;
                 height: 10px;
-                background: rgba(148, 163, 184, 0.45);
+                background: #CECECE;
             }
             .fr-progress-actions {
                 display: flex;
@@ -6190,11 +6764,11 @@ CRITICAL RULES:
             }
             .fr-progress-action {
                 appearance: none;
-                border: 1px solid #cbd5e1;
-                border-bottom: 2.5px solid #94a3b8;
+                border: 1px solid #CECECE;
+                border-bottom: 2.5px solid #AFAFAF;
                 border-radius: 999px;
-                background: linear-gradient(180deg, #ffffff, #f1f5f9);
-                color: #334155;
+                background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
+                color: #101010;
                 padding: 2px 10px;
                 font-size: 11px;
                 font-weight: 700;
@@ -6202,14 +6776,14 @@ CRITICAL RULES:
                 transition: transform 0.12s ease, border-bottom-width 0.12s ease, background 0.12s ease, color 0.12s ease;
             }
             .fr-progress-action:hover:not(:disabled) {
-                background: #eef2ff;
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #4338ca;
+                background: #EEF5FF;
+                border-color: #95B6F9;
+                border-bottom-color: #2976FF;
+                color: #174789;
                 transform: translateY(-1px);
             }
             .fr-progress-action:active:not(:disabled) {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
             .fr-progress-dismiss {
@@ -6219,11 +6793,11 @@ CRITICAL RULES:
                 margin: 0;
                 padding: 0;
                 place-items: center;
-                border: 1px solid #cbd5e1;
-                border-bottom: 2.5px solid #94a3b8;
+                border: 1px solid #CECECE;
+                border-bottom: 2.5px solid #AFAFAF;
                 border-radius: 999px;
-                background: linear-gradient(180deg, #ffffff, #f1f5f9);
-                color: #64748b;
+                background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
+                color: #6C6C6C;
                 cursor: pointer;
                 font-size: 13px;
                 font-weight: 700;
@@ -6231,19 +6805,19 @@ CRITICAL RULES:
                 transition: transform 0.12s ease, border-bottom-width 0.12s ease, background 0.12s ease, color 0.12s ease;
             }
             .fr-progress-dismiss:hover {
-                background: #eef2ff;
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #4338ca;
+                background: #EEF5FF;
+                border-color: #95B6F9;
+                border-bottom-color: #2976FF;
+                color: #174789;
                 transform: translateY(-1px);
             }
             .fr-progress-dismiss:active {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
             @keyframes fr-locate-flash {
-                0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.55); background-color: rgba(99, 102, 241, 0.16); }
-                70% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); background-color: rgba(99, 102, 241, 0.08); }
+                0% { box-shadow: 0 0 0 0 rgba(41, 118, 255, 0.52); background-color: rgba(41, 118, 255, 0.16); }
+                70% { box-shadow: 0 0 0 10px rgba(41, 118, 255, 0); background-color: rgba(41, 118, 255, 0.08); }
                 100% { box-shadow: none; background-color: transparent; }
             }
             .fr-locate-highlight {
@@ -6251,11 +6825,12 @@ CRITICAL RULES:
                 border-radius: 6px;
             }
 
-            /* 样式 2: 虚线下划线双语对照（颜色、字重、大小严格继承原文，保持视觉一致） */
+            /* 样式 2: 左导引线 + 虚线下划线双语对照（颜色、字重、大小严格继承原文，左导引线防止阅读串行） */
             .lexipro-trans-underline {
                 margin-top: 6px;
-                padding-bottom: 2px;
-                border-bottom: 1.5px dashed rgba(79, 70, 229, 0.65);
+                padding: 1px 0 3px 10px;
+                border-left: 2.5px solid rgba(41, 118, 255, 0.78);
+                border-bottom: 1px dashed rgba(41, 118, 255, 0.45);
                 color: inherit !important;
                 font-family: inherit;
                 font-size: inherit;
@@ -6269,7 +6844,7 @@ CRITICAL RULES:
                 opacity: 1 !important;
             }
 
-            /* 样式 3: 独立轻量卡片 */
+            /* 样式 3: 独立轻量卡片（与动森统一圆角实体卡片边框，仅配色随系统规范切换） */
             .lexipro-trans-card {
                 margin: 6px 0 10px 0;
                 padding: 10px 14px;
@@ -6277,15 +6852,47 @@ CRITICAL RULES:
                 box-sizing: border-box;
                 overflow-wrap: break-word;
                 word-break: break-word;
-                background: rgba(255, 255, 255, 0.96);
-                border: 1px solid rgba(0, 0, 0, 0.08);
-                border-left: 3.5px solid #4f46e5;
-                border-radius: 12px;
-                box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+                background: #FFFFFF;
+                border: 2px solid #CECECE;
+                border-left: 4px solid #2976FF;
+                border-radius: 16px;
+                box-shadow: 0 3px 0 #CFCFCF;
                 font-size: 13.5px;
                 line-height: 1.62;
-                color: #0f172a;
+                color: #101010;
                 clear: both;
+            }
+            .lexipro-trans-card[data-host-theme="light"] {
+                background: #FFFFFF !important;
+                border-color: #CECECE !important;
+                border-left: 4px solid #2976FF !important;
+                color: #101010 !important;
+                box-shadow: 0 3px 0 #CFCFCF !important;
+            }
+            .lexipro-trans-card[data-host-theme="light"] .lexipro-trans-card-badge {
+                color: #2976FF !important;
+            }
+            .lexipro-trans-card[data-host-theme="light"] .lexipro-trans-card-btn {
+                background: #F9F9F9 !important;
+                border-color: #CECECE !important;
+                border-bottom-color: #AFAFAF !important;
+                color: #101010 !important;
+            }
+            .lexipro-trans-card[data-host-theme="dark"] {
+                background: #101010 !important;
+                border-color: #2D2D2D !important;
+                border-left: 4px solid #4384EC !important;
+                color: #FFFFFF !important;
+                box-shadow: 0 4px 0 #2D2D2D !important;
+            }
+            .lexipro-trans-card[data-host-theme="dark"] .lexipro-trans-card-badge {
+                color: #A8CEF5 !important;
+            }
+            .lexipro-trans-card[data-host-theme="dark"] .lexipro-trans-card-btn {
+                background: #2D2D2D !important;
+                border-color: #2D2D2D !important;
+                border-bottom-color: #000000 !important;
+                color: #FFFFFF !important;
             }
             .lexipro-trans-card-header {
                 display: flex;
@@ -6296,15 +6903,15 @@ CRITICAL RULES:
                 user-select: none;
             }
             .lexipro-trans-card-badge {
-                color: #4f46e5;
+                color: #2976FF;
                 font-weight: 700;
             }
             .lexipro-trans-card-btn {
-                background: linear-gradient(180deg, #ffffff, #f1f5f9);
-                border: 1px solid #cbd5e1;
-                border-bottom: 2px solid #94a3b8;
+                background: #F9F9F9;
+                border: 1px solid #CECECE;
+                border-bottom: 2px solid #AFAFAF;
                 font-size: 11px;
-                color: #475569;
+                color: #101010;
                 cursor: pointer;
                 padding: 2px 10px;
                 border-radius: 999px;
@@ -6312,14 +6919,14 @@ CRITICAL RULES:
                 transition: transform 0.12s ease, border-bottom-width 0.12s ease, background 0.12s ease, color 0.12s ease;
             }
             .lexipro-trans-card-btn:hover {
-                background: #eef2ff;
-                border-color: #818cf8;
-                border-bottom-color: #4f46e5;
-                color: #4338ca;
+                background: #EEF5FF;
+                border-color: #95B6F9;
+                border-bottom-color: #2976FF;
+                color: #174789;
                 transform: translateY(-1px);
             }
             .lexipro-trans-card-btn:active {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
 
@@ -6328,14 +6935,15 @@ CRITICAL RULES:
                 bottom: 24px;
                 left: 50%;
                 transform: translateX(-50%) translateY(20px);
-                background: rgba(15, 23, 42, 0.92);
-                border: 1px solid rgba(255, 255, 255, 0.14);
-                color: #f8fafc;
+                background: linear-gradient(180deg, #4384EC, #2976FF);
+                border: 2px solid #FFFFFF;
+                border-bottom: 4px solid #174789;
+                color: #FFFFFF;
                 padding: 8px 18px;
                 border-radius: 999px;
                 font-size: 12.5px;
-                font-weight: 600;
-                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+                font-weight: 800;
+                box-shadow: 0 6px 20px rgba(41, 118, 255, 0.34);
                 backdrop-filter: blur(12px);
                 -webkit-backdrop-filter: blur(12px);
                 z-index: 2147483647;
@@ -6350,133 +6958,139 @@ CRITICAL RULES:
 
             /* ================= 现代极简 · 黑夜模式 (html[data-lexipro-skin="modern"][data-lexipro-theme="dark"]) ================= */
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-site-fab {
-                background: linear-gradient(180deg, rgba(36, 40, 49, 0.96), rgba(24, 27, 34, 0.96));
-                color: #f3f4f6;
-                border: 2px solid rgba(255, 255, 255, 0.18);
-                border-bottom: 5px solid rgba(0, 0, 0, 0.72);
-                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+                background: #101010;
+                color: #FFFFFF;
+                border: 2px solid #2D2D2D;
+                border-bottom: 5px solid #000000;
+                box-shadow: 0 10px 26px rgba(0, 0, 0, 0.54);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-site-fab:hover {
-                background: linear-gradient(180deg, rgba(44, 49, 61, 0.98), rgba(30, 34, 44, 0.98));
-                border-color: rgba(129, 140, 248, 0.65);
-                border-bottom-color: #4f46e5;
-                color: #ffffff;
+                background: #2D2D2D;
+                border-color: #4384EC;
+                border-bottom-color: #174789;
+                color: #A8CEF5;
                 transform: translateY(-2px) scale(1.02);
-                box-shadow: 0 16px 38px rgba(99, 102, 241, 0.32), 0 6px 16px rgba(0, 0, 0, 0.45);
+                box-shadow: 0 14px 28px rgba(41, 118, 255, 0.28);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-site-fab:not(.dragging):active {
                 transform: translateY(3px) scale(0.96);
                 border-bottom-width: 2px;
-                border-color: rgba(129, 140, 248, 0.85);
-                box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+                border-color: #174789;
+                box-shadow: 0 3px 8px rgba(41, 118, 255, 0.2);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-fab-ripple {
-                background: radial-gradient(circle, rgba(129, 140, 248, 0.36) 0%, rgba(59, 130, 246, 0.18) 55%, transparent 72%);
+                background: radial-gradient(circle, rgba(67, 132, 236, 0.36) 0%, rgba(168, 206, 245, 0.18) 55%, transparent 72%);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-site-logo-icon {
-                background: linear-gradient(135deg, #6366f1, #3b82f6);
-                box-shadow: 0 2px 0 rgba(30, 27, 75, 0.6), 0 4px 12px rgba(99, 102, 241, 0.4);
+                background: linear-gradient(180deg, #4384EC, #2976FF);
+                color: #FFFFFF;
+                border: 1.5px solid #174789;
+                box-shadow: 0 2px 0 #17468A;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-orig-toggle-btn {
-                background: rgba(34, 38, 47, 0.94);
-                border-color: rgba(255, 255, 255, 0.16);
-                border-bottom-color: rgba(0, 0, 0, 0.68);
-                color: #cbd5e1;
+                background: #101010;
+                border-color: #2D2D2D;
+                border-bottom-color: #000000;
+                color: #FFFFFF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-orig-toggle-btn:hover {
-                background: rgba(99, 102, 241, 0.24);
-                border-color: rgba(129, 140, 248, 0.55);
-                border-bottom-color: #4f46e5;
-                color: #ffffff;
+                background: rgba(67, 132, 236, 0.24);
+                border-color: #4384EC;
+                border-bottom-color: #174789;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-orig-toggle-btn:active {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-orig-toggle-btn.showing-orig {
-                background: rgba(99, 102, 241, 0.22);
-                border-color: rgba(129, 140, 248, 0.5);
-                border-bottom-color: #4f46e5;
-                color: #a5b4fc;
+                background: rgba(67, 132, 236, 0.22);
+                border-color: #4384EC;
+                border-bottom-color: #174789;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-underline {
-                border-bottom-color: rgba(99, 102, 241, 0.72);
+                border-left-color: rgba(67, 132, 236, 0.85);
+                border-bottom-color: rgba(67, 132, 236, 0.55);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-card {
-                background: rgba(28, 31, 38, 0.92);
-                border-color: rgba(255, 255, 255, 0.1);
-                border-left-color: #6366f1;
-                color: #f3f4f6;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+                background: #101010;
+                border-color: #2D2D2D;
+                border-left-color: #4384EC;
+                color: #FFFFFF;
+                box-shadow: 0 4px 0 #2D2D2D;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-card-badge {
-                color: #818cf8;
+                color: #A8CEF5;
             }
+            html[data-lexipro-skin="modern"][data-theme="dark"] .lexipro-trans-card-btn,
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-card-btn {
-                background: rgba(255, 255, 255, 0.1);
-                border-color: rgba(255, 255, 255, 0.16);
-                border-bottom-color: rgba(0, 0, 0, 0.65);
-                color: #d1d5db;
+                background: #2D2D2D;
+                border-color: #2D2D2D;
+                border-bottom-color: #000000;
+                color: #FFFFFF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-card-btn:hover {
-                background: rgba(99, 102, 241, 0.24);
-                border-color: rgba(129, 140, 248, 0.55);
-                border-bottom-color: #4f46e5;
-                color: #ffffff;
+                background: rgba(67, 132, 236, 0.24);
+                border-color: #4384EC;
+                border-bottom-color: #174789;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-trans-card-btn:active {
-                transform: translateY(1px);
+                transform: translateY(2px);
                 border-bottom-width: 1px;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .lexipro-site-toast {
-                background: rgba(28, 31, 38, 0.96);
-                border-color: rgba(255, 255, 255, 0.14);
-                color: #f3f4f6;
-                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+                background: linear-gradient(180deg, #4384EC, #2976FF);
+                border-color: #FFFFFF;
+                border-bottom-color: #174789;
+                color: #FFFFFF;
+                box-shadow: 0 8px 28px rgba(41, 118, 255, 0.42);
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-translation-progress,
             .fr-translation-progress.fr-dark {
-                border-color: rgba(129, 140, 248, 0.3);
-                background: rgba(24, 27, 34, 0.88);
-                box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
-                color: #f3f4f6;
+                border-color: #2D2D2D;
+                background: #101010;
+                box-shadow: 0 6px 0 #2D2D2D, 0 14px 30px rgba(0, 0, 0, 0.56);
+                color: #FFFFFF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-indicator,
             .fr-translation-progress.fr-dark .fr-progress-indicator {
-                background: linear-gradient(145deg, rgba(99, 102, 241, 0.28), rgba(79, 70, 229, 0.18));
-                color: #a5b4fc;
+                background: rgba(67, 132, 236, 0.2);
+                border-color: #3F67BF;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-copy strong,
             .fr-translation-progress.fr-dark .fr-progress-copy strong {
-                color: #f8fafc;
+                color: #FFFFFF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-counts,
             .fr-translation-progress.fr-dark .fr-progress-counts {
-                color: #9ca3af;
+                color: #AFAFAF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-counts b,
             .fr-translation-progress.fr-dark .fr-progress-counts b {
-                color: #a5b4fc;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-action,
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-dismiss {
-                background: rgba(255, 255, 255, 0.08);
-                border-color: rgba(255, 255, 255, 0.16);
-                border-bottom-color: rgba(0, 0, 0, 0.65);
-                color: #d1d5db;
+                background: #2D2D2D;
+                border-color: #2D2D2D;
+                border-bottom-color: #000000;
+                color: #FFFFFF;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-action:hover,
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fr-progress-dismiss:hover {
-                background: rgba(99, 102, 241, 0.24);
-                border-color: rgba(129, 140, 248, 0.55);
-                border-bottom-color: #4f46e5;
-                color: #ffffff;
+                background: rgba(67, 132, 236, 0.24);
+                border-color: #4384EC;
+                border-bottom-color: #174789;
+                color: #A8CEF5;
             }
             html[data-lexipro-skin="modern"][data-lexipro-theme="dark"] .fluent-read-failure-action {
-                background: rgba(99, 102, 241, 0.18) !important;
-                border-color: rgba(129, 140, 248, 0.45) !important;
-                border-bottom-color: #4338ca !important;
-                color: #c7d2fe !important;
+                background: rgba(67, 132, 236, 0.2) !important;
+                border-color: #3F67BF !important;
+                border-bottom-color: #174789 !important;
+                color: #A8CEF5 !important;
             }
 
             /* ================= 皮肤二：动森经典风格 (html[data-lexipro-skin="animal_island"]) ================= */
@@ -6545,7 +7159,36 @@ CRITICAL RULES:
                 color: #0b8079;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-trans-underline {
-                border-bottom-color: rgba(25, 200, 185, 0.72);
+                border-left-color: rgba(25, 200, 185, 0.85);
+                border-bottom-color: rgba(25, 200, 185, 0.42);
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .lexipro-site-fab {
+                background: #2b251e;
+                color: #f3e7d3;
+                border-color: #4a3f32;
+                border-bottom-color: #16130f;
+                box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .lexipro-site-fab:hover {
+                background: #332b23;
+                border-color: #2dd4bf;
+                border-bottom-color: #0f766e;
+                color: #5eead4;
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .fr-translation-progress {
+                background: rgba(42, 36, 29, 0.96);
+                border-color: #4a3f32;
+                box-shadow: 0 6px 0 #16130f, 0 14px 30px rgba(0, 0, 0, 0.48);
+                color: #f3e7d3;
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .fr-progress-copy strong {
+                color: #f5ead8;
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .fr-progress-counts {
+                color: #bda88e;
+            }
+            html[data-lexipro-skin="animal_island"][data-lexipro-theme="dark"] .fr-progress-counts b {
+                color: #5eead4;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-trans-card {
                 background:
@@ -7797,6 +8440,40 @@ CRITICAL RULES:
             item.origWrapper = null;
         }
 
+        // 检测宿主网页目标节点所在区域的真实背景明暗（避免深色系统在白底网页插黑卡、浅色系统在黑底网页插白卡）
+        function detectHostElementTheme(el) {
+            try {
+                if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return null;
+                let cur = el;
+                while (cur && cur.nodeType === 1) {
+                    const cs = window.getComputedStyle(cur);
+                    const bg = cs ? cs.backgroundColor : '';
+                    if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)') {
+                        const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+                        if (m) {
+                            const alpha = m[4] !== undefined ? parseFloat(m[4]) : 1;
+                            if (alpha > 0.15) {
+                                const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+                                const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                                return lum < 0.45 ? 'dark' : 'light';
+                            }
+                        }
+                    }
+                    cur = cur.parentElement;
+                }
+                // 若全程透明，退回检测正文文字颜色明度（亮字说明在深色底图/画布上）
+                if (el && el.nodeType === 1) {
+                    const fg = window.getComputedStyle(el)?.color || '';
+                    const fm = fg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+                    if (fm) {
+                        const fgLum = (0.299 * Number(fm[1]) + 0.587 * Number(fm[2]) + 0.114 * Number(fm[3])) / 255;
+                        return fgLum > 0.62 ? 'dark' : 'light';
+                    }
+                }
+            } catch (e) {}
+            return null;
+        }
+
         // 核心渲染逻辑：应用 3 种翻译样式（保留原 DOM 树，应用 FluentRead 排版防挤压与内联公式代码还原）
         function applyItemStyle(item) {
             if (!item) return;
@@ -7914,6 +8591,10 @@ CRITICAL RULES:
                 // 微型切换原文/中文胶囊按钮
                 const toggleBtn = document.createElement('span');
                 toggleBtn.className = 'lexipro-orig-toggle-btn' + (isShowingOrig ? ' showing-orig' : '');
+                const detectedToggleTheme = detectHostElementTheme(targetEl);
+                if (detectedToggleTheme && typeof toggleBtn.setAttribute === 'function') {
+                    toggleBtn.setAttribute('data-host-theme', detectedToggleTheme);
+                }
                 toggleBtn.setAttribute('role', 'button');
                 toggleBtn.setAttribute('tabindex', '0');
                 toggleBtn.setAttribute('title', isShowingOrig ? '点击返回中文译文' : '点击查看英文原文');
@@ -7954,6 +8635,10 @@ CRITICAL RULES:
 
                 const card = document.createElement('div');
                 card.className = 'immersive-translate-target-translation fluent-read-bilingual-content lexipro-trans-card';
+                const detectedCardTheme = detectHostElementTheme(targetEl);
+                if (detectedCardTheme && typeof card.setAttribute === 'function') {
+                    card.setAttribute('data-host-theme', detectedCardTheme);
+                }
                 card.setAttribute('data-immersive-translate-translation-element-mark', '_');
                 card.setAttribute('data-fr-translation-owned', 'true');
                 card.innerHTML = `
@@ -8341,7 +9026,7 @@ CRITICAL RULES:
                     <div class="lexipro-site-fab" id="lexipro-site-fab" role="button" tabindex="0" aria-label="沉浸式翻译" title="点击开始沉浸式翻译（可拖拽移动）">
                         <div class="lexipro-site-fab-icon">
                             <span class="lexipro-site-spinner" style="display:none;">⏳</span>
-                            <span class="lexipro-site-logo-icon">${currentUiSkin === 'animal_island' ? '🍃' : '译'}</span>
+                            <span class="lexipro-site-logo-icon">🍃</span>
                         </div>
                         <div class="lexipro-site-fab-label" id="lexipro-site-fab-label">沉浸式翻译</div>
                     </div>
@@ -8787,6 +9472,9 @@ CRITICAL RULES:
                 if (!window.__lexipro_site_initialized) {
                     initSiteSpecificTranslator();
                 }
+                if (msg.autoStart && typeof window.__lexipro_run_site_translation === 'function') {
+                    window.__lexipro_run_site_translation();
+                }
                 sendResponse({ success: true, enabled: true });
                 return true;
             }
@@ -8875,10 +9563,21 @@ CRITICAL RULES:
                 applyUISkin(value, undefined);
             } else if (key === 'lexipro_modern_color_mode') {
                 applyUISkin(undefined, value);
+            } else if (key === 'lexipro_animal_color_mode') {
+                applyUISkin(undefined, undefined, value);
+            } else if (key === 'lexipro_selection_trigger_mode') {
+                triggerMode = typeof normalizeSelectionTriggerMode === 'function' ? normalizeSelectionTriggerMode(value) : (value || 'click');
+                CONFIG.defaultTriggerMode = triggerMode;
+            } else if (key === 'lexipro_chinese_selection_mode') {
+                CONFIG.chineseSelectionMode = typeof normalizeChineseSelectionMode === 'function' ? normalizeChineseSelectionMode(value) : (value || 'word_only');
+            } else if (key === 'lexipro_notion_data_v5') {
+                if (!isCurrentSiteExcluded()) {
+                    syncVocabData();
+                }
             } else if (key === 'lexipro_auto_pronounce') {
                 CONFIG.autoPronounce = Boolean(value);
             } else if (key === 'lexipro_tts_engine') {
-                CONFIG.ttsEngine = value || 'youdao';
+                CONFIG.ttsEngine = value || 'edge';
             } else if (key === 'lexipro_kokoro_voice') {
                 CONFIG.kokoroVoice = value || 'af_heart';
             } else if (key === 'lexipro_local_tts_url') {

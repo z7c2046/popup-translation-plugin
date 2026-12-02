@@ -45,6 +45,7 @@ const header = `// ==UserScript==
 // @connect      api.siliconflow.cn
 // @connect      kimi.moonshot.cn
 // @connect      dict.youdao.com
+// @connect      speech.platform.bing.com
 // @connect      api.notion.com
 // @connect      127.0.0.1
 // @connect      localhost

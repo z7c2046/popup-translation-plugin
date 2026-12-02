@@ -17,7 +17,7 @@ test('Kokoro TTS: Manifest V3 permissions and CSP configuration', () => {
     assert.ok(fs.existsSync(manifestPath), 'manifest.json must exist');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
-    assert.equal(manifest.version, '4.12.0', 'manifest version must be 4.12.0');
+    assert.equal(manifest.version, '4.13.0', 'manifest version must be 4.13.0');
     assert.ok(Array.isArray(manifest.permissions), 'permissions must be an array');
     assert.ok(manifest.permissions.includes('offscreen'), 'permissions must contain "offscreen"');
 
@@ -88,7 +88,7 @@ test('Kokoro TTS: Options page engine selector, voice configuration, and persist
 
     assert.ok(fs.existsSync(optionsJsPath), 'options.js must exist');
     const optJs = fs.readFileSync(optionsJsPath, 'utf8');
-    assert.match(optJs, /lexipro_tts_engine:\s*['"](local_service|youdao)['"]/, 'DEFAULT_CONFIG must define lexipro_tts_engine default');
+    assert.match(optJs, /lexipro_tts_engine:\s*['"](local_service|youdao|edge)['"]/, 'DEFAULT_CONFIG must define lexipro_tts_engine default');
     assert.match(optJs, /lexipro_kokoro_voice:\s*['"]af_heart['"]/, 'DEFAULT_CONFIG must define lexipro_kokoro_voice default');
     assert.match(optJs, /lexipro_local_tts_url:\s*['"]http:\/\/127\.0\.0\.1:18080['"]/, 'DEFAULT_CONFIG must define lexipro_local_tts_url default');
     assert.match(optJs, /checkLocalServiceStatus/, 'options.js must implement checkLocalServiceStatus');

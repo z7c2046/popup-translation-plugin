@@ -264,13 +264,14 @@ test('Site FAB Redesign: removes duplicate settings gear button & menu in both c
     }
 });
 
-test('Site FAB Redesign: CSS enlarges button, keeps rounded corners, and defines click animations across all skins', () => {
+test('Site FAB Redesign: CSS uses compact 44px idle medallion that expands on hover/translating and defines click animations across all skins', () => {
     for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
-        assert.match(source, /\.lexipro-site-fab\s*\{[\s\S]*height:\s*56px;/, `${name} .lexipro-site-fab height must be enlarged to 56px`);
-        assert.match(source, /\.lexipro-site-fab\s*\{[\s\S]*min-width:\s*172px;/, `${name} .lexipro-site-fab min-width must be enlarged to >= 172px`);
+        assert.match(source, /\.lexipro-site-fab\s*\{[\s\S]*height:\s*44px;/, `${name} .lexipro-site-fab height must be compact 44px`);
+        assert.match(source, /\.lexipro-site-fab\s*\{[\s\S]*min-width:\s*44px;/, `${name} .lexipro-site-fab idle min-width must be compact 44px`);
         assert.match(source, /\.lexipro-site-fab\s*\{[\s\S]*border-radius:\s*999px;/, `${name} .lexipro-site-fab must use 999px pill rounded corners`);
         assert.match(source, /\.lexipro-site-logo-icon\s*\{[\s\S]*border-radius:\s*999px;/, `${name} .lexipro-site-logo-icon must use 999px rounded medallion`);
-        assert.match(source, /\.lexipro-site-fab-label\s*\{[\s\S]*font-size:\s*16px;/, `${name} label font-size must be enlarged to 16px`);
+        assert.match(source, /\.lexipro-site-fab-label\s*\{[\s\S]*max-width:\s*0;[\s\S]*opacity:\s*0;/, `${name} label must collapse in idle state`);
+        assert.match(source, /\.lexipro-site-fab:hover\s+\.lexipro-site-fab-label[\s\S]*max-width:\s*168px;[\s\S]*opacity:\s*1;/, `${name} label must smoothly expand on hover or active translation`);
         assert.match(source, /\.lexipro-site-fab:not\(\.dragging\):active/, `${name} must style active press feedback`);
         assert.match(source, /@keyframes lexipro-fab-click-pop/, `${name} must define click spring bounce keyframes`);
         assert.match(source, /\.lexipro-fab-ripple/, `${name} must define radial ripple click wave`);

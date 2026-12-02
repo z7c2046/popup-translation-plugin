@@ -107,10 +107,10 @@ function section(source, start, end) {
     assert.ok(optionsSrc.includes('updatePreview'), 'options.js must include local static preview update function');
     assert.ok(optionsSrc.includes('switchPanel'), 'options.js must implement sidebar switchPanel navigation');
     assert.ok(optionsSrc.includes("keyInput.value.trim()"), 'options.js must strictly save user key without hidden fallback injection');
-    assert.ok(optionsCss.includes('--lp-text-secondary: #5D6672'), 'options.css must use WCAG-compliant high-contrast secondary text');
+    assert.ok(optionsCss.includes('--lp-text-secondary: #6C6C6C'), 'options.css must use Color System Visual Guide WCAG-compliant secondary text');
     assert.ok(optionsCss.includes('.admin-shell'), 'options.css must define two-column .admin-shell layout');
     assert.ok(optionsCss.includes('.nav-item.is-active'), 'options.css must style active sidebar nav item');
-    assert.ok(popupCss.includes('--lp-text-secondary: #5D6672'), 'popup.css must use WCAG-compliant high-contrast secondary text');
+    assert.ok(popupCss.includes('--lp-text-secondary: #6C6C6C'), 'popup.css must use Color System Visual Guide WCAG-compliant secondary text');
     assert.ok(optionsHtml.includes('id="panel-subtitle"'), 'options.html must define workspace topbar subtitle');
     assert.ok(optionsSrc.includes('panelSubtitle'), 'options.js must sync workspace topbar subtitle on tab switch');
     assert.ok(!optionsHtml.includes('👁️') && !optionsSrc.includes('👁️'), 'options UI must use monochrome SVG eye icons instead of emoji');

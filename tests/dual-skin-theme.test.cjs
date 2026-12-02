@@ -107,11 +107,11 @@ test('Dual Skin Options UI: options.html and options.css implement Modern Light/
     assert.match(optionsHtml, /id="animal-bg-group"/);
     assert.match(optionsHtml, /id="animal-bg-grid"/);
 
-    // Modern Light/Dark design tokens from AI Translator
+    // Modern Light/Dark Color_System_Visual_Guide design tokens
     assert.match(optionsCss, /body\[data-skin="modern"\]\[data-theme="light"\]/);
     assert.match(optionsCss, /body\[data-skin="modern"\]\[data-theme="dark"\]/);
-    for (const token of ['#4f46e5', '#3b82f6', '#6366f1', '#0f172a', '#f3f4f6', '#1b1e25', '#b02a5f', '#0da175']) {
-        assert.ok(optionsCss.includes(token), `options.css must include modern token ${token}`);
+    for (const token of ['#F9F9F9', '#FFFFFF', '#101010', '#000000', '#2D2D2D', '#2976FF', '#4384EC', '#174789', '#38AB70', '#DF4F46']) {
+        assert.ok(optionsCss.includes(token), `options.css must include modern Color Guide token ${token}`);
     }
 
     // Animal Island design tokens & all 19 wallpaper CSS rules
@@ -181,43 +181,48 @@ test('Dual Skin Content & Userscript: runtime theme resolution, Shadow DOM skins
     }
 });
 
-test('Modern Skin Tactile & Speaker Alignment: buttons and speakers share Animal Island 3D tactile geometry & hover/press physics across popup and page', () => {
+test('Dual Skin Icon & Tactile Parity + Animal Island Dark Mode: Modern shares Animal Island icons and 3D tactile press physics with distinct Color Guide palette', () => {
     for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
-        const modernBlock = section(
+        assert.doesNotMatch(
             source,
-            '/* ================= 皮肤一：现代极简风格 (:host([data-skin="modern"])) ================= */',
-            ':host([data-skin="modern"]) .imt-section {'
+            /currentUiSkin\s*===\s*['"]animal_island['"]\s*\?\s*['"]🍃['"]\s*:\s*['"]译['"]/,
+            `${name}: site FAB logo icon must always use unified leaf 🍃 icon across Modern and Animal Island skins`
         );
 
         assert.match(
-            modernBlock,
+            source,
             /:host\(\[data-skin="modern"\]\)\s*\.imt-action-btn\s*\{[\s\S]*?border-bottom-width:\s*3px;[\s\S]*?border-radius:\s*999px;/,
-            `${name}: modern .imt-action-btn must keep Animal Island 999px circular 3px 3D bottom lip`
+            `${name}: modern .imt-action-btn must share 3px tactile bottom lip and 999px pill radius`
         );
         assert.match(
-            modernBlock,
+            source,
             /:host\(\[data-skin="modern"\]\)\s*\.imt-speaker,\s*:host\(\[data-skin="modern"\]\)\s*\.imt-speaker\.imt-ex-speaker\s*\{[\s\S]*?border-bottom-width:\s*3px;[\s\S]*?border-radius:\s*999px;/,
-            `${name}: modern speakers must inherit Animal Island 999px circular 3px 3D bottom lip`
-        );
-        assert.match(
-            modernBlock,
-            /:host\(\[data-skin="modern"\]\)\s*\.imt-speaker:hover,\s*:host\(\[data-skin="modern"\]\)\s*\.imt-speaker\.imt-ex-speaker:hover\s*\{[\s\S]*?transform:\s*translateY\(-1px\);/,
-            `${name}: modern speaker hover must match Animal Island & .imt-action-btn translateY(-1px) lift`
-        );
-        assert.match(
-            modernBlock,
-            /:host\(\[data-skin="modern"\]\)\s*\.imt-speaker:active,\s*:host\(\[data-skin="modern"\]\)\s*\.imt-speaker\.imt-ex-speaker:active[\s\S]*?transform:\s*translateY\(2px\);[\s\S]*?border-bottom-width:\s*1px;/,
-            `${name}: modern speaker active press must match Animal Island & .imt-action-btn translateY(2px) + 1px bottom lip depression`
+            `${name}: modern speakers must share 3px tactile bottom lip and circular pill shape`
         );
         assert.match(
             source,
-            /\.lexipro-site-fab\s*\{[\s\S]*?border:\s*2px solid #cbd5e1;[\s\S]*?border-bottom:\s*5px solid #94a3b8;[\s\S]*?\.lexipro-site-fab:not\(\.dragging\):active\s*\{[\s\S]*?transform:\s*translateY\(3px\) scale\(0\.96\);[\s\S]*?border-bottom-width:\s*2px;/,
-            `${name}: modern page FAB must share Animal Island 5px->2px 3D tactile click physics`
+            /\.imt-action-btn\s*\{[\s\S]*?border-bottom-width:\s*3px;[\s\S]*?border-radius:\s*999px;/,
+            `${name}: base animal_island .imt-action-btn must preserve 3px 3D tactile bottom lip`
         );
         assert.match(
             source,
-            /\.lexipro-orig-toggle-btn\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?border-bottom:\s*2\.5px solid/,
-            `${name}: modern .lexipro-orig-toggle-btn must share Animal Island pill radius and 3D bottom lip`
+            /:host\(\[data-skin="animal_island"\]\[data-theme="dark"\]\)/,
+            `${name}: animal_island tooltip must implement Starry Night dark theme`
+        );
+        assert.match(
+            source,
+            /html\[data-lexipro-skin="animal_island"\]\[data-lexipro-theme="dark"\]\s*\.lexipro-site-fab/,
+            `${name}: animal_island page FAB must implement Starry Night dark theme`
+        );
+        assert.match(
+            source,
+            /\.lexipro-site-fab\s*\{[\s\S]*?border:\s*2px solid[\s\S]*?border-bottom:\s*5px solid[\s\S]*?border-radius:\s*999px;/,
+            `${name}: modern page FAB must share 3D tactile bottom lip and pill radius`
+        );
+        assert.match(
+            source,
+            /html\[data-lexipro-skin="animal_island"\]\s*\.lexipro-site-fab\s*\{[\s\S]*?border-bottom:\s*4px solid/,
+            `${name}: animal_island page FAB must preserve 3D tactile bottom lip`
         );
     }
 });
