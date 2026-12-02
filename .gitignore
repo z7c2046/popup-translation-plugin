@@ -10,3 +10,7 @@ models/
 **/models/
 *.tar.bz2
 *.onnx
+popup-translation-extension/_metadata/
+AI Translator/dist/
+AI Translator/.agents/
+AI Translator/.git/
