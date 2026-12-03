@@ -6,7 +6,7 @@ const vm = require('vm');
 const { pathToFileURL } = require('url');
 
 const rootDir = path.resolve(__dirname, '..');
-const extDir = path.join(rootDir, 'popup-translation-extension');
+const extDir = path.join(rootDir, 'Popup Translator Extension');
 
 const manifestJson = JSON.parse(fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8'));
 const rulesJson = JSON.parse(fs.readFileSync(path.join(extDir, 'rules.json'), 'utf8'));
@@ -41,7 +41,7 @@ test('Dimension 1 (Interaction): Popup launches integrated AI Translator page wi
 
     // Integrated AI Translator built bundle exists & is MV3 CSP compliant (no inline <script>)
     const translatorIndexPath = path.join(extDir, 'translator', 'index.html');
-    assert.ok(fs.existsSync(translatorIndexPath), 'popup-translation-extension/translator/index.html must be built');
+    assert.ok(fs.existsSync(translatorIndexPath), 'Popup Translator Extension/translator/index.html must be built');
     const translatorHtml = fs.readFileSync(translatorIndexPath, 'utf8');
     assert.doesNotMatch(translatorHtml, /<script>(?![\s\S]*src=)/, 'translator/index.html must not contain inline scripts breaking MV3 CSP');
     assert.match(translatorHtml, /src="\.\/assets\//, 'translator/index.html must reference relative ./assets/');
@@ -227,6 +227,13 @@ test('Dimension 3 (Color & Dual Skin): Host webpage luminance adaptation & Anima
         assert.match(src, /\.lexipro-trans-card\[data-host-theme="light"\]/, `${name} must adapt .lexipro-trans-card to light host pages`);
         assert.match(src, /\.lexipro-trans-underline\s*\{[\s\S]*?border-left:\s*2\.5px solid/, `${name} .lexipro-trans-underline must add subtle left accent bar`);
     }
+
+    // AI Translator SettingsModal must apply skin/theme immediately on click (WYSIWYG live preview)
+    const appJsx = fs.readFileSync(path.join(rootDir, 'translator-workbench', 'src', 'App.jsx'), 'utf8');
+    const settingsModalJsx = fs.readFileSync(path.join(rootDir, 'translator-workbench', 'src', 'components', 'SettingsModal.jsx'), 'utf8');
+    assert.match(appJsx, /handlePreviewAppearance/, 'AI Translator App.jsx must implement handlePreviewAppearance for immediate WYSIWYG theme/skin switching');
+    assert.match(settingsModalJsx, /onPreviewAppearance\?\.\(/, 'SettingsModal.jsx must invoke onPreviewAppearance immediately on skin/theme toggle');
+    assert.match(settingsModalJsx, /const isAnimal = \(draft\?\.skin \|\| 'animal-island'\) === 'animal-island'/, 'SettingsModal.jsx must resolve isAnimal live from draft.skin');
 });
 
 test('Branding Guard: Zero legacy branding occurrences across all modified & built files', () => {

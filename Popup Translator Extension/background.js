@@ -139,6 +139,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === 'OPEN_OPTIONS_PAGE') {
+    const rawHash = typeof message.hash === 'string' ? message.hash.replace(/^#+/, '').trim() : '';
+    const safeHash = /^[a-zA-Z0-9_-]+$/.test(rawHash) ? rawHash : '';
+    if (
+      safeHash &&
+      typeof chrome !== 'undefined' &&
+      chrome.tabs &&
+      typeof chrome.tabs.create === 'function' &&
+      chrome.runtime &&
+      typeof chrome.runtime.getURL === 'function'
+    ) {
+      chrome.tabs.create({ url: chrome.runtime.getURL(`options.html#${safeHash}`) })
+        .then(() => sendResponse({ success: true }))
+        .catch(() => {
+          if (typeof chrome.runtime.openOptionsPage === 'function') {
+            chrome.runtime.openOptionsPage()
+              .then(() => sendResponse({ success: true }))
+              .catch(() => sendResponse({ success: false }));
+          } else {
+            sendResponse({ success: false });
+          }
+        });
+      return true;
+    }
     if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.openOptionsPage === 'function') {
       chrome.runtime.openOptionsPage()
         .then(() => sendResponse({ success: true }))

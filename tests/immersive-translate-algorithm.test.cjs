@@ -66,7 +66,7 @@ test('Immersive Translate Algorithm: Text validation correctly filters non-trans
 });
 
 test('FluentRead Port Design: content.js & userscript implement FluentRead DOM discovery, priority queue, inline protection & progress panel UI', () => {
-    const contentJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const contentJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/content.js'), 'utf8');
     const userscript = fs.readFileSync(path.resolve(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
 
     for (const [name, code] of [['content.js', contentJs], ['userscript', userscript]]) {
@@ -108,7 +108,7 @@ test('FluentRead Port Design: content.js & userscript implement FluentRead DOM d
 
 test('FluentRead Priority & DOM Algorithms: runtime behavior for structural/control guards, inline code protection, and anti-starvation priority', () => {
     const vm = require('node:vm');
-    const contentJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const contentJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/content.js'), 'utf8');
     const startIdx = contentJs.indexOf('const FR_HARD_PRUNE_TAGS = new Set');
     const endIdx = contentJs.indexOf('function collectSiteElements(');
     assert.ok(startIdx !== -1 && endIdx > startIdx, 'Must locate FluentRead DOM helpers section');
@@ -229,7 +229,7 @@ test('FluentRead Priority & DOM Algorithms: runtime behavior for structural/cont
 
 test('Anti-Distortion Layout & Non-Invasive Vocab Highlights: Reuters/SPA pages stay unmutated before translation and protected during translation', () => {
     const vm = require('node:vm');
-    const contentJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const contentJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/content.js'), 'utf8');
     const userscript = fs.readFileSync(path.resolve(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
 
     for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
@@ -332,7 +332,7 @@ test('Anti-Distortion Layout & Non-Invasive Vocab Highlights: Reuters/SPA pages 
 });
 
 test('Immersive Translate Design: popup.js connects general web pages to on-demand immersive dual translation', () => {
-    const popupJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/popup.js'), 'utf8');
+    const popupJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/popup.js'), 'utf8');
 
     assert.match(popupJs, /通用网页 \(轻量查词模式\)/, 'popup.js must set general web pages to lightweight lookup mode by default');
     assert.match(popupJs, /btnEnableImmersion/, 'popup.js must support on-demand enable immersion button');

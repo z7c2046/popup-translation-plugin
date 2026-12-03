@@ -4,7 +4,7 @@ const path = require('node:path');
 
 const sourcePath = path.resolve(__dirname, '..', '划词翻译+生词高亮.txt');
 const source = fs.readFileSync(sourcePath, 'utf8');
-const contentJsPath = path.resolve(__dirname, '..', 'popup-translation-extension', 'content.js');
+const contentJsPath = path.resolve(__dirname, '..', 'Popup Translator Extension', 'content.js');
 const contentJs = fs.readFileSync(contentJsPath, 'utf8');
 
 // 1. Check DOM structure and style definitions

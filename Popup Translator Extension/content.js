@@ -4091,6 +4091,14 @@
                     </button>
                 </div>
         ` : '';
+        const userscriptControlFooterHtml = (!isExtensionEnv && typeof window !== 'undefined' && typeof window.__lexipro_open_control_center === 'function') ? `
+                <div class="imt-ext-settings-footer">
+                    <button type="button" class="imt-ext-settings-link-btn" id="imt-open-us-center-btn">
+                        <span>打开完整控制与生词本中心（站点 / 规则 / 导出）</span>
+                        <span aria-hidden="true">↗</span>
+                    </button>
+                </div>
+        ` : '';
 
         settingsBox.innerHTML = `
             <div class="imt-settings-panel">
@@ -4184,7 +4192,7 @@
                         </button>
                     </div>
                 </div>
-${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
+${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}${userscriptControlFooterHtml}
             </div>
         `;
 
@@ -4351,6 +4359,14 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}
 
         notionTokenInput?.addEventListener('change', onNotionConfigChange);
         notionDbInput?.addEventListener('change', onNotionConfigChange);
+
+        const openUsCenterBtn = settingsBox.querySelector('#imt-open-us-center-btn');
+        openUsCenterBtn?.addEventListener('click', () => {
+            setSettingsOpen(false);
+            if (typeof window.__lexipro_open_control_center === 'function') {
+                window.__lexipro_open_control_center('site');
+            }
+        });
 
         settingsBox.querySelectorAll('.imt-token-toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -5918,13 +5934,17 @@ Formatting requirements: Output valid JSON only.`;
     // 发起真实的 API Post 请求
     function openAiEngineConfigFromTooltip() {
         if (isChromeExtensionRuntime()) {
-            if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
-                window.open(chrome.runtime.getURL('options.html#ai'), '_blank', 'noopener');
-                return;
-            }
             if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function') {
-                chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE' });
-                return;
+                try {
+                    chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE', hash: 'ai' }, (res) => {
+                        const runtimeAvailable = typeof chrome !== 'undefined' && chrome.runtime;
+                        const lastError = runtimeAvailable ? chrome.runtime.lastError : null;
+                        if (lastError || !res || !res.success) {
+                            setSettingsOpen(true);
+                        }
+                    });
+                    return;
+                } catch (e) {}
             }
         }
         setSettingsOpen(true);
@@ -9690,6 +9710,12 @@ CRITICAL RULES:
                 applyUISkin(undefined, value);
             } else if (key === 'lexipro_animal_color_mode') {
                 applyUISkin(undefined, undefined, value);
+            } else if (key === 'lexipro_site_translation_style' && value) {
+                if (typeof window.__lexipro_set_display_mode === 'function') {
+                    window.__lexipro_set_display_mode(value);
+                } else {
+                    GM_setValue('lexipro_site_translation_style', value);
+                }
             } else if (key === 'lexipro_selection_trigger_mode') {
                 triggerMode = typeof normalizeSelectionTriggerMode === 'function' ? normalizeSelectionTriggerMode(value) : (value || 'click');
                 CONFIG.defaultTriggerMode = triggerMode;

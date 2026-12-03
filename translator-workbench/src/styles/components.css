@@ -2348,16 +2348,16 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 
 :root[data-skin="modern"][data-theme="dark"] .segmented-control-track {
-    background: #2D2D2D;
-    border-color: #2D2D2D;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+    background: #121215;
+    border-color: #45454E;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
 }
 :root[data-skin="modern"][data-theme="dark"] .segmented-indicator {
     background: linear-gradient(180deg, #4384EC, #2976FF) !important;
     box-shadow: 0 3px 0 0 #17468A !important;
 }
 :root[data-skin="modern"][data-theme="dark"] .segmented-tab-btn {
-    color: #AFAFAF;
+    color: #D4D4D8;
 }
 :root[data-skin="modern"][data-theme="dark"] .segmented-tab-btn.selected {
     color: #FFFFFF !important;

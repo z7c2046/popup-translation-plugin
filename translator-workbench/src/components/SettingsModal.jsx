@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button, Switch } from 'animal-island-ui';
 import SegmentedControl from './SegmentedControl';
 import { ALLOWED_SF_MODELS, DEFAULT_PROMPT_EN, DEFAULT_PROMPT_JA } from '../constants/prompts';
@@ -8,6 +8,7 @@ export default function SettingsModal({
   isOpen,
   onClose,
   config,
+  onPreviewAppearance,
   onSave,
   onRenewKimi,
   isRenewingKimi,
@@ -15,16 +16,19 @@ export default function SettingsModal({
 }) {
   const [draft, setDraft] = useState(config);
   const [openPrompt, setOpenPrompt] = useState(null); // 'en' | 'ja' | null
+  const wasOpenRef = useRef(false);
 
+  // 只在打开弹窗瞬间初始化草稿，避免实时切换皮肤/明暗时覆盖尚未保存的其他表单输入
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setDraft(JSON.parse(JSON.stringify(config)));
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, config]);
 
   if (!isOpen) return null;
 
-  const isAnimal = (config?.skin || 'animal-island') === 'animal-island';
+  const isAnimal = (draft?.skin || 'animal-island') === 'animal-island';
 
   // Expiry calculation for Kimi tokens
   const refreshExp = parseJwt(draft.kimi_free?.refreshToken)?.exp;
@@ -76,7 +80,10 @@ export default function SettingsModal({
                 { value: 'modern', label: '✨ 现代极简' }
               ]}
               value={draft.skin}
-              onChange={(val) => setDraft({ ...draft, skin: val })}
+              onChange={(val) => {
+                setDraft((prev) => ({ ...prev, skin: val }));
+                onPreviewAppearance?.({ skin: val, theme: draft.theme });
+              }}
               variant={isAnimal ? 'primary' : 'modern'}
             />
           </div>
@@ -93,7 +100,10 @@ export default function SettingsModal({
                 { value: 'dark', label: '🌙 深色夜间' }
               ]}
               value={draft.theme}
-              onChange={(val) => setDraft({ ...draft, theme: val })}
+              onChange={(val) => {
+                setDraft((prev) => ({ ...prev, theme: val }));
+                onPreviewAppearance?.({ skin: draft.skin, theme: val });
+              }}
               variant={isAnimal ? 'gold' : 'modern'}
             />
           </div>

@@ -345,10 +345,25 @@ export default function App() {
     }
   };
 
+  const syncExtensionAppearance = useCallback((skin, theme) => {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
+    const mappedSkin = skin === 'modern' ? 'modern' : 'animal_island';
+    const patch = { lexipro_ui_theme: mappedSkin };
+    if (mappedSkin === 'modern') {
+      patch.lexipro_modern_color_mode = theme || 'auto';
+    } else {
+      patch.lexipro_animal_color_mode = theme || 'light';
+    }
+    chrome.storage.local.set(patch).catch(() => {});
+  }, []);
+
   // Toggle skin
   const handleToggleSkin = () => {
     const newSkin = state.skin === 'animal-island' ? 'modern' : 'animal-island';
-    setState((prev) => ({ ...prev, skin: newSkin }));
+    setState((prev) => {
+      syncExtensionAppearance(newSkin, prev.theme);
+      return { ...prev, skin: newSkin };
+    });
     showToast(newSkin === 'animal-island' ? '已切换至 🍃 动森小岛物语皮肤' : '已切换至 ✨ 现代极简皮肤');
   };
 
@@ -361,8 +376,21 @@ export default function App() {
           : 'light'
         : state.theme;
     const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    setState((prev) => ({ ...prev, theme: newTheme }));
+    setState((prev) => {
+      syncExtensionAppearance(prev.skin, newTheme);
+      return { ...prev, theme: newTheme };
+    });
   };
+
+  // Apply skin/theme changes immediately from SettingsModal (所见即所得)
+  const handlePreviewAppearance = useCallback(({ skin, theme }) => {
+    setState((prev) => {
+      const nextSkin = skin || prev.skin;
+      const nextTheme = theme || prev.theme;
+      syncExtensionAppearance(nextSkin, nextTheme);
+      return { ...prev, skin: nextSkin, theme: nextTheme };
+    });
+  }, [syncExtensionAppearance]);
 
   // Switch language
   const handleSelectLang = (lang) => {
@@ -522,6 +550,7 @@ export default function App() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         config={state}
+        onPreviewAppearance={handlePreviewAppearance}
         onSave={(updatedConfig) => {
           setState(updatedConfig);
           if (typeof chrome !== 'undefined' && chrome.storage?.local) {

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const contentJsPath = path.resolve(__dirname, '../popup-translation-extension/content.js');
+const contentJsPath = path.resolve(__dirname, '../Popup Translator Extension/content.js');
 const userscriptPath = path.resolve(__dirname, '../划词翻译+生词高亮.txt');
 
 const contentSrc = fs.readFileSync(contentJsPath, 'utf8');

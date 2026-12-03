@@ -13,7 +13,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const repoDir = path.resolve(__dirname, '..');
-const contentJs = fs.readFileSync(path.join(repoDir, 'popup-translation-extension/content.js'), 'utf8');
+const contentJs = fs.readFileSync(path.join(repoDir, 'Popup Translator Extension/content.js'), 'utf8');
 const userscript = fs.readFileSync(path.join(repoDir, '划词翻译+生词高亮.txt'), 'utf8');
 
 function section(source, startMarker, endMarker) {

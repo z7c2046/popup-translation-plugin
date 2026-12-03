@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const extDir = path.resolve(__dirname, '..', 'popup-translation-extension');
+const extDir = path.resolve(__dirname, '..', 'Popup Translator Extension');
 const manifestPath = path.join(extDir, 'manifest.json');
 
 assert.ok(fs.existsSync(manifestPath), 'manifest.json should exist');

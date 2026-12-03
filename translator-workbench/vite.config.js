@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: './',
   build: {
-    outDir: '../popup-translation-extension/translator',
+    outDir: '../Popup Translator Extension/translator',
     emptyOutDir: true
   },
   plugins: [

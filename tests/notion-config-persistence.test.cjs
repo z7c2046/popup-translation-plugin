@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 
 test('Notion Config Persistence: options.html & options.js align with blueprint requirements', () => {
-    const optionsHtml = fs.readFileSync(path.join(__dirname, '../popup-translation-extension/options.html'), 'utf8');
-    const optionsJs = fs.readFileSync(path.join(__dirname, '../popup-translation-extension/options.js'), 'utf8');
+    const optionsHtml = fs.readFileSync(path.join(__dirname, '../Popup Translator Extension/options.html'), 'utf8');
+    const optionsJs = fs.readFileSync(path.join(__dirname, '../Popup Translator Extension/options.js'), 'utf8');
 
     // 1. 验证 HTML 中包含 Token、Database ID、密码显隐切换按钮和连通性测试按钮
     assert.match(optionsHtml, /id="notion-token-input"/, 'options.html 必须包含 notion-token-input');
@@ -29,7 +29,7 @@ test('Notion Config Persistence: options.html & options.js align with blueprint 
 });
 
 test('Notion Safe Migration: content.js & userscript do not wipe valid user configurations on refresh', () => {
-    const contentJs = fs.readFileSync(path.join(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const contentJs = fs.readFileSync(path.join(__dirname, '../Popup Translator Extension/content.js'), 'utf8');
     const userscript = fs.readFileSync(path.join(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
 
     [contentJs, userscript].forEach((code, idx) => {

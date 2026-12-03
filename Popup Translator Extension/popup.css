@@ -567,9 +567,11 @@ body[data-skin="modern"][data-theme="light"] {
 
 body[data-skin="modern"][data-theme="dark"] {
   --bg-gradient: #000000;
-  --card-bg: #101010;
-  --card-border: #2D2D2D;
+  --card-bg: #141417;
+  --card-border: #38383E;
   --card-shadow-lip: #2D2D2D;
+  --control-border: #52525B;
+  --control-lip: #09090B;
   --text-primary: #FFFFFF;
   --text-secondary: #AFAFAF;
   --text-muted: #787878;
@@ -775,15 +777,20 @@ body[data-skin="modern"] .section-divider {
 
 body[data-skin="modern"] .select-input {
   background: var(--input-bg);
-  border: 2px solid var(--card-border);
+  border: 2px solid var(--control-border, var(--card-border));
   border-radius: 50px;
   color: var(--text-primary);
-  box-shadow: 0 2px 0 var(--card-shadow-lip);
+  box-shadow: 0 2px 0 var(--control-lip, var(--card-shadow-lip));
   padding: 4px 10px;
 }
 
+body[data-skin="modern"][data-theme="dark"] .select-input:hover {
+  background: #36363C;
+  border-color: #6B6B76;
+}
+
 body[data-skin="modern"][data-theme="dark"] .select-input option {
-  background: #101010;
+  background: #141417;
   color: #FFFFFF;
 }
 

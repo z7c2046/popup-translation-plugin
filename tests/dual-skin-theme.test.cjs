@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const rootDir = path.resolve(__dirname, '..');
-const extDir = path.join(rootDir, 'popup-translation-extension');
+const extDir = path.join(rootDir, 'Popup Translator Extension');
 
 const optionsHtml = fs.readFileSync(path.join(extDir, 'options.html'), 'utf8');
 const optionsCss = fs.readFileSync(path.join(extDir, 'options.css'), 'utf8');

@@ -358,6 +358,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (initialPanel && document.getElementById(`panel-${initialPanel}`)) {
     switchPanel(initialPanel, { updateHash: false });
   }
+  window.addEventListener('hashchange', () => {
+    const nextPanel = window.location.hash.replace(/^#/, '');
+    if (nextPanel && document.getElementById(`panel-${nextPanel}`)) {
+      switchPanel(nextPanel, { updateHash: false });
+    }
+  });
   if (adminShell) {
     void adminShell.offsetHeight;
     requestAnimationFrame(() => {

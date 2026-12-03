@@ -71,8 +71,8 @@ test('Excluded Sites: Domain matching rules support root domains, subdomains, an
 });
 
 test('Excluded Sites: options.html & options.js config definitions and persistence', () => {
-    const optionsHtml = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/options.html'), 'utf8');
-    const optionsJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/options.js'), 'utf8');
+    const optionsHtml = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/options.html'), 'utf8');
+    const optionsJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/options.js'), 'utf8');
 
     // UI 存在黑名单卡片与输入框
     assert.match(optionsHtml, /id="excluded-sites-input"/);
@@ -86,8 +86,8 @@ test('Excluded Sites: options.html & options.js config definitions and persisten
 });
 
 test('Excluded Sites: popup.html & popup.js quick toggle integration', () => {
-    const popupHtml = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/popup.html'), 'utf8');
-    const popupJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/popup.js'), 'utf8');
+    const popupHtml = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/popup.html'), 'utf8');
+    const popupJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/popup.js'), 'utf8');
 
     // popup.html 存在快捷排除开关
     assert.match(popupHtml, /id="quick-exclude-check"/);
@@ -103,7 +103,7 @@ test('Excluded Sites: popup.html & popup.js quick toggle integration', () => {
 });
 
 test('Excluded Sites: content.js & userscript guard highlights and immersion translation completely', () => {
-    const contentJs = fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/content.js'), 'utf8');
+    const contentJs = fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/content.js'), 'utf8');
     const userscript = fs.readFileSync(path.resolve(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
 
     for (const [name, code] of [['content.js', contentJs], ['userscript', userscript]]) {
@@ -132,7 +132,7 @@ test('Excluded Sites: content.js & userscript guard highlights and immersion tra
 });
 
 test('Version Consistency: manifest.json and userscript upgraded to v4.13.0', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../popup-translation-extension/manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../Popup Translator Extension/manifest.json'), 'utf8'));
     const userscript = fs.readFileSync(path.resolve(__dirname, '../划词翻译+生词高亮.txt'), 'utf8');
 
     assert.equal(manifest.version, '4.13.0', 'manifest.json version must be 4.13.0');

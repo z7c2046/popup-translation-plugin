@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const rootDir = path.resolve(__dirname, '..');
-const extDir = path.join(rootDir, 'popup-translation-extension');
+const extDir = path.join(rootDir, 'Popup Translator Extension');
 
 const backgroundJs = fs.readFileSync(path.join(extDir, 'background.js'), 'utf8');
 const optionsHtml = fs.readFileSync(path.join(extDir, 'options.html'), 'utf8');
@@ -198,12 +198,23 @@ test('Background Worker: handles OPEN_OPTIONS_PAGE cleanly and reports failures 
     const ctx = vm.createContext({
         assert,
         openCalled: 0,
-        shouldReject: false
+        shouldReject: false,
+        tabsCreateCalls: [],
+        tabsShouldReject: false
     });
     const testScript = `
       const handlers = [];
       const chrome = {
+        tabs: {
+          create(opts) {
+            globalThis.tabsCreateCalls.push(opts.url);
+            return globalThis.tabsShouldReject ? Promise.reject(new Error('Tabs blocked')) : Promise.resolve({ id: 1 });
+          }
+        },
         runtime: {
+          getURL(p) {
+            return 'chrome-extension://ext-id-xyz/' + p;
+          },
           openOptionsPage() {
             globalThis.openCalled++;
             return globalThis.shouldReject ? Promise.reject(new Error('No UI')) : Promise.resolve();
@@ -226,9 +237,27 @@ test('Background Worker: handles OPEN_OPTIONS_PAGE cleanly and reports failures 
     assert.equal(ctx.openCalled, 1);
     assert.deepEqual(JSON.parse(JSON.stringify(okRes)), { success: true });
 
+    const hashRes = await messageListener({ type: 'OPEN_OPTIONS_PAGE', hash: 'ai' });
+    assert.deepEqual(JSON.parse(JSON.stringify(hashRes)), { success: true });
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.tabsCreateCalls)), [
+        'chrome-extension://ext-id-xyz/options.html#ai'
+    ]);
+
+    const prefixedHashRes = await messageListener({ type: 'OPEN_OPTIONS_PAGE', hash: '#ai' });
+    assert.deepEqual(JSON.parse(JSON.stringify(prefixedHashRes)), { success: true });
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.tabsCreateCalls)), [
+        'chrome-extension://ext-id-xyz/options.html#ai',
+        'chrome-extension://ext-id-xyz/options.html#ai'
+    ]);
+
+    ctx.tabsShouldReject = true;
+    const fallbackRes = await messageListener({ type: 'OPEN_OPTIONS_PAGE', hash: 'ai' });
+    assert.equal(ctx.openCalled, 2);
+    assert.deepEqual(JSON.parse(JSON.stringify(fallbackRes)), { success: true });
+
     ctx.shouldReject = true;
     const failRes = await messageListener({ type: 'OPEN_OPTIONS_PAGE' });
-    assert.equal(ctx.openCalled, 2);
+    assert.equal(ctx.openCalled, 3);
     assert.deepEqual(JSON.parse(JSON.stringify(failRes)), { success: false });
 });
 
@@ -629,6 +658,79 @@ test('Kimi Token Functions: refreshKimiAccessToken & requestKimiWebCompletion re
             `${label} requestKimiWebCompletion must reject when stored Kimi tokens are ''`
         );
         assert.equal(networkCalled, false, `${label} must not fire network requests with stale tokens after user cleared storage`);
+    }
+});
+
+test('Tooltip AI Engine Config: routes through OPEN_OPTIONS_PAGE hash=ai in Chrome Extension and falls back safely', () => {
+    for (const [label, source] of [['content.js', contentJs], ['划词翻译+生词高亮.txt', userscript]]) {
+        const isExtFn = section(source, 'function isChromeExtensionRuntime()', '// ================= 配置区');
+        const openFn = section(source, 'function openAiEngineConfigFromTooltip()', 'function fetchFastWordBrief(');
+
+        // 1. Chrome Extension mode: routes via sendMessage({ type: 'OPEN_OPTIONS_PAGE', hash: 'ai' }), never window.open
+        {
+            const runtimeMessages = [];
+            const openedUrls = [];
+            const settingsCalls = [];
+            let simulateFail = false;
+
+            const ctx = vm.createContext({
+                window: {
+                    open: (url, target, features) => openedUrls.push({ url, target, features })
+                },
+                setSettingsOpen: (val) => settingsCalls.push(val),
+                chrome: {
+                    runtime: {
+                        id: 'ext-id-xyz',
+                        lastError: null,
+                        getURL: p => `chrome-extension://ext-id-xyz/${p}`,
+                        sendMessage(msg, cb) {
+                            runtimeMessages.push(msg);
+                            if (simulateFail) {
+                                ctx.chrome.runtime.lastError = { message: 'Disconnected' };
+                                cb && cb(undefined);
+                                ctx.chrome.runtime.lastError = null;
+                            } else {
+                                cb && cb({ success: true });
+                            }
+                        }
+                    }
+                }
+            });
+
+            vm.runInContext(`${isExtFn}\n${openFn}`, ctx);
+            ctx.openAiEngineConfigFromTooltip();
+
+            assert.deepEqual(
+                JSON.parse(JSON.stringify(runtimeMessages)),
+                [{ type: 'OPEN_OPTIONS_PAGE', hash: 'ai' }],
+                `${label} must send OPEN_OPTIONS_PAGE with hash 'ai'`
+            );
+            assert.equal(openedUrls.length, 0, `${label} must not call window.open from webpage context`);
+            assert.equal(settingsCalls.length, 0);
+
+            // Fallback when sendMessage fails
+            simulateFail = true;
+            ctx.openAiEngineConfigFromTooltip();
+            assert.deepEqual(settingsCalls, [true], `${label} must fall back to setSettingsOpen(true) on sendMessage failure`);
+            assert.equal(openedUrls.length, 0);
+        }
+
+        // 2. Userscript mode: opens inline tooltip settings directly
+        {
+            const settingsCalls = [];
+            const openedUrls = [];
+            const ctx = vm.createContext({
+                window: {
+                    open: (url, target, features) => openedUrls.push({ url, target, features })
+                },
+                setSettingsOpen: (val) => settingsCalls.push(val)
+            });
+            vm.runInContext(`${isExtFn}\n${openFn}`, ctx);
+            ctx.openAiEngineConfigFromTooltip();
+
+            assert.deepEqual(settingsCalls, [true], `${label} userscript mode must call setSettingsOpen(true)`);
+            assert.equal(openedUrls.length, 0);
+        }
     }
 });
 

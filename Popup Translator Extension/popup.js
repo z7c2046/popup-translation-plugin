@@ -135,8 +135,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function openOptionsTab(hash = '') {
     const suffix = hash ? `#${hash.replace(/^#/, '')}` : '';
-    if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function' && suffix) {
-      window.open(chrome.runtime.getURL(`options.html${suffix}`), '_blank', 'noopener');
+    if (suffix && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
+      const targetUrl = chrome.runtime.getURL(`options.html${suffix}`);
+      if (chrome.tabs && typeof chrome.tabs.create === 'function') {
+        chrome.tabs.create({ url: targetUrl }).then(() => window.close()).catch(() => {
+          window.open(targetUrl, '_blank', 'noopener');
+        });
+      } else {
+        window.open(targetUrl, '_blank', 'noopener');
+      }
       return;
     }
     if (chrome?.runtime?.openOptionsPage) {

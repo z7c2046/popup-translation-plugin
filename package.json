@@ -1,0 +1,13 @@
+{
+  "name": "popup-translator-extension",
+  "version": "4.13.0",
+  "private": true,
+  "description": "Popup Translator Extension —— Chrome MV3 扩展、独立 AI 翻译工作台与单文件全功能油猴脚本一体化工程",
+  "scripts": {
+    "build:workbench": "npm --prefix \"translator-workbench\" run build",
+    "build:userscript": "node userscript/build-userscript.cjs",
+    "build:all": "npm run build:workbench && npm run build:userscript",
+    "sync:userscript": "node scripts/sync-userscript.cjs",
+    "test": "node --test tests/*.test.cjs"
+  }
+}

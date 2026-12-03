@@ -4,8 +4,10 @@
 :root[data-skin="modern"][data-theme="dark"] {
     --bg-gradient: #000000;
     --card-bg: #101010;
-    --card-border: #2D2D2D;
+    --card-border: #38383E;
     --card-lip: #2D2D2D;
+    --control-border: #52525B;
+    --control-lip: #09090B;
     --text-primary: #FFFFFF;
     --text-secondary: #AFAFAF;
     --text-muted: #787878;
@@ -17,7 +19,7 @@
     --accent-glow: rgba(67, 132, 236, 0.28);
     --shadow-main: 0 8px 0 #2D2D2D, 0 20px 44px rgba(0, 0, 0, 0.6);
     --input-bg: #2D2D2D;
-    --tab-bg: #2D2D2D;
+    --tab-bg: #121215;
     --tab-active-bg: #101010;
     --divider-color: #2D2D2D;
     --success-bg: rgba(56, 171, 112, 0.18);
@@ -27,7 +29,7 @@
     --sheet-handle: #787878;
     --copy-btn-fill: #2D2D2D;
     --dict-card-bg: #101010;
-    --dict-box-bg: #2D2D2D;
+    --dict-box-bg: #18181B;
     --dict-accent-color: #DF51AD;
     --dict-badge-bg: #38AB70;
     --dict-badge-color: #FFFFFF;

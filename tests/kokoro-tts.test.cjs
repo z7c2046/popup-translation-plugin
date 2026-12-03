@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const manifestPath = path.resolve(__dirname, '../popup-translation-extension/manifest.json');
-const offscreenHtmlPath = path.resolve(__dirname, '../popup-translation-extension/offscreen.html');
-const offscreenJsPath = path.resolve(__dirname, '../popup-translation-extension/offscreen.js');
-const kokoroBundlePath = path.resolve(__dirname, '../popup-translation-extension/lib/kokoro.web.js');
-const backgroundJsPath = path.resolve(__dirname, '../popup-translation-extension/background.js');
-const optionsHtmlPath = path.resolve(__dirname, '../popup-translation-extension/options.html');
-const optionsJsPath = path.resolve(__dirname, '../popup-translation-extension/options.js');
-const contentJsPath = path.resolve(__dirname, '../popup-translation-extension/content.js');
+const manifestPath = path.resolve(__dirname, '../Popup Translator Extension/manifest.json');
+const offscreenHtmlPath = path.resolve(__dirname, '../Popup Translator Extension/offscreen.html');
+const offscreenJsPath = path.resolve(__dirname, '../Popup Translator Extension/offscreen.js');
+const kokoroBundlePath = path.resolve(__dirname, '../Popup Translator Extension/lib/kokoro.web.js');
+const backgroundJsPath = path.resolve(__dirname, '../Popup Translator Extension/background.js');
+const optionsHtmlPath = path.resolve(__dirname, '../Popup Translator Extension/options.html');
+const optionsJsPath = path.resolve(__dirname, '../Popup Translator Extension/options.js');
+const contentJsPath = path.resolve(__dirname, '../Popup Translator Extension/content.js');
 const userscriptPath = path.resolve(__dirname, '../划词翻译+生词高亮.txt');
 
 test('Kokoro TTS: Manifest V3 permissions and CSP configuration', () => {
@@ -53,8 +53,8 @@ test('Kokoro TTS: Offscreen Document files & Neural Engine implementation', () =
     assert.ok(stats.size > 1000000, 'kokoro.web.js must be a valid non-empty standalone bundle (>1MB)');
 
     // Verify local WASM and JSEP modules exist so no jsdelivr network requests are attempted
-    const jsepMjsPath = path.resolve(__dirname, '../popup-translation-extension/lib/ort-wasm-simd-threaded.jsep.mjs');
-    const jsepWasmPath = path.resolve(__dirname, '../popup-translation-extension/lib/ort-wasm-simd-threaded.jsep.wasm');
+    const jsepMjsPath = path.resolve(__dirname, '../Popup Translator Extension/lib/ort-wasm-simd-threaded.jsep.mjs');
+    const jsepWasmPath = path.resolve(__dirname, '../Popup Translator Extension/lib/ort-wasm-simd-threaded.jsep.wasm');
     assert.ok(fs.existsSync(jsepMjsPath), 'ort-wasm-simd-threaded.jsep.mjs must exist in lib/');
     assert.ok(fs.existsSync(jsepWasmPath), 'ort-wasm-simd-threaded.jsep.wasm must exist in lib/');
 });
@@ -160,8 +160,8 @@ test('Local TTS & Branding: Offscreen local audio proxy and complete removal of 
         backgroundJsPath,
         offscreenJsPath,
         offscreenHtmlPath,
-        path.resolve(__dirname, '../popup-translation-extension/popup.html'),
-        path.resolve(__dirname, '../popup-translation-extension/popup.js'),
+        path.resolve(__dirname, '../Popup Translator Extension/popup.html'),
+        path.resolve(__dirname, '../Popup Translator Extension/popup.js'),
         optionsHtmlPath,
         optionsJsPath,
         contentJsPath,
