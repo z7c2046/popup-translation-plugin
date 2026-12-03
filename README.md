@@ -35,7 +35,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（62 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（63 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -88,7 +88,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 62 项自动化回归测试
+# 运行全部 63 项自动化回归测试
 npm test
 ```
 
@@ -100,3 +100,4 @@ npm test
 - **油猴完整能力对齐**：为单文件 `划词翻译+生词高亮.txt` 新增 `GM_registerMenuCommand` 菜单与 Shadow DOM 5 标签页控制设置中心（涵盖当前站点快捷切换、划词策略、三大站点名单、SiliconFlow/Kimi 连通性测试、本地生词本检索/朗读/删除与 UTF-8 CSV 导出）。
 - **AI 翻译工作台集成与视觉升级**：内置 `translator-workbench` 脱离外网后端独立运行，支持主题/皮肤所见即所得即时切换；重构品牌矢量 Logo 与 `Color System Visual Guide` 亮暗配色；修复暗黑模式控件边框/层级对比度不足及设置页长列表水平晃动问题。
 - **微软 Edge Neural TTS & 日语词典强化**：新增日语词汇解析（`ja_word`）与英/日双语发音；去除句子翻译结果框多余喇叭与宽幅跳变动画，保持查词框宽度稳定。
+- **MV3 设置页跳转拦截修复**：网页划词弹窗引导配置 AI 引擎时，改为通过 Background Service Worker 的 `chrome.tabs.create` 拉起 `options.html#ai`，彻底修复 Chrome `ERR_BLOCKED_BY_CLIENT` 屏蔽报错，并为设置页补充 `hashchange` 动态切换支持。
