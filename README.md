@@ -35,7 +35,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（63 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（70 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -88,7 +88,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 63 项自动化回归测试
+# 运行全部 70 项自动化回归测试
 npm test
 ```
 
@@ -101,3 +101,20 @@ npm test
 - **AI 翻译工作台集成与视觉升级**：内置 `translator-workbench` 脱离外网后端独立运行，支持主题/皮肤所见即所得即时切换；重构品牌矢量 Logo 与 `Color System Visual Guide` 亮暗配色；修复暗黑模式控件边框/层级对比度不足及设置页长列表水平晃动问题。
 - **微软 Edge Neural TTS & 日语词典强化**：新增日语词汇解析（`ja_word`）与英/日双语发音；去除句子翻译结果框多余喇叭与宽幅跳变动画，保持查词框宽度稳定。
 - **MV3 设置页跳转拦截修复**：网页划词弹窗引导配置 AI 引擎时，改为通过 Background Service Worker 的 `chrome.tabs.create` 拉起 `options.html#ai`，彻底修复 Chrome `ERR_BLOCKED_BY_CLIENT` 屏蔽报错，并为设置页补充 `hashchange` 动态切换支持。
+- **Apple HIG 无障碍与双皮肤精修**：依据 Apple Design Skill 完成全端 WCAG AA 对比度达标（≥ 4.5:1）、键盘焦点与动态减弱支持，明确区分「现代极简」（1px 微边框 + 系统无衬线 + 柔和暗色层级）与「动森小岛」（3D 触感按压 + 高对比 `#0F766E`），取消悬停自动发声并补全 AI 生成取消/重试与免责提示。
+- **微软 Edge Neural TTS 低延迟全链路优化**：实现备用 WebSocket 长连接预热、并发去重、120 条 LRU 音频缓存、`kokoro.web.js`（2MB）按需懒加载、Offscreen 5 分钟保活、MediaSource（`audio/mpeg`）边下边播以及查词/悬停静默预取。
+
+### 本次更新分文件 / 代码区块说明
+
+| 模块 | 文件路径 | 代码区块与更新说明 |
+| :--- | :--- | :--- |
+| **工作台样式与 Token** | `translator-workbench/src/styles/variables.css` | **现代亮/暗 & 动森昼/夜 Token 区块**：修复静音文字、状态色、徽章及动森主色（`#0F766E`）至 WCAG AA ≥ 4.5:1；现代暗色改为柔和深炭灰层级（`#0D1015`/`#151921`）并分离圆角与字体栈。 |
+| **工作台组件样式** | `translator-workbench/src/styles/components.css` | **容器/按钮/无障碍区块**：移除 `.app-container` 误用的 `backdrop-filter` 与无限摇摆 `leafWiggle`；现代皮肤剥离 3D 厚底阴影回归扁平微边框；补齐全局 `:focus-visible`、`prefers-reduced-motion`、`prefers-reduced-transparency` 与 `prefers-contrast`。 |
+| **工作台音频与请求服务** | `translator-workbench/src/services/youdaoAudio.js`<br>`translator-workbench/src/services/translator.js` | **播放控制/预取 & AbortSignal 区块**：新增 `stopWordAudio()`（再点停止）与 `prefetchWordAudio()`（静默预取）；`executeTranslation()` 支持 `AbortController.signal` 中止正在进行的翻译生成。 |
+| **工作台交互组件** | `translator-workbench/src/App.jsx`<br>`translator-workbench/src/components/*.jsx` | **Header / LangTabs / SegmentedControl / InputPanel / ResultPanel / DictionaryCard / ImtSpeaker / SettingsModal / Toast / DesktopTips**：统一 `Popup Translation` 品牌，移出顶栏冗余切换按钮；`ImtSpeaker` 取消悬停自动发声改为 `<button>` 点击播/停 + `onPointerEnter` 静默预取；`InputPanel` 支持停止生成；`ResultPanel` 增加防抢滚动、动态跳过动画按钮、重新生成按钮、AI 免责声明与可点击空状态示例；`SettingsModal` 补全 `role="dialog"`、`Esc` 关闭、全部 `<label htmlFor>` 绑定与 `<details>` 高级配置折叠。 |
+| **扩展弹窗与设置页** | `Popup Translator Extension/popup.html`<br>`Popup Translator Extension/popup.css`<br>`Popup Translator Extension/options.css` | **快速控制开关 & 主题令牌区块**：开关复选框绑定 `aria-labelledby`；修正状态徽章与告警对比度，小字号抬升至 `12px` 起步，补齐 `:focus-visible`、`prefers-reduced-motion` 与高对比媒体查询。 |
+| **油猴控制中心** | `userscript/control-center.js` | **Shadow DOM 样式令牌区块**：修复亮/暗/动森状态色与静音文字对比度，清理未加载字体声明，补齐 `:focus-visible` 与动态/透明度减弱回退。 |
+| **Edge TTS 合成客户端** | `Popup Translator Extension/lib/edge-tts-client.js` | **连接预热 / 并发去重 / 流式接口区块**：新增 `prewarmEdgeSocket()`（22s TTL 备用长连接 + 播后自动续热）、`inFlightSyntheses` 并发去重、`MAX_AUDIO_CACHE` 扩至 120 条，以及逐帧回调的 `streamEdgeSpeech()` / `prefetchEdgeSpeech()`。 |
+| **Offscreen 与后台调度** | `Popup Translator Extension/offscreen.js`<br>`Popup Translator Extension/background.js` | **懒加载 / MSE 流式播放 & 5 分钟保活区块**：将 2MB `kokoro.web.js` 改为 `loadKokoroModule()` 按需动态导入；`playEdgeTtsAudio()` 接入 `MediaSource`（`audio/mpeg`）首帧即播；`background.js` 将 Offscreen 闲置回收由 30 秒延至 5 分钟并新增 `EDGE_TTS_PREFETCH` / `EDGE_TTS_PREWARM` 静默通道。 |
+| **网页注入引擎** | `Popup Translator Extension/content.js` | **静默预取 & 无障碍媒体查询区块**：新增 `prefetchEdgeNeuralTTS()`，在单词胶囊、查词触发及悬停喇叭 80ms 时静默暖缓存；补齐 `:focus-visible`、`prefers-reduced-motion`（含 `typewriterReveal`）与 `prefers-reduced-transparency`。 |
+| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs` | **生产构建 & 70 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；新增 Apple HIG 无障碍/WCAG 对比度测试（4 项）与 Edge TTS Mock WebSocket 低延迟测试（3 项），全部 70 项测试通过。 |
