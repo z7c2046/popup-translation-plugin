@@ -177,6 +177,14 @@ async function executeKimiDirect({ messages, refreshToken, accessToken, enableTh
   return { content, updatedAccessToken, updatedRefreshToken };
 }
 
+function throwIfAborted(signal) {
+  if (signal?.aborted) {
+    const err = new Error('已取消本次翻译');
+    err.name = 'AbortError';
+    throw err;
+  }
+}
+
 export async function executeTranslation({
   provider,
   query,
@@ -186,8 +194,10 @@ export async function executeTranslation({
   kimi_free,
   apiMode = 'vercel',
   corsProxy = '',
-  disableThinking = true
+  disableThinking = true,
+  signal = undefined
 }) {
+  throwIfAborted(signal);
   const systemPrompt = activeLang === 'ja' ? prompts.ja : prompts.en;
   const isThinkingEnabled = disableThinking === false;
 
@@ -203,6 +213,7 @@ export async function executeTranslation({
         accessToken: kimi_free?.accessToken || '',
         enableThinking: isThinkingEnabled
       });
+      throwIfAborted(signal);
       return {
         content: res.content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim(),
         updatedAccessToken: res.updatedAccessToken,
@@ -217,6 +228,7 @@ export async function executeTranslation({
     const directUrl = siliconflow?.url || 'https://api.siliconflow.cn/v1/chat/completions';
     const response = await fetch(directUrl, {
       method: 'POST',
+      signal,
       headers: {
         'Authorization': `Bearer ${sfKey}`,
         'Content-Type': 'application/json'
@@ -306,6 +318,7 @@ export async function executeTranslation({
 
   const response = await fetch(fetchUrl, {
     method: 'POST',
+    signal,
     headers: fetchHeaders,
     body: JSON.stringify(fetchBody)
   });

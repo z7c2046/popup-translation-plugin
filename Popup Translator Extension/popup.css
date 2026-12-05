@@ -6,14 +6,14 @@
   --lp-text-primary: #101010;
   --lp-text-regular: #2D2D2D;
   --lp-text-secondary: #6C6C6C;
-  --lp-text-muted: #787878;
+  --lp-text-muted: #595959;
   --lp-primary: #2976FF;
-  --lp-primary-hover: #4384EC;
+  --lp-primary-hover: #1D4ED8;
   --lp-primary-light: #EEF5FF;
-  --lp-success: #38AB70;
-  --lp-success-bg: rgb(184, 242, 230);
-  --lp-danger: #DF4F46;
-  --lp-danger-bg: rgb(255, 190, 136);
+  --lp-success: #166534;
+  --lp-success-bg: #DCFCE7;
+  --lp-danger: #991B1B;
+  --lp-danger-bg: #FEE2E2;
   --lp-radius: 16px;
 }
 
@@ -99,7 +99,7 @@ body {
 }
 
 .brand-domain {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--lp-text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -135,14 +135,14 @@ body {
 
 /* 状态徽章 Badge */
 .badge {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 1.5px 6px;
+  padding: 2px 7px;
   border-radius: 5px;
   background: #F1F5F9;
   color: var(--lp-text-secondary);
   white-space: nowrap;
-  max-width: 155px;
+  max-width: 165px;
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 0;
@@ -232,11 +232,9 @@ body {
 }
 
 .translator-launch-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--lp-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
 }
 
 .translator-launch-arrow {
@@ -261,12 +259,12 @@ body {
 }
 
 .conn-alert {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--lp-danger);
   background: var(--lp-danger-bg);
-  padding: 6px 10px;
+  padding: 7px 10px;
   border-radius: 7px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .action-wrap {
@@ -403,7 +401,7 @@ body {
 }
 
 .section-heading {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--lp-text-secondary);
   margin-bottom: 6px;
@@ -465,7 +463,6 @@ body {
   font-weight: 500;
   background: #FFFFFF;
   color: var(--lp-text-primary);
-  outline: none;
   cursor: pointer;
   min-width: 108px;
   max-width: 132px;
@@ -537,57 +534,57 @@ input:checked + .slider:before {
 
 /* ==================== 皮肤一：现代极简风格 (data-skin="modern") ==================== */
 body[data-skin="modern"] {
-  font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   background: var(--bg-gradient);
   color: var(--text-primary);
 }
 
 body[data-skin="modern"][data-theme="light"] {
-  --bg-gradient: #F9F9F9;
+  --bg-gradient: #F5F7FA;
   --card-bg: #FFFFFF;
-  --card-border: #CECECE;
-  --card-shadow-lip: #CFCFCF;
-  --text-primary: #101010;
-  --text-secondary: #6C6C6C;
-  --text-muted: #787878;
-  --accent-primary: #2976FF;
-  --accent-secondary: #4384EC;
-  --accent-deep: #174789;
-  --accent-lip: #17468A;
-  --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
-  --accent-glow: rgba(41, 118, 255, 0.22);
+  --card-border: #DCE2EC;
+  --card-shadow-lip: #CBD5E1;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #595959;
+  --accent-primary: #1D63ED;
+  --accent-secondary: #1E50C8;
+  --accent-deep: #1E40AF;
+  --accent-lip: #1E3A8A;
+  --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
+  --accent-glow: rgba(29, 99, 237, 0.22);
   --input-bg: #FFFFFF;
-  --divider-color: #E3E3E3;
-  --success-bg: rgb(184, 242, 230);
-  --success-border: #38AB70;
-  --success-text: #174789;
-  --error-bg: rgb(255, 190, 136);
-  --error-text: #DF4F46;
+  --divider-color: #E5E7EB;
+  --success-bg: #DCFCE7;
+  --success-border: #16A34A;
+  --success-text: #166534;
+  --error-bg: #FEE2E2;
+  --error-text: #991B1B;
 }
 
 body[data-skin="modern"][data-theme="dark"] {
-  --bg-gradient: #000000;
-  --card-bg: #141417;
-  --card-border: #38383E;
-  --card-shadow-lip: #2D2D2D;
-  --control-border: #52525B;
-  --control-lip: #09090B;
-  --text-primary: #FFFFFF;
-  --text-secondary: #AFAFAF;
-  --text-muted: #787878;
-  --accent-primary: #4384EC;
-  --accent-secondary: #95B6F9;
-  --accent-deep: #174789;
-  --accent-lip: #17468A;
-  --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
-  --accent-glow: rgba(67, 132, 236, 0.28);
-  --input-bg: #2D2D2D;
-  --divider-color: #2D2D2D;
-  --success-bg: rgba(56, 171, 112, 0.18);
-  --success-border: #38AB70;
-  --success-text: rgb(184, 242, 230);
-  --error-bg: rgba(223, 79, 70, 0.18);
-  --error-text: #DF4F46;
+  --bg-gradient: #0D1015;
+  --card-bg: #151921;
+  --card-border: #2C3340;
+  --card-shadow-lip: #1E2430;
+  --control-border: #3E4656;
+  --control-lip: #090C11;
+  --text-primary: #F3F5F8;
+  --text-secondary: #B8C0CC;
+  --text-muted: #A3A3A3;
+  --accent-primary: #3B82F6;
+  --accent-secondary: #93C5FD;
+  --accent-deep: #1D4ED8;
+  --accent-lip: #1E40AF;
+  --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
+  --accent-glow: rgba(59, 130, 246, 0.28);
+  --input-bg: #1E2430;
+  --divider-color: #252C38;
+  --success-bg: rgba(34, 197, 94, 0.18);
+  --success-border: #22C55E;
+  --success-text: #86EFAC;
+  --error-bg: rgba(239, 68, 68, 0.18);
+  --error-text: #FCA5A5;
 }
 
 body[data-skin="modern"] .brand-icon {
@@ -696,23 +693,23 @@ body[data-skin="modern"] .badge {
 body[data-skin="modern"] .badge.badge-green {
   background: var(--success-bg);
   border-color: var(--success-border);
-  color: #38AB70;
+  color: var(--success-text);
 }
 
 body[data-skin="modern"][data-theme="dark"] .badge.badge-green {
-  color: rgb(184, 242, 230);
+  color: var(--success-text);
 }
 
 body[data-skin="modern"] .badge.badge-orange {
   background: rgba(243, 125, 66, 0.14);
-  border-color: #F37D42;
-  color: #E4551A;
+  border-color: #C2410C;
+  color: #9A3412;
 }
 
 body[data-skin="modern"][data-theme="dark"] .badge.badge-orange {
   background: rgba(243, 125, 66, 0.18);
-  border-color: #F37D42;
-  color: #F37D42;
+  border-color: #FB923C;
+  color: #FDBA74;
 }
 
 body[data-skin="modern"] .primary-btn {
@@ -980,33 +977,33 @@ body[data-skin="animal_island"] .badge {
 
 body[data-skin="animal_island"] .badge.badge-green {
   background: #e8faf5;
-  border-color: #82d5bb;
-  color: #0b8079;
+  border-color: #0F766E;
+  color: #0F766E;
 }
 
 body[data-skin="animal_island"] .badge.badge-orange {
   background: #fff2cc;
-  border-color: #e6ba4a;
-  color: #8a5700;
+  border-color: #B45309;
+  color: #78350F;
 }
 
 body[data-skin="animal_island"] .primary-btn {
-  background: linear-gradient(180deg, #26d9c6, #19c8b9);
+  background: linear-gradient(180deg, #115E59, #0F766E);
   color: #ffffff;
-  border: 2px solid #12a99d;
+  border: 2px solid #0B5C55;
   border-radius: 50px;
-  box-shadow: 0 4px 0 #0e8f85;
+  box-shadow: 0 4px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .primary-btn:hover {
-  background: linear-gradient(180deg, #3dd4c6, #19c8b9);
+  background: linear-gradient(180deg, #0F766E, #0D524C);
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 #0e8f85;
+  box-shadow: 0 5px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .primary-btn:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #0e8f85;
+  box-shadow: 0 1px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .warning-btn {
@@ -1163,4 +1160,35 @@ body[data-skin="animal_island"][data-theme="dark"] .slider {
 body[data-skin="animal_island"][data-theme="dark"] .slider:before {
   background: #e8dcc8;
   border-color: #544738;
+}
+
+/* ==================== 无障碍底线：焦点轮廓与动态减弱 ==================== */
+button:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--lp-primary);
+  outline-offset: 2px;
+}
+
+.switch input:focus-visible + .slider {
+  outline: 2px solid var(--lp-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  button:focus-visible,
+  select:focus-visible,
+  .switch input:focus-visible + .slider {
+    outline: 3px solid var(--lp-primary);
+  }
 }

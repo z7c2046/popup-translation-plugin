@@ -2,79 +2,79 @@
    1. MODERN MINIMALIST THEME DESIGN TOKENS
    ========================================================== */
 :root[data-skin="modern"][data-theme="dark"] {
-    --bg-gradient: #000000;
-    --card-bg: #101010;
-    --card-border: #38383E;
-    --card-lip: #2D2D2D;
-    --control-border: #52525B;
-    --control-lip: #09090B;
-    --text-primary: #FFFFFF;
-    --text-secondary: #AFAFAF;
-    --text-muted: #787878;
-    --accent-primary: #4384EC;
-    --accent-secondary: #95B6F9;
-    --accent-deep: #174789;
-    --accent-lip: #17468A;
-    --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
-    --accent-glow: rgba(67, 132, 236, 0.28);
-    --shadow-main: 0 8px 0 #2D2D2D, 0 20px 44px rgba(0, 0, 0, 0.6);
-    --input-bg: #2D2D2D;
-    --tab-bg: #121215;
-    --tab-active-bg: #101010;
-    --divider-color: #2D2D2D;
-    --success-bg: rgba(56, 171, 112, 0.18);
-    --success-text: rgb(184, 242, 230);
-    --error-bg: rgba(223, 79, 70, 0.18);
-    --error-text: #DF4F46;
-    --sheet-handle: #787878;
-    --copy-btn-fill: #2D2D2D;
-    --dict-card-bg: #101010;
-    --dict-box-bg: #18181B;
-    --dict-accent-color: #DF51AD;
-    --dict-badge-bg: #38AB70;
+    --bg-gradient: #0D1015;
+    --card-bg: #151921;
+    --card-border: #2C3340;
+    --card-lip: #1E2430;
+    --control-border: #3E4656;
+    --control-lip: #090C11;
+    --text-primary: #F3F5F8;
+    --text-secondary: #B8C0CC;
+    --text-muted: #9AA4B2;
+    --accent-primary: #3B82F6;
+    --accent-secondary: #93C5FD;
+    --accent-deep: #1D4ED8;
+    --accent-lip: #1E40AF;
+    --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
+    --accent-glow: rgba(59, 130, 246, 0.28);
+    --shadow-main: 0 12px 36px rgba(0, 0, 0, 0.45);
+    --input-bg: #1E2430;
+    --tab-bg: #11151C;
+    --tab-active-bg: #222938;
+    --divider-color: #252C38;
+    --success-bg: rgba(34, 197, 94, 0.16);
+    --success-text: #86EFAC;
+    --error-bg: rgba(239, 68, 68, 0.18);
+    --error-text: #FCA5A5;
+    --sheet-handle: #64748B;
+    --copy-btn-fill: #1E2430;
+    --dict-card-bg: #151921;
+    --dict-box-bg: #1B202B;
+    --dict-accent-color: #F472B6;
+    --dict-badge-bg: #15803D;
     --dict-badge-color: #FFFFFF;
-    --dict-bullet-color: #FFFFFF;
-    --font-family: "Nunito", "Noto Sans SC", system-ui, sans-serif;
-    --btn-shadow: 0 5px 0 0 #17468A;
-    --btn-radius: 50px;
-    --card-radius: 28px;
+    --dict-bullet-color: #F3F5F8;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --btn-radius: 12px;
+    --card-radius: 16px;
 }
 
 :root[data-skin="modern"][data-theme="light"] {
-    --bg-gradient: #F9F9F9;
+    --bg-gradient: #F5F7FA;
     --card-bg: #FFFFFF;
-    --card-border: #CECECE;
-    --card-lip: #CFCFCF;
-    --text-primary: #101010;
-    --text-secondary: #6C6C6C;
-    --text-muted: #787878;
-    --accent-primary: #2976FF;
-    --accent-secondary: #4384EC;
-    --accent-deep: #174789;
-    --accent-lip: #17468A;
-    --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
-    --accent-glow: rgba(41, 118, 255, 0.24);
-    --shadow-main: 0 8px 0 #CFCFCF, 0 20px 44px rgba(16, 16, 16, 0.08);
+    --card-border: #E2E8F0;
+    --card-lip: #CBD5E1;
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #595959;
+    --accent-primary: #1D63ED;
+    --accent-secondary: #1E50C8;
+    --accent-deep: #1E40AF;
+    --accent-lip: #1E3A8A;
+    --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
+    --accent-glow: rgba(29, 99, 237, 0.2);
+    --shadow-main: 0 10px 30px rgba(15, 23, 42, 0.07);
     --input-bg: #FFFFFF;
-    --tab-bg: #E8E8E8;
+    --tab-bg: #F1F5F9;
     --tab-active-bg: #FFFFFF;
-    --divider-color: #E3E3E3;
-    --success-bg: rgb(184, 242, 230);
-    --success-text: #38AB70;
-    --error-bg: rgb(255, 190, 136);
-    --error-text: #DF4F46;
-    --sheet-handle: #AFAFAF;
+    --divider-color: #E5E7EB;
+    --success-bg: #DCFCE7;
+    --success-text: #166534;
+    --error-bg: #FEE2E2;
+    --error-text: #991B1B;
+    --sheet-handle: #94A3B8;
     --copy-btn-fill: #FFFFFF;
     --dict-card-bg: #FFFFFF;
-    --dict-box-bg: #F9F9F9;
-    --dict-accent-color: #9846EC;
-    --dict-badge-bg: #31B869;
+    --dict-box-bg: #F8FAFC;
+    --dict-accent-color: #7E22CE;
+    --dict-badge-bg: #15803D;
     --dict-badge-color: #FFFFFF;
-    --dict-bullet-color: #101010;
-    --font-family: "Nunito", "Noto Sans SC", system-ui, sans-serif;
-    --btn-shadow: 0 5px 0 0 #17468A;
-    --btn-radius: 50px;
-    --card-radius: 28px;
+    --dict-bullet-color: #111827;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    --btn-radius: 12px;
+    --card-radius: 16px;
 }
 
 /* ==========================================================
@@ -82,16 +82,17 @@
    Canonical definition from guokaigdg/animal-island-ui
    ========================================================== */
 :root[data-skin="animal-island"] {
-    --animal-primary: #19c8b9;
-    --animal-primary-hover: #3dd4c6;
-    --animal-primary-active: #11a89b;
+    --animal-primary: #0F766E;
+    --animal-primary-hover: #115E59;
+    --animal-primary-active: #0D524C;
     --animal-primary-bg: #e6f9f6;
+    --animal-on-primary: #FFFFFF;
     
     --animal-text: #794f27;
-    --animal-text-body: #725d42;
-    --animal-text-secondary: #9f927d;
-    --animal-text-muted: #8a7b66;
-    --animal-text-disabled: #c4b89e;
+    --animal-text-body: #694D2B;
+    --animal-text-secondary: #6B5B47;
+    --animal-text-muted: #635747;
+    --animal-text-disabled: #9C8E75;
 
     --animal-bg: #f8f8f0;
     --animal-bg-content: rgb(247, 243, 223);
@@ -102,14 +103,14 @@
     --animal-border-hover: #a89878;
     --animal-border-strong: #9f927d;
 
-    --animal-success: #6fba2c;
-    --animal-warning: #f5c31c;
-    --animal-error: #e05a5a;
+    --animal-success: #2F6F16;
+    --animal-warning: #A16207;
+    --animal-error: #A92B2B;
     --animal-focus-yellow: #ffcc00;
     --animal-focus-yellow-d: #e0b800;
 
     --animal-shadow-btn: #bdaea0;
-    --animal-shadow-btn-primary: #11a89b;
+    --animal-shadow-btn-primary: #0B5C55;
     --animal-shadow-input: #d4c9b4;
 
     /* Common token mappings */
@@ -117,29 +118,29 @@
     --card-bg: rgb(247, 243, 223);
     --card-border: #c4b89e;
     --text-primary: #794f27;
-    --text-secondary: #725d42;
-    --text-muted: #8a7b66;
-    --accent-primary: #19c8b9;
-    --accent-secondary: #11a89b;
-    --accent-gradient: linear-gradient(135deg, #19c8b9, #11a89b);
-    --accent-glow: rgba(25, 200, 185, 0.25);
+    --text-secondary: #6B5B47;
+    --text-muted: #635747;
+    --accent-primary: #0F766E;
+    --accent-secondary: #115E59;
+    --accent-gradient: linear-gradient(135deg, #0F766E, #115E59);
+    --accent-glow: rgba(15, 118, 110, 0.25);
     --shadow-main: 0 12px 32px rgba(121, 79, 39, 0.08);
     --input-bg: rgb(247, 243, 223);
     --tab-bg: rgb(247, 243, 223);
-    --tab-active-bg: #0cc0b5;
+    --tab-active-bg: #0F766E;
     --divider-color: #d4c9b4;
-    --success-bg: rgba(111, 186, 44, 0.15);
-    --success-text: #5a9e1e;
-    --error-bg: rgba(224, 90, 90, 0.15);
-    --error-text: #c94444;
+    --success-bg: #DCFCE7;
+    --success-text: #2F6F16;
+    --error-bg: #FEE2E2;
+    --error-text: #A92B2B;
     --sheet-handle: #c4b89e;
     --copy-btn-fill: rgb(247, 243, 223);
 
     --dict-card-bg: rgb(247, 243, 223);
     --dict-box-bg: #fbf7ec;
-    --dict-accent-color: #e06880;
-    --dict-badge-bg: #19c8b9;
-    --dict-badge-color: #fff9e3;
+    --dict-accent-color: #B42350;
+    --dict-badge-bg: #0F766E;
+    --dict-badge-color: #FFFDF7;
     --dict-bullet-color: #794f27;
     --font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
     --btn-radius: 50px;
@@ -153,12 +154,12 @@
     --animal-bg-content-alt: #1e2126;
     --animal-text: #e6dac8;
     --animal-text-body: #d8cbba;
-    --animal-text-secondary: #a99d8e;
-    --animal-text-muted: #7f7568;
+    --animal-text-secondary: #b8ac9e;
+    --animal-text-muted: #A8A095;
     --animal-border: #4a4740;
     --animal-border-strong: #615c54;
     --animal-shadow-btn: #14161a;
-    --animal-shadow-btn-primary: #0e857b;
+    --animal-shadow-btn-primary: #0B5C55;
     --animal-shadow-input: #1a1c20;
 
     --bg-gradient: #1c1e22;
@@ -166,14 +167,21 @@
     --card-border: #4a4740;
     --text-primary: #e6dac8;
     --text-secondary: #d8cbba;
-    --text-muted: #7f7568;
+    --text-muted: #A8A095;
     --shadow-main: 0 16px 40px rgba(0, 0, 0, 0.4);
     --input-bg: #24272d;
     --tab-bg: #24272d;
-    --tab-active-bg: #149c90;
+    --tab-active-bg: #0F766E;
     --divider-color: #3f3c36;
+    --success-bg: rgba(34, 197, 94, 0.16);
+    --success-text: #86EFAC;
+    --error-bg: rgba(239, 68, 68, 0.18);
+    --error-text: #FCA5A5;
     --copy-btn-fill: #2a2e35;
     --dict-card-bg: #2a2e35;
     --dict-box-bg: #202328;
+    --dict-accent-color: #F9A8D4;
+    --dict-badge-bg: #0F766E;
+    --dict-badge-color: #FFFDF7;
     --dict-bullet-color: #e6dac8;
 }

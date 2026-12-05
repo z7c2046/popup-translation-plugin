@@ -18,14 +18,14 @@ function resetOffscreenIdleTimer() {
     clearTimeout(offscreenIdleTimer);
     offscreenIdleTimer = null;
   }
-  // 30 秒无任何发音交互，自动销毁 Offscreen 页面，彻底释放浏览器内存
+  // 5 分钟无任何发音交互才回收 Offscreen，避免频繁重载与清空音频缓存和预热连接
   offscreenIdleTimer = setTimeout(async () => {
     if (typeof chrome !== 'undefined' && chrome.offscreen && await chrome.offscreen.hasDocument()) {
       try {
         await chrome.offscreen.closeDocument();
       } catch (e) {}
     }
-  }, 30000);
+  }, 300000);
 }
 
 async function ensureOffscreenDocument() {
@@ -233,6 +233,41 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     } else {
       sendResponse({ success: true });
     }
+    return true;
+  }
+
+  if (message.type === 'EDGE_TTS_PREFETCH') {
+    ensureOffscreenDocument()
+      .then(() => {
+        return chrome.runtime.sendMessage({
+          type: 'EDGE_AUDIO_PREFETCH',
+          target: 'offscreen',
+          text: message.text,
+          langHint: message.langHint || '',
+          voice: message.voice || ''
+        });
+      })
+      .then(res => {
+        resetOffscreenIdleTimer();
+        sendResponse(res || { success: true });
+      })
+      .catch(() => sendResponse({ success: false }));
+    return true;
+  }
+
+  if (message.type === 'EDGE_TTS_PREWARM') {
+    ensureOffscreenDocument()
+      .then(() => {
+        return chrome.runtime.sendMessage({
+          type: 'EDGE_AUDIO_PREWARM',
+          target: 'offscreen'
+        });
+      })
+      .then(res => {
+        resetOffscreenIdleTimer();
+        sendResponse(res || { success: true });
+      })
+      .catch(() => sendResponse({ success: false }));
     return true;
   }
 

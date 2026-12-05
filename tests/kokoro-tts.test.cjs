@@ -37,7 +37,7 @@ test('Kokoro TTS: Offscreen Document files & Neural Engine implementation', () =
 
     assert.ok(fs.existsSync(offscreenJsPath), 'offscreen.js must exist');
     const jsContent = fs.readFileSync(offscreenJsPath, 'utf8');
-    assert.match(jsContent, /import\s+\{[^}]*KokoroTTS[^}]*\}\s+from\s+['"]\.\/lib\/kokoro\.web\.js['"]/, 'offscreen.js must import KokoroTTS from standalone web bundle');
+    assert.match(jsContent, /import\(['"]\.\/lib\/kokoro\.web\.js['"]\)[\s\S]*KokoroTTS|KokoroTTS[\s\S]*import\(['"]\.\/lib\/kokoro\.web\.js['"]\)|import\s+\{[^}]*KokoroTTS[^}]*\}\s+from\s+['"]\.\/lib\/kokoro\.web\.js['"]/, 'offscreen.js must import KokoroTTS from standalone web bundle');
     assert.match(jsContent, /env\.wasmPaths/, 'offscreen.js must configure local wasmPaths to eliminate jsdelivr downloads');
     assert.match(jsContent, /onnx-community\/Kokoro-82M-v1\.0-ONNX/, 'offscreen.js must specify Kokoro-82M model repo');
     assert.match(jsContent, /dtype:\s*['"]q8['"]/, 'offscreen.js must use q8 quantized model for lightweight ~80MB footprint');

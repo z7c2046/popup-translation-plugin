@@ -18,9 +18,18 @@ function renderClickableSentence(text, onWordClick) {
         <span
           key={`w-${index}`}
           className="clickable-word"
+          role="button"
+          tabIndex={0}
           onClick={(e) => {
             e.stopPropagation();
             onWordClick?.(part, e, 'click');
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              e.stopPropagation();
+              onWordClick?.(part, e, 'click');
+            }
           }}
           onMouseEnter={(e) => {
             onWordClick?.(part, e, 'hover');
@@ -28,7 +37,7 @@ function renderClickableSentence(text, onWordClick) {
           onMouseLeave={(e) => {
             onWordClick?.(part, e, 'leave');
           }}
-          title="点击或悬停查看 AI 解释"
+          title="点击查看 AI 解释"
         >
           {part}
         </span>

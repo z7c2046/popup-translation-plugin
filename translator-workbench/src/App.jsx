@@ -190,11 +190,21 @@ export default function App() {
     };
   }, []);
 
+  const toastTimerRef = useRef(null);
+  const abortControllerRef = useRef(null);
+
+  const dismissToast = useCallback(() => {
+    clearTimeout(toastTimerRef.current);
+    setToast((prev) => ({ ...prev, visible: false }));
+  }, []);
+
   const showToast = useCallback((message, type = 'info') => {
+    clearTimeout(toastTimerRef.current);
     setToast({ message, type, visible: true });
-    setTimeout(() => {
+    const duration = type === 'error' ? 5000 : 2800;
+    toastTimerRef.current = setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 2800);
+    }, duration);
   }, []);
 
   // Sync state to localStorage & document attributes
@@ -298,6 +308,15 @@ export default function App() {
   };
 
   // Run translation
+  const handleCancelTranslate = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsLoading(false);
+    showToast('已停止本次翻译生成', 'info');
+  }, [showToast]);
+
   const handleTranslate = async (overrideQuery = null) => {
     const textToTranslate = overrideQuery !== null ? overrideQuery : query;
     const trimmed = textToTranslate.trim();
@@ -305,6 +324,12 @@ export default function App() {
       showToast('请输入需要翻译的单词或文本', 'info');
       return;
     }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     setIsLoading(true);
     setWordTooltip(null);
@@ -318,8 +343,11 @@ export default function App() {
         siliconflow: state.siliconflow,
         kimi_free: state.kimi_free,
         apiMode: state.apiMode,
-        disableThinking: state.disableThinking !== false
+        disableThinking: state.disableThinking !== false,
+        signal: controller.signal
       });
+
+      if (controller.signal.aborted) return;
 
       setOutputText(res.content);
 
@@ -339,9 +367,15 @@ export default function App() {
         }));
       }
     } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) {
+        return;
+      }
       showToast(`翻译异常: ${err.message}`, 'error');
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -499,11 +533,8 @@ export default function App() {
       {/* Top Navigation & App Bar */}
       <Header
         skin={state.skin}
-        theme={state.theme}
         provider={state.provider}
         sfModel={state.siliconflow?.model || ALLOWED_SF_MODELS[0]}
-        onToggleSkin={handleToggleSkin}
-        onToggleTheme={handleToggleTheme}
         onOpenSettings={() => setIsSettingsOpen(true)}
       />
 
@@ -523,6 +554,7 @@ export default function App() {
             isLoading={isLoading}
             onChangeQuery={setQuery}
             onTranslate={() => handleTranslate()}
+            onCancelTranslate={handleCancelTranslate}
             onToast={showToast}
           />
 
@@ -541,6 +573,11 @@ export default function App() {
             notionConfig={state.notion}
             onToast={showToast}
             onWordClick={handleWordClick}
+            onRetry={() => handleTranslate()}
+            onTryExample={(exampleText) => {
+              setQuery(exampleText);
+              handleTranslate(exampleText);
+            }}
           />
         </ErrorBoundary>
       </main>
@@ -627,6 +664,7 @@ export default function App() {
         message={toast.message}
         type={toast.type}
         visible={toast.visible}
+        onDismiss={dismissToast}
       />
     </div>
   );

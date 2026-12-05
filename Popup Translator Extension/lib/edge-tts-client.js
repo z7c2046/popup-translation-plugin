@@ -36,7 +36,10 @@ const _CS64_COEFFICIENTS = [
 
 let clockSkewSeconds = 0;
 const audioCache = new Map();
-const MAX_AUDIO_CACHE = 40;
+const MAX_AUDIO_CACHE = 120;
+const inFlightSyntheses = new Map();
+const STANDBY_SOCKET_TTL_MS = 22000;
+let standbyEntry = null;
 
 const rotr = (v, n) => ((v >>> n) | (v << (32 - n))) >>> 0;
 const rol16 = (v) => (((v << 16) | (v >>> 16)) >>> 0);
@@ -240,28 +243,160 @@ async function syncServerClockSkew() {
   return false;
 }
 
-function openEdgeTtsSocket(text, voiceInfo, rate = '+0%') {
-  return new Promise((resolve, reject) => {
-    const connId = randomHex32();
-    const reqId = randomHex32();
-    const secMsGec = generateSecMsGecV2();
-    const wsUrl = `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}&ConnectionId=${connId}`;
+function buildSpeechConfigMessage() {
+  return (
+    `Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
+    JSON.stringify({
+      context: {
+        synthesis: {
+          audio: {
+            metadataoptions: { sentenceBoundaryEnabled: false, wordBoundaryEnabled: false },
+            outputFormat: 'audio-24khz-48kbitrate-mono-mp3'
+          }
+        }
+      }
+    })
+  );
+}
 
-    let ws;
-    try {
-      ws = new WebSocket(wsUrl);
-      ws.binaryType = 'arraybuffer';
-    } catch (e) {
-      reject(e);
-      return;
+function buildSsmlMessage(reqId, text, voiceInfo, rate = '+0%') {
+  const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voiceInfo.lang}"><voice name="${voiceInfo.voiceName}"><prosody rate="${rate}">${escapeXml(text)}</prosody></voice></speak>`;
+  return `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n${ssml}`;
+}
+
+function clearStandbyEntry(target = null) {
+  if (!standbyEntry) return;
+  if (target && standbyEntry !== target) return;
+  const entry = standbyEntry;
+  standbyEntry = null;
+  entry.failed = true;
+  try {
+    if (entry.ws && (entry.ws.readyState === 0 || entry.ws.readyState === 1)) {
+      entry.ws.onopen = null;
+      entry.ws.onerror = null;
+      entry.ws.onclose = null;
+      entry.ws.onmessage = null;
+      entry.ws.close();
     }
+  } catch (e) {}
+}
 
+export function prewarmEdgeSocket() {
+  if (typeof WebSocket === 'undefined') return Promise.resolve(false);
+  const now = Date.now();
+  if (
+    standbyEntry &&
+    !standbyEntry.failed &&
+    now - standbyEntry.createdAt < STANDBY_SOCKET_TTL_MS &&
+    standbyEntry.ws &&
+    (standbyEntry.ws.readyState === 0 || standbyEntry.ws.readyState === 1)
+  ) {
+    return standbyEntry.readyPromise.then(() => true).catch(() => false);
+  }
+
+  clearStandbyEntry();
+
+  const connId = randomHex32();
+  const secMsGec = generateSecMsGecV2();
+  const wsUrl = `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}&ConnectionId=${connId}`;
+
+  let ws;
+  try {
+    ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+
+  const entry = {
+    ws,
+    createdAt: now,
+    failed: false,
+    readyPromise: null
+  };
+
+  entry.readyPromise = new Promise((resolve, reject) => {
+    const prewarmTimer = setTimeout(() => {
+      entry.failed = true;
+      clearStandbyEntry(entry);
+      reject(new Error('Standby WebSocket prewarm timeout'));
+    }, 6000);
+
+    ws.onopen = () => {
+      clearTimeout(prewarmTimer);
+      if (standbyEntry !== entry || entry.failed) {
+        reject(new Error('Standby WebSocket superseded'));
+        return;
+      }
+      try {
+        ws.send(buildSpeechConfigMessage());
+        resolve(entry);
+      } catch (e) {
+        entry.failed = true;
+        clearStandbyEntry(entry);
+        reject(e);
+      }
+    };
+
+    ws.onerror = () => {
+      clearTimeout(prewarmTimer);
+      entry.failed = true;
+      if (standbyEntry === entry) standbyEntry = null;
+      reject(new Error('Standby WebSocket error'));
+    };
+
+    ws.onclose = () => {
+      clearTimeout(prewarmTimer);
+      entry.failed = true;
+      if (standbyEntry === entry) standbyEntry = null;
+      reject(new Error('Standby WebSocket closed'));
+    };
+  });
+
+  // Prevent unhandled rejection when prewarm runs fire-and-forget
+  entry.readyPromise.catch(() => {});
+  standbyEntry = entry;
+  return entry.readyPromise.then(() => true).catch(() => false);
+}
+
+function takeStandbySocket() {
+  if (!standbyEntry) return null;
+  const entry = standbyEntry;
+  standbyEntry = null;
+  const age = Date.now() - entry.createdAt;
+  if (
+    entry.failed ||
+    age >= STANDBY_SOCKET_TTL_MS ||
+    !entry.ws ||
+    (entry.ws.readyState !== 0 && entry.ws.readyState !== 1)
+  ) {
+    try {
+      if (entry.ws && (entry.ws.readyState === 0 || entry.ws.readyState === 1)) {
+        entry.ws.close();
+      }
+    } catch (e) {}
+    return null;
+  }
+  return entry;
+}
+
+function openEdgeTtsSocket(
+  text,
+  voiceInfo,
+  rate = '+0%',
+  { onChunk = null, shouldAbort = null, useStandby = true } = {}
+) {
+  return new Promise((resolve, reject) => {
+    const reqId = randomHex32();
     const audioChunks = [];
     let settled = false;
+    let usedStandby = false;
+    let ws = null;
+
     const timeoutId = setTimeout(() => {
       if (!settled) {
         settled = true;
-        try { ws.close(); } catch (e) {}
+        try { ws?.close(); } catch (e) {}
         reject(new Error('Edge TTS WebSocket timeout'));
       }
     }, 8000);
@@ -270,115 +405,248 @@ function openEdgeTtsSocket(text, voiceInfo, rate = '+0%') {
       if (settled) return;
       settled = true;
       clearTimeout(timeoutId);
-      try { ws.close(); } catch (e) {}
+      try { ws?.close(); } catch (e) {}
       reject(err instanceof Error ? err : new Error(String(err || 'Edge TTS error')));
     };
 
-    ws.onopen = () => {
-      try {
-        const configMsg =
-          `Content-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
-          JSON.stringify({
-            context: {
-              synthesis: {
-                audio: {
-                  metadataoptions: { sentenceBoundaryEnabled: false, wordBoundaryEnabled: false },
-                  outputFormat: 'audio-24khz-48kbitrate-mono-mp3'
-                }
+    const attachSynthesisHandlers = (socket, alreadyConfigured) => {
+      ws = socket;
+
+      socket.onmessage = async (event) => {
+        try {
+          if (shouldAbort && shouldAbort()) {
+            finishError(new Error('Edge TTS aborted'));
+            return;
+          }
+
+          if (typeof event.data === 'string') {
+            if (event.data.includes('Path:turn.end')) {
+              settled = true;
+              clearTimeout(timeoutId);
+              try { socket.close(); } catch (e) {}
+              const totalLen = audioChunks.reduce((sum, c) => sum + c.byteLength, 0);
+              if (!totalLen) {
+                reject(new Error('Edge TTS returned empty audio stream'));
+                return;
+              }
+              const merged = new Uint8Array(totalLen);
+              let offset = 0;
+              for (const chunk of audioChunks) {
+                merged.set(chunk, offset);
+                offset += chunk.byteLength;
+              }
+              // Keep next click warm without blocking current return
+              Promise.resolve().then(() => prewarmEdgeSocket());
+              resolve(merged.buffer);
+            }
+            return;
+          }
+
+          let buffer = event.data;
+          if (buffer instanceof Blob) {
+            buffer = await buffer.arrayBuffer();
+          }
+          if (buffer instanceof ArrayBuffer && buffer.byteLength > 2) {
+            const view = new DataView(buffer);
+            const headerLen = view.getUint16(0, false);
+            const dataOffset = 2 + headerLen;
+            if (dataOffset < buffer.byteLength) {
+              const chunk = new Uint8Array(buffer, dataOffset);
+              audioChunks.push(chunk);
+              if (onChunk && (!shouldAbort || !shouldAbort())) {
+                try {
+                  onChunk(chunk);
+                } catch (e) {}
               }
             }
-          });
-        ws.send(configMsg);
-
-        const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voiceInfo.lang}"><voice name="${voiceInfo.voiceName}"><prosody rate="${rate}">${escapeXml(text)}</prosody></voice></speak>`;
-        const ssmlMsg =
-          `X-RequestId:${reqId}\r\nContent-Type:application/ssml+xml\r\nPath:ssml\r\n\r\n` +
-          ssml;
-        ws.send(ssmlMsg);
-      } catch (e) {
-        finishError(e);
-      }
-    };
-
-    ws.onmessage = async (event) => {
-      try {
-        if (typeof event.data === 'string') {
-          if (event.data.includes('Path:turn.end')) {
-            settled = true;
-            clearTimeout(timeoutId);
-            try { ws.close(); } catch (e) {}
-            const totalLen = audioChunks.reduce((sum, c) => sum + c.byteLength, 0);
-            if (!totalLen) {
-              reject(new Error('Edge TTS returned empty audio stream'));
-              return;
-            }
-            const merged = new Uint8Array(totalLen);
-            let offset = 0;
-            for (const chunk of audioChunks) {
-              merged.set(chunk, offset);
-              offset += chunk.byteLength;
-            }
-            resolve(merged.buffer);
           }
+        } catch (e) {
+          finishError(e);
+        }
+      };
+
+      socket.onerror = () => {
+        if (usedStandby && audioChunks.length === 0 && !settled) {
+          settled = true;
+          clearTimeout(timeoutId);
+          try { socket.close(); } catch (e) {}
+          openEdgeTtsSocket(text, voiceInfo, rate, { onChunk, shouldAbort, useStandby: false })
+            .then(resolve)
+            .catch(reject);
           return;
         }
+        finishError(new Error('Edge TTS WebSocket handshake or transport error'));
+      };
 
-        let buffer = event.data;
-        if (buffer instanceof Blob) {
-          buffer = await buffer.arrayBuffer();
+      socket.onclose = (ev) => {
+        if (settled) return;
+        if (usedStandby && audioChunks.length === 0) {
+          settled = true;
+          clearTimeout(timeoutId);
+          openEdgeTtsSocket(text, voiceInfo, rate, { onChunk, shouldAbort, useStandby: false })
+            .then(resolve)
+            .catch(reject);
+          return;
         }
-        if (buffer instanceof ArrayBuffer && buffer.byteLength > 2) {
-          const view = new DataView(buffer);
-          const headerLen = view.getUint16(0, false);
-          const dataOffset = 2 + headerLen;
-          if (dataOffset < buffer.byteLength) {
-            audioChunks.push(new Uint8Array(buffer, dataOffset));
-          }
-        }
-      } catch (e) {
-        finishError(e);
-      }
-    };
-
-    ws.onerror = () => {
-      finishError(new Error('Edge TTS WebSocket handshake or transport error'));
-    };
-
-    ws.onclose = (ev) => {
-      if (!settled) {
         finishError(new Error(`Edge TTS closed prematurely (${ev.code})`));
+      };
+
+      const sendRequestPayload = () => {
+        try {
+          if (!alreadyConfigured) {
+            socket.send(buildSpeechConfigMessage());
+          }
+          socket.send(buildSsmlMessage(reqId, text, voiceInfo, rate));
+        } catch (e) {
+          finishError(e);
+        }
+      };
+
+      if (socket.readyState === 1) {
+        sendRequestPayload();
+      } else {
+        socket.onopen = sendRequestPayload;
       }
     };
+
+    const standby = useStandby ? takeStandbySocket() : null;
+    if (standby) {
+      usedStandby = true;
+      standby.readyPromise
+        .then(() => {
+          if (settled) return;
+          if (shouldAbort && shouldAbort()) {
+            finishError(new Error('Edge TTS aborted'));
+            return;
+          }
+          if (standby.ws && standby.ws.readyState === 1) {
+            attachSynthesisHandlers(standby.ws, true);
+          } else {
+            settled = true;
+            clearTimeout(timeoutId);
+            openEdgeTtsSocket(text, voiceInfo, rate, { onChunk, shouldAbort, useStandby: false })
+              .then(resolve)
+              .catch(reject);
+          }
+        })
+        .catch(() => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timeoutId);
+          openEdgeTtsSocket(text, voiceInfo, rate, { onChunk, shouldAbort, useStandby: false })
+            .then(resolve)
+            .catch(reject);
+        });
+      return;
+    }
+
+    const connId = randomHex32();
+    const secMsGec = generateSecMsGecV2();
+    const wsUrl = `wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=${TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${secMsGec}&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}&ConnectionId=${connId}`;
+
+    let freshWs;
+    try {
+      freshWs = new WebSocket(wsUrl);
+      freshWs.binaryType = 'arraybuffer';
+    } catch (e) {
+      clearTimeout(timeoutId);
+      reject(e);
+      return;
+    }
+    attachSynthesisHandlers(freshWs, false);
   });
 }
 
-export async function synthesizeEdgeSpeech(text, { langHint = '', enVoice = '', jaVoice = '', rate = '+0%' } = {}) {
-  const clean = String(text || '').trim();
-  if (!clean) throw new Error('Empty speech text');
-
-  const voiceInfo = resolveEdgeTtsVoice(clean, langHint, { enVoice, jaVoice });
-  const cacheKey = `${voiceInfo.voiceName}|${rate}|${clean}`;
-  if (audioCache.has(cacheKey)) {
-    const cached = audioCache.get(cacheKey);
-    audioCache.delete(cacheKey);
-    audioCache.set(cacheKey, cached);
-    return { buffer: cached, voice: voiceInfo.voiceName, lang: voiceInfo.lang };
-  }
-
-  let buffer;
-  try {
-    buffer = await openEdgeTtsSocket(clean, voiceInfo, rate);
-  } catch (err) {
-    // 若本地时钟偏差导致认证被拒，校准服务器时间后自动重试一次
-    const synced = await syncServerClockSkew();
-    if (!synced) throw err;
-    buffer = await openEdgeTtsSocket(clean, voiceInfo, rate);
-  }
-
+function storeInAudioCache(cacheKey, buffer) {
   if (audioCache.size >= MAX_AUDIO_CACHE) {
     const oldestKey = audioCache.keys().next().value;
     audioCache.delete(oldestKey);
   }
   audioCache.set(cacheKey, buffer);
-  return { buffer, voice: voiceInfo.voiceName, lang: voiceInfo.lang };
+}
+
+export async function streamEdgeSpeech(
+  text,
+  { langHint = '', enVoice = '', jaVoice = '', rate = '+0%', onChunk = null, shouldAbort = null } = {}
+) {
+  const clean = String(text || '').trim();
+  if (!clean) throw new Error('Empty speech text');
+
+  const voiceInfo = resolveEdgeTtsVoice(clean, langHint, { enVoice, jaVoice });
+  const cacheKey = `${voiceInfo.voiceName}|${rate}|${clean}`;
+
+  if (audioCache.has(cacheKey)) {
+    const cached = audioCache.get(cacheKey);
+    audioCache.delete(cacheKey);
+    audioCache.set(cacheKey, cached);
+    return { buffer: cached, voice: voiceInfo.voiceName, lang: voiceInfo.lang, cached: true };
+  }
+
+  if (inFlightSyntheses.has(cacheKey)) {
+    const buffer = await inFlightSyntheses.get(cacheKey);
+    return { buffer, voice: voiceInfo.voiceName, lang: voiceInfo.lang, cached: true };
+  }
+
+  let receivedChunk = false;
+  const wrappedOnChunk = onChunk
+    ? (chunk) => {
+        receivedChunk = true;
+        onChunk(chunk);
+      }
+    : null;
+
+  const synthesisPromise = (async () => {
+    let buffer;
+    try {
+      buffer = await openEdgeTtsSocket(clean, voiceInfo, rate, {
+        onChunk: wrappedOnChunk,
+        shouldAbort,
+        useStandby: true
+      });
+    } catch (err) {
+      if (shouldAbort && shouldAbort()) throw err;
+      if (receivedChunk) throw err;
+      // 若本地时钟偏差导致认证被拒，校准服务器时间后自动重试一次
+      const synced = await syncServerClockSkew();
+      if (!synced) throw err;
+      buffer = await openEdgeTtsSocket(clean, voiceInfo, rate, {
+        onChunk: wrappedOnChunk,
+        shouldAbort,
+        useStandby: false
+      });
+    }
+    storeInAudioCache(cacheKey, buffer);
+    return buffer;
+  })();
+
+  inFlightSyntheses.set(cacheKey, synthesisPromise);
+  try {
+    const buffer = await synthesisPromise;
+    return { buffer, voice: voiceInfo.voiceName, lang: voiceInfo.lang, cached: false };
+  } finally {
+    inFlightSyntheses.delete(cacheKey);
+  }
+}
+
+export async function prefetchEdgeSpeech(text, { langHint = '', enVoice = '', jaVoice = '', rate = '+0%' } = {}) {
+  const clean = String(text || '').trim();
+  if (!clean) return { cached: false };
+
+  const voiceInfo = resolveEdgeTtsVoice(clean, langHint, { enVoice, jaVoice });
+  const cacheKey = `${voiceInfo.voiceName}|${rate}|${clean}`;
+  if (audioCache.has(cacheKey)) {
+    return { cached: true, voice: voiceInfo.voiceName, lang: voiceInfo.lang };
+  }
+
+  try {
+    const res = await streamEdgeSpeech(clean, { langHint, enVoice, jaVoice, rate });
+    return { cached: true, voice: res.voice, lang: res.lang };
+  } catch (e) {
+    return { cached: false };
+  }
+}
+
+export async function synthesizeEdgeSpeech(text, { langHint = '', enVoice = '', jaVoice = '', rate = '+0%' } = {}) {
+  const res = await streamEdgeSpeech(text, { langHint, enVoice, jaVoice, rate });
+  return { buffer: res.buffer, voice: res.voice, lang: res.lang };
 }

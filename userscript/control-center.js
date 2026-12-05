@@ -185,33 +185,36 @@
             centerShadow.innerHTML = `
                 <style>
                     :host {
-                        --us-bg: #F9F9F9;
+                        --us-bg: #F5F7FA;
                         --us-panel: #FFFFFF;
-                        --us-card: #F9F9F9;
+                        --us-card: #F8FAFC;
                         --us-input: #FFFFFF;
-                        --us-border: #CECECE;
-                        --us-lip: #CFCFCF;
-                        --us-text: #101010;
-                        --us-muted: #6C6C6C;
-                        --us-primary: #2976FF;
-                        --us-primary-lip: #17468A;
-                        --us-green: #38AB70;
-                        --us-red: #DF4F46;
+                        --us-border: #CBD5E1;
+                        --us-lip: #94A3B8;
+                        --us-text: #111827;
+                        --us-muted: #595959;
+                        --us-primary: #1D63ED;
+                        --us-primary-lip: #1E40AF;
+                        --us-green: #166534;
+                        --us-red: #991B1B;
                         --us-warn-bg: linear-gradient(180deg, #FFD659, #F5B82E);
                         --us-warn-border: #D99B16;
                         --us-warn-lip: #B87F0A;
-                        font-family: "Plus Jakarta Sans", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+                        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
                     }
                     :host([data-skin="modern"][data-theme="dark"]) {
-                        --us-bg: #000000;
-                        --us-panel: #101010;
-                        --us-card: #18181B;
-                        --us-input: #2D2D2D;
-                        --us-border: #52525B;
+                        --us-bg: #0D1015;
+                        --us-panel: #151921;
+                        --us-card: #1B202B;
+                        --us-input: #1E2430;
+                        --us-border: #3E4656;
                         --us-lip: #09090B;
-                        --us-text: #FFFFFF;
-                        --us-muted: #AFAFAF;
-                        --us-primary: #4384EC;
+                        --us-text: #F3F5F8;
+                        --us-muted: #A8B3C2;
+                        --us-primary: #2563EB;
+                        --us-primary-lip: #1E40AF;
+                        --us-green: #86EFAC;
+                        --us-red: #FCA5A5;
                     }
                     :host([data-skin="animal_island"]) {
                         --us-bg: rgb(247, 243, 223);
@@ -221,9 +224,9 @@
                         --us-border: #D8C8AB;
                         --us-lip: #C4B497;
                         --us-text: #725D42;
-                        --us-muted: #9E8C72;
-                        --us-primary: #19C8B9;
-                        --us-primary-lip: #119E92;
+                        --us-muted: #635747;
+                        --us-primary: #0F766E;
+                        --us-primary-lip: #0B5C55;
                         font-family: "Nunito", "Noto Sans SC", system-ui, sans-serif;
                     }
                     :host([data-skin="animal_island"][data-theme="dark"]) {
@@ -234,9 +237,11 @@
                         --us-border: #4A453E;
                         --us-lip: #14161A;
                         --us-text: #E6DAC8;
-                        --us-muted: #A99D8E;
-                        --us-primary: #19C8B9;
-                        --us-primary-lip: #0E857B;
+                        --us-muted: #B4A899;
+                        --us-primary: #0F766E;
+                        --us-primary-lip: #0B5C55;
+                        --us-green: #86EFAC;
+                        --us-red: #FCA5A5;
                     }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     .us-backdrop {
@@ -266,12 +271,14 @@
                     .us-badge {
                         display: inline-flex; align-items: center;
                         padding: 3px 10px; border-radius: 999px;
-                        font-size: 11.5px; font-weight: 700;
+                        font-size: 12px; font-weight: 700;
                         border: 1.5px solid var(--us-border);
                         background: var(--us-card); color: var(--us-muted);
                     }
-                    .us-badge.badge-green { background: rgba(56,171,112,0.18); border-color: #38AB70; color: #38AB70; }
-                    .us-badge.badge-warn { background: rgba(223,79,70,0.16); border-color: #DF4F46; color: #DF4F46; }
+                    .us-badge.badge-green { background: #DCFCE7; border-color: #16A34A; color: #166534; }
+                    .us-badge.badge-warn { background: #FEE2E2; border-color: #DC2626; color: #991B1B; }
+                    :host([data-theme="dark"]) .us-badge.badge-green { background: rgba(34,197,94,0.18); border-color: #22C55E; color: #86EFAC; }
+                    :host([data-theme="dark"]) .us-badge.badge-warn { background: rgba(239,68,68,0.18); border-color: #EF4444; color: #FCA5A5; }
                     .us-close {
                         width: 34px; height: 34px; border-radius: 50%;
                         border: 2px solid var(--us-border); background: var(--us-input);
@@ -316,7 +323,7 @@
                     .us-input, .us-select, .us-textarea {
                         width: 100%; background: var(--us-input); color: var(--us-text);
                         border: 2px solid var(--us-border); border-radius: 14px;
-                        padding: 8px 12px; font-size: 13px; font-family: inherit; outline: none;
+                        padding: 8px 12px; font-size: 13px; font-family: inherit;
                         box-shadow: 0 2px 0 var(--us-lip);
                     }
                     .us-select, .us-input { border-radius: 50px; }
@@ -349,7 +356,24 @@
                     .us-vocab-row:last-child { border-bottom: none; }
                     .us-vocab-word { font-weight: 800; font-size: 13px; color: var(--us-primary); }
                     .us-vocab-exp { font-size: 12px; color: var(--us-muted); margin-top: 2px; word-break: break-word; }
-                    .us-toast { font-size: 12.5px; font-weight: 700; color: #38AB70; min-height: 18px; }
+                    .us-toast { font-size: 12.5px; font-weight: 700; color: #166534; min-height: 18px; }
+                    :host([data-theme="dark"]) .us-toast { color: #86EFAC; }
+                    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+                        outline: 2px solid var(--us-primary);
+                        outline-offset: 2px;
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                        *, *::before, *::after {
+                            animation-duration: 0.001ms !important;
+                            transition-duration: 0.001ms !important;
+                        }
+                    }
+                    @media (prefers-reduced-transparency: reduce) {
+                        .us-backdrop {
+                            backdrop-filter: none !important;
+                            background: rgba(15, 23, 42, 0.8) !important;
+                        }
+                    }
                 </style>
                 <div class="us-backdrop" id="us-cc-backdrop">
                     <div class="us-modal" role="dialog" aria-modal="true" aria-label="油猴全功能控制中心">

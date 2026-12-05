@@ -2774,6 +2774,30 @@
             transform: translateY(2px);
             border-bottom-width: 1px;
         }
+
+        :host button:focus-visible,
+        :host select:focus-visible,
+        :host input:focus-visible {
+            outline: 2px solid #2976FF;
+            outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+
+        @media (prefers-reduced-transparency: reduce) {
+            * {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+            }
+        }
 `;
     shadow.appendChild(style);
 
@@ -3182,6 +3206,33 @@
 
         // 2. 有道在线发音（自动区分英文与日语）
         playYoudaoTTS(text, resolvedLang);
+    }
+
+    const prefetchedEdgeKeys = new Set();
+
+    function prefetchEdgeNeuralTTS(text, langHint = '') {
+        if (!isChromeExtensionRuntime() || typeof chrome.runtime.sendMessage !== 'function') return;
+        if ((CONFIG.ttsEngine || 'edge') !== 'edge') return;
+        const clean = String(text || '').trim();
+        if (!clean || clean.length > 160) return;
+
+        const resolvedLang = detectTtsLanguage(clean, langHint);
+        const key = `${resolvedLang}|${clean}`;
+        if (prefetchedEdgeKeys.has(key)) return;
+        if (prefetchedEdgeKeys.size >= 120) {
+            const first = prefetchedEdgeKeys.values().next().value;
+            prefetchedEdgeKeys.delete(first);
+        }
+        prefetchedEdgeKeys.add(key);
+
+        try {
+            const p = chrome.runtime.sendMessage({
+                type: 'EDGE_TTS_PREFETCH',
+                text: clean,
+                langHint: resolvedLang
+            });
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
     }
 
     function playEdgeNeuralTTS(text, langHint = '') {
@@ -3835,6 +3886,22 @@
     quickTooltip.addEventListener('mouseleave', () => {
         highlightPopupHideTimeout = setTimeout(() => closeHighlightPopup(), 80);
     });
+
+    // 鼠标悬停在词典/例句喇叭上时静默预取音频（绝不自动出声，仅消除点击后 1～2s 等待）
+    let speakerPrefetchTimer = null;
+    const handleSpeakerHoverPrefetch = (e) => {
+        const speaker = e.target?.closest?.('.imt-speaker');
+        if (!speaker) return;
+        const text = speaker.dataset?.text || speaker.dataset?.word || '';
+        const lang = speaker.dataset?.lang || '';
+        if (!text) return;
+        clearTimeout(speakerPrefetchTimer);
+        speakerPrefetchTimer = setTimeout(() => {
+            prefetchEdgeNeuralTTS(text, lang);
+        }, 80);
+    };
+    tooltip.addEventListener('mouseover', handleSpeakerHoverPrefetch);
+    quickTooltip.addEventListener('mouseover', handleSpeakerHoverPrefetch);
 
     // 统一销毁弹窗方法
     function closeTooltip({ stopAudio = false } = {}) {
@@ -4695,6 +4762,8 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}${userscriptControlF
     function showWordActionCapsule(targetSpan, word) {
         if (!wordActionCapsule || !targetSpan) return;
 
+        prefetchEdgeNeuralTTS(word);
+
         wordActionCapsule.dataset.word = word;
         if (capsuleWordEl) {
             capsuleWordEl.innerText = word;
@@ -5386,8 +5455,10 @@ Formatting requirements: Output valid JSON only.`;
         typewriterToken++;
         const myToken = typewriterToken;
 
-        // 现代极简皮肤下跳过逐字打字延迟，瞬间清晰直出全文与发音喇叭；动森皮肤保留原汁原味打字机律动
-        if (typeof currentUiSkin !== 'undefined' && currentUiSkin === 'modern') {
+        // 现代极简皮肤或开启“减弱动态效果”时，跳过逐字打字延迟，瞬间直出全文与发音喇叭
+        const reduceMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if ((typeof currentUiSkin !== 'undefined' && currentUiSkin === 'modern') || reduceMotion) {
             container.querySelectorAll('.imt-speaker').forEach(sp => {
                 sp.classList.remove('imt-speaker-pending');
                 sp.classList.add('imt-speaker-visible');
@@ -5483,10 +5554,15 @@ Formatting requirements: Output valid JSON only.`;
             typewriterReveal(contentBox);
             if (CONFIG.autoPronounce && (data.mode === "en_word" || data.mode === "ja_word")) {
                 playAudio(data.word || text, data.mode === "ja_word" ? "ja" : "en");
+            } else if (data.mode === "en_word" || data.mode === "ja_word") {
+                prefetchEdgeNeuralTTS(data.word || text, data.mode === "ja_word" ? "ja" : "en");
             }
             return;
         }
 
+        if (String(text || '').trim().length <= 45) {
+            prefetchEdgeNeuralTTS(text);
+        }
         fetchTranslation(text, contentBox, { format });
     }
 
@@ -5504,10 +5580,15 @@ Formatting requirements: Output valid JSON only.`;
             updateHighlightPopupStarUI(quickTooltip.dataset.word);
             if (CONFIG.autoPronounce && (data.mode === "en_word" || data.mode === "ja_word")) {
                 playAudio(data.word || text, data.mode === "ja_word" ? "ja" : "en");
+            } else if (data.mode === "en_word" || data.mode === "ja_word") {
+                prefetchEdgeNeuralTTS(data.word || text, data.mode === "ja_word" ? "ja" : "en");
             }
             return;
         }
 
+        if (String(text || '').trim().length <= 45) {
+            prefetchEdgeNeuralTTS(text);
+        }
         fetchTranslation(text, quickContentBox, { syncMainState: false });
     }
 
@@ -6041,9 +6122,11 @@ Formatting requirements: Output valid JSON only.`;
                     updateHighlightPopupStarUI(quickTooltip.dataset.word);
                 }
 
-                // 单词模式下仅在开启自动发音设置时自动朗读
+                // 单词模式下仅在开启自动发音设置时自动朗读；否则后台静默预取，确保用户点击喇叭秒响
                 if (CONFIG.autoPronounce && (resultData.mode === "en_word" || resultData.mode === "ja_word")) {
                     playAudio(resultData.word || text, resultData.mode === "ja_word" ? "ja" : "en");
+                } else if (resultData.mode === "en_word" || resultData.mode === "ja_word") {
+                    prefetchEdgeNeuralTTS(resultData.word || text, resultData.mode === "ja_word" ? "ja" : "en");
                 }
             } catch (e) {
                 if (!hasRenderedFastBrief) {
@@ -7413,6 +7496,23 @@ CRITICAL RULES:
             }
             html[data-lexipro-skin="animal_island"] .fluent-read-loading > i {
                 background: #19c8b9 !important;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .lexipro-site-fab-container *,
+                .lexipro-site-toast,
+                #fr-progress-panel,
+                #fr-progress-panel *,
+                .fluent-read-loading > i {
+                    animation-duration: 0.001ms !important;
+                    animation-iteration-count: 1 !important;
+                    transition-duration: 0.001ms !important;
+                }
+            }
+            @media (prefers-reduced-transparency: reduce) {
+                .lexipro-site-toast {
+                    backdrop-filter: none !important;
+                    -webkit-backdrop-filter: none !important;
+                }
             }
         `);
 

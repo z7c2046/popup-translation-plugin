@@ -369,13 +369,13 @@ body {
 .engine-active-badge {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  height: 24px;
   padding: 0 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   background: #EEF5FF;
-  color: #2976FF;
+  color: #1D4ED8;
   border: 1.5px solid #95B6F9;
 }
 
@@ -629,12 +629,12 @@ input:checked + .slider:before {
 }
 
 .status-badge {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   padding: 2px 9px;
   border-radius: 6px;
   background: #E2E8F0;
-  color: #475569;
+  color: #334155;
   white-space: nowrap;
 }
 
@@ -761,9 +761,9 @@ input:checked + .slider:before {
 
 /* ==================== 皮肤一：现代极简风格 (data-skin="modern") ==================== */
 body[data-skin="modern"] {
-  --font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --btn-radius: 20px;
-  --card-radius: 24px;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --btn-radius: 12px;
+  --card-radius: 16px;
   font-family: var(--font-family);
 }
 
@@ -774,17 +774,17 @@ body[data-skin="modern"][data-theme="light"] {
   --card-lip: #CFCFCF;
   --control-border: #CECECE;
   --control-lip: #CFCFCF;
-  --shadow-main: 0 8px 0 #CFCFCF, 0 20px 44px rgba(16, 16, 16, 0.08);
+  --shadow-main: 0 8px 28px rgba(16, 16, 16, 0.08);
 
   --text-primary: #101010;
-  --text-secondary: #6C6C6C;
-  --text-muted: #787878;
+  --text-secondary: #4B5563;
+  --text-muted: #595959;
 
-  --accent-primary: #2976FF;
+  --accent-primary: #1D63ED;
   --accent-secondary: #4384EC;
   --accent-deep: #174789;
   --accent-lip: #17468A;
-  --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+  --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
   --accent-glow: rgba(41, 118, 255, 0.22);
 
   --input-bg: #FFFFFF;
@@ -792,57 +792,57 @@ body[data-skin="modern"][data-theme="light"] {
   --tab-active-bg: #FFFFFF;
   --divider-color: #E3E3E3;
 
-  --success-bg: rgb(184, 242, 230);
-  --success-text: #38AB70;
-  --error-bg: rgb(255, 190, 136);
-  --error-text: #DF4F46;
+  --success-bg: #DCFCE7;
+  --success-text: #166534;
+  --error-bg: #FEE2E2;
+  --error-text: #991B1B;
 
   --dict-card-bg: #FFFFFF;
   --dict-box-bg: #F9F9F9;
-  --dict-accent-color: #9846EC;
-  --dict-badge-bg: #31B869;
+  --dict-accent-color: #7E22CE;
+  --dict-badge-bg: #15803D;
   --dict-badge-color: #FFFFFF;
   --dict-bullet-color: #101010;
-  --btn-shadow: 0 4px 0 #17468A;
+  --btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 body[data-skin="modern"][data-theme="dark"] {
-  --bg-gradient: #000000;
-  --card-bg: #101010;
-  --card-border: #38383E;
+  --bg-gradient: #0D1015;
+  --card-bg: #151921;
+  --card-border: #2C3340;
   --card-lip: #060608;
-  --control-border: #52525B;
-  --control-lip: #09090B;
-  --shadow-main: 0 8px 0 #2D2D2D, 0 20px 44px rgba(0, 0, 0, 0.72);
+  --control-border: #3E4656;
+  --control-lip: #000000;
+  --shadow-main: 0 20px 44px rgba(0, 0, 0, 0.6);
 
-  --text-primary: #FFFFFF;
-  --text-secondary: #AFAFAF;
-  --text-muted: #787878;
+  --text-primary: #F3F5F8;
+  --text-secondary: #B8C0CC;
+  --text-muted: #A3A3A3;
 
-  --accent-primary: #4384EC;
-  --accent-secondary: #95B6F9;
+  --accent-primary: #3B82F6;
+  --accent-secondary: #93C5FD;
   --accent-deep: #174789;
   --accent-lip: #17468A;
-  --accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+  --accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
   --accent-glow: rgba(67, 132, 236, 0.28);
 
-  --input-bg: #2D2D2D;
+  --input-bg: #1E2430;
   --tab-bg: #121215;
-  --tab-active-bg: #101010;
+  --tab-active-bg: #1E2430;
   --divider-color: #2D2D2D;
 
-  --success-bg: rgba(56, 171, 112, 0.18);
-  --success-text: #38AB70;
-  --error-bg: rgba(223, 79, 70, 0.18);
-  --error-text: #DF4F46;
+  --success-bg: rgba(34, 197, 94, 0.18);
+  --success-text: #86EFAC;
+  --error-bg: rgba(239, 68, 68, 0.18);
+  --error-text: #FCA5A5;
 
-  --dict-card-bg: #101010;
+  --dict-card-bg: #151921;
   --dict-box-bg: #18181B;
-  --dict-accent-color: #DF51AD;
-  --dict-badge-bg: #38AB70;
+  --dict-accent-color: #F472B6;
+  --dict-badge-bg: #15803D;
   --dict-badge-color: #FFFFFF;
   --dict-bullet-color: #FFFFFF;
-  --btn-shadow: 0 4px 0 #17468A;
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 body[data-skin="modern"] {
@@ -1573,22 +1573,22 @@ body[data-skin="animal_island"] .local-sub-label {
 }
 
 body[data-skin="animal_island"] .btn-primary {
-  background: linear-gradient(180deg, #26d9c6, #19c8b9);
+  background: linear-gradient(180deg, #115E59, #0F766E);
   color: #ffffff;
-  border: 2px solid #12a99d;
+  border: 2px solid #0B5C55;
   border-radius: 50px;
-  box-shadow: 0 4px 0 #0e8f85;
+  box-shadow: 0 4px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .btn-primary:hover {
-  background: linear-gradient(180deg, #3dd4c6, #19c8b9);
+  background: linear-gradient(180deg, #0F766E, #0D524C);
   transform: translateY(-1px);
-  box-shadow: 0 5px 0 #0e8f85;
+  box-shadow: 0 5px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .btn-primary:active {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #0e8f85;
+  box-shadow: 0 1px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .btn-secondary {
@@ -1702,9 +1702,9 @@ body[data-skin="animal_island"] .external-link {
 .aiu-bg-tile-id {
   position: relative;
   z-index: 1;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  opacity: 0.78;
+  opacity: 0.85;
   line-height: 1.2;
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.72);
 }
@@ -1720,11 +1720,11 @@ body[data-skin="animal_island"] .external-link {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #19c8b9;
+  background: #0F766E;
   color: #ffffff;
   font-size: 11px;
   font-weight: 900;
-  box-shadow: 0 2px 0 #0e8f85;
+  box-shadow: 0 2px 0 #0B5C55;
   opacity: 0;
   transform: scale(0.6);
   transition: opacity 0.15s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1867,7 +1867,7 @@ body[data-skin="animal_island"] .external-link {
 
 .field-hint code {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 1px 6px;
   border-radius: 5px;
   background: rgba(148, 163, 184, 0.16);
@@ -2061,12 +2061,12 @@ body[data-skin="animal_island"] .segmented-control-track {
 
 body[data-skin="animal_island"] .segmented-indicator {
   border-radius: 999px;
-  background: linear-gradient(180deg, #26d9c6, #19c8b9);
-  box-shadow: 0 2px 0 #0e8f85;
+  background: linear-gradient(180deg, #115E59, #0F766E);
+  box-shadow: 0 2px 0 #0B5C55;
 }
 
 body[data-skin="animal_island"] .segmented-tab-btn {
-  color: #725d42;
+  color: #5C4932;
 }
 
 body[data-skin="animal_island"] .segmented-tab-btn.selected {
@@ -2081,13 +2081,13 @@ body[data-skin="animal_island"] .onboarding-banner {
 }
 
 body[data-skin="animal_island"] .onboarding-icon {
-  color: #d6a943;
+  color: #b45309;
 }
 
 body[data-skin="animal_island"] .field-hint,
 body[data-skin="animal_island"] .vocab-row-exp,
 body[data-skin="animal_island"] .vocab-empty-state {
-  color: #8b7355;
+  color: #635747;
 }
 
 body[data-skin="animal_island"] .vocab-list-box {
@@ -2217,4 +2217,44 @@ body[data-skin="animal_island"][data-theme="dark"] .onboarding-banner {
   background: #2d261f;
   border-color: #8a6926;
   color: #f3e7d3;
+}
+
+/* ==================== 无障碍底线：焦点轮廓、动态减弱与高对比 ==================== */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--lp-primary));
+  outline-offset: 2px;
+}
+
+.switch input:focus-visible + .slider {
+  outline: 2px solid var(--accent-primary, var(--lp-primary));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .card,
+  .form-control,
+  .btn-secondary {
+    border-color: currentColor;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--accent-primary, var(--lp-primary));
+  }
 }

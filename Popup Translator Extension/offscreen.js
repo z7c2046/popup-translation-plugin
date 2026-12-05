@@ -3,14 +3,21 @@
  * 遵循 Chrome MV3 架构标准：在独立 Offscreen Document 中稳定播放本地音频与离线发音
  */
 
-import { KokoroTTS, env } from './lib/kokoro.web.js';
-import { synthesizeEdgeSpeech } from './lib/edge-tts-client.js';
+import { synthesizeEdgeSpeech, streamEdgeSpeech, prefetchEdgeSpeech, prewarmEdgeSocket } from './lib/edge-tts-client.js';
 
-// 锁定 ONNX Runtime Web 本地扩展资源路径，绝对不向外网 jsdelivr 发起动态模块请求
-if (env && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
-  try {
-    env.wasmPaths = chrome.runtime.getURL('lib/');
-  } catch (e) {}
+let kokoroModulePromise = null;
+async function loadKokoroModule() {
+  if (!kokoroModulePromise) {
+    kokoroModulePromise = import('./lib/kokoro.web.js').then((mod) => {
+      if (mod?.env && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
+        try {
+          mod.env.wasmPaths = chrome.runtime.getURL('lib/');
+        } catch (e) {}
+      }
+      return mod;
+    });
+  }
+  return kokoroModulePromise;
 }
 
 // 当前运行状态
@@ -24,8 +31,13 @@ let lastErrorMsg = '';
 let currentAudio = null;
 let currentAudioUrl = null;
 let currentAudioEpoch = 0;
+let activeMediaSourceCleanup = null;
 
 function stopCurrentAudio() {
+  if (activeMediaSourceCleanup) {
+    try { activeMediaSourceCleanup(); } catch (e) {}
+    activeMediaSourceCleanup = null;
+  }
   if (currentAudio) {
     try {
       currentAudio.pause();
@@ -116,6 +128,7 @@ async function ensureTTS() {
 
   ttsInitPromise = (async () => {
     try {
+      const { KokoroTTS, env } = await loadKokoroModule();
       if (env && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
         try {
           env.wasmPaths = chrome.runtime.getURL('lib/');
@@ -203,14 +216,130 @@ async function playSpeech(text, voice = 'af_heart', speed = 1.0) {
 
 async function playEdgeTtsAudio(text, langHint = '', voice = '', epoch = null) {
   if (!text || !String(text).trim()) return { success: false, error: 'Empty text' };
-  const result = await synthesizeEdgeSpeech(text, {
+
+  const enVoice = langHint !== 'ja' && voice ? voice : '';
+  const jaVoice = langHint === 'ja' && voice ? voice : '';
+  const shouldAbort = () => typeof epoch === 'number' && epoch < currentAudioEpoch;
+
+  const canStreamMse =
+    typeof MediaSource !== 'undefined' &&
+    typeof MediaSource.isTypeSupported === 'function' &&
+    MediaSource.isTypeSupported('audio/mpeg');
+
+  let mseStarted = false;
+  let mseFailed = false;
+  let msePlayRequested = false;
+  let mediaSource = null;
+  let sourceBuffer = null;
+  let streamEnded = false;
+  const pendingChunks = [];
+
+  const finalizeMseEndOfStream = () => {
+    if (!mediaSource || !sourceBuffer || !streamEnded || pendingChunks.length > 0 || sourceBuffer.updating) {
+      return;
+    }
+    try {
+      if (mediaSource.readyState === 'open') {
+        mediaSource.endOfStream();
+      }
+    } catch (e) {}
+  };
+
+  const flushNextChunk = () => {
+    if (mseFailed || !sourceBuffer || sourceBuffer.updating || pendingChunks.length === 0) {
+      finalizeMseEndOfStream();
+      return;
+    }
+    const next = pendingChunks.shift();
+    try {
+      sourceBuffer.appendBuffer(next);
+    } catch (e) {
+      mseFailed = true;
+    }
+  };
+
+  const initMsePipeline = () => {
+    if (mseStarted || mseFailed || shouldAbort()) return;
+    mseStarted = true;
+    stopCurrentAudio();
+
+    try {
+      mediaSource = new MediaSource();
+      const msUrl = URL.createObjectURL(mediaSource);
+      const audioEl = new Audio(msUrl);
+      currentAudio = audioEl;
+      currentAudioUrl = msUrl;
+
+      let cleaned = false;
+      activeMediaSourceCleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        mseFailed = true;
+        pendingChunks.length = 0;
+        try {
+          if (sourceBuffer && mediaSource && mediaSource.readyState === 'open') {
+            if (sourceBuffer.updating) sourceBuffer.abort();
+            mediaSource.endOfStream();
+          }
+        } catch (e) {}
+      };
+
+      audioEl.onended = () => {
+        if (currentAudio === audioEl) stopCurrentAudio();
+      };
+      audioEl.onerror = () => {
+        mseFailed = true;
+        if (currentAudio === audioEl) stopCurrentAudio();
+      };
+
+      mediaSource.addEventListener('sourceopen', () => {
+        if (mseFailed || shouldAbort() || mediaSource.readyState !== 'open') return;
+        try {
+          sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
+          sourceBuffer.addEventListener('updateend', () => {
+            if (!msePlayRequested && !shouldAbort() && currentAudio === audioEl) {
+              msePlayRequested = true;
+              const p = audioEl.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+            flushNextChunk();
+          });
+          flushNextChunk();
+        } catch (e) {
+          mseFailed = true;
+        }
+      }, { once: true });
+    } catch (e) {
+      mseFailed = true;
+    }
+  };
+
+  const result = await streamEdgeSpeech(text, {
     langHint,
-    enVoice: langHint !== 'ja' && voice ? voice : '',
-    jaVoice: langHint === 'ja' && voice ? voice : ''
+    enVoice,
+    jaVoice,
+    shouldAbort,
+    onChunk: canStreamMse
+      ? (chunk) => {
+          if (shouldAbort() || mseFailed) return;
+          if (!mseStarted) initMsePipeline();
+          pendingChunks.push(chunk.slice());
+          flushNextChunk();
+        }
+      : null
   });
-  if (typeof epoch === 'number' && epoch < currentAudioEpoch) {
+
+  if (shouldAbort()) {
+    if (mseStarted) stopCurrentAudio();
     return { success: false, aborted: true };
   }
+
+  if (mseStarted && !mseFailed) {
+    streamEnded = true;
+    finalizeMseEndOfStream();
+    return { success: true, streamed: true, voice: result.voice, lang: result.lang };
+  }
+
   const blob = new Blob([result.buffer], { type: 'audio/mpeg' });
   const blobUrl = URL.createObjectURL(blob);
   const res = await playAudioDataUrl(blobUrl);
@@ -221,6 +350,24 @@ async function playEdgeTtsAudio(text, langHint = '', voice = '', epoch = null) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.target !== 'offscreen') {
     return false;
+  }
+
+  if (message.type === 'EDGE_AUDIO_PREFETCH') {
+    prefetchEdgeSpeech(message.text, {
+      langHint: message.langHint || '',
+      enVoice: message.langHint !== 'ja' && message.voice ? message.voice : '',
+      jaVoice: message.langHint === 'ja' && message.voice ? message.voice : ''
+    })
+      .then(res => sendResponse({ success: true, ...res }))
+      .catch(() => sendResponse({ success: false }));
+    return true;
+  }
+
+  if (message.type === 'EDGE_AUDIO_PREWARM') {
+    prewarmEdgeSocket()
+      .then(ok => sendResponse({ success: Boolean(ok) }))
+      .catch(() => sendResponse({ success: false }));
+    return true;
   }
 
   // 0. 微软 Edge 在线神经语音 (Chrome 全平台支持英/日/中)

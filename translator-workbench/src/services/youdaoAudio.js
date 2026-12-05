@@ -1,5 +1,38 @@
 let currentPlayingAudio = null;
 let playRequestId = 0;
+const prefetchedEdgeWords = new Set();
+
+export function prefetchWordAudio(word, activeLang = 'en') {
+  const cleanWord = String(word || '').trim().replace(/^[#*`\s]+|[#*`\s]+$/g, '');
+  if (!cleanWord || cleanWord.length > 160) return;
+
+  const hasExtRuntime = typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function';
+  if (!hasExtRuntime) return;
+
+  const resolvedLang = detectSpeechLanguage(cleanWord, activeLang);
+  const key = `${resolvedLang}|${cleanWord}`;
+  if (prefetchedEdgeWords.has(key)) return;
+  if (prefetchedEdgeWords.size >= 120) {
+    const first = prefetchedEdgeWords.values().next().value;
+    prefetchedEdgeWords.delete(first);
+  }
+  prefetchedEdgeWords.add(key);
+
+  const run = async () => {
+    try {
+      if (chrome.storage?.local) {
+        const cfg = await chrome.storage.local.get({ lexipro_tts_engine: 'edge' });
+        if ((cfg.lexipro_tts_engine || 'edge') !== 'edge') return;
+      }
+      chrome.runtime.sendMessage({
+        type: 'EDGE_TTS_PREFETCH',
+        text: cleanWord,
+        langHint: resolvedLang
+      }, () => { void chrome.runtime?.lastError; });
+    } catch (e) {}
+  };
+  run();
+}
 
 function detectSpeechLanguage(text, activeLang = 'en') {
   const clean = String(text || '').trim();
@@ -122,4 +155,26 @@ export function playWordAudioWithYoudao(word, activeLang = 'en', onStatusChange 
 
   playWithYoudao(cleanWord, resolvedLang, reqId, onStatusChange);
   return true;
+}
+
+export function stopWordAudio() {
+  ++playRequestId;
+  if (currentPlayingAudio) {
+    try {
+      currentPlayingAudio.pause();
+      currentPlayingAudio.currentTime = 0;
+    } catch (e) {}
+    currentPlayingAudio = null;
+  }
+  if (typeof window !== 'undefined' && window.speechSynthesis) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch (e) {}
+  }
+  const hasExtRuntime = typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function';
+  if (hasExtRuntime) {
+    try {
+      chrome.runtime.sendMessage({ type: 'EDGE_TTS_STOP' }, () => { void chrome.runtime?.lastError; });
+    } catch (e) {}
+  }
 }
