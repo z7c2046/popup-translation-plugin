@@ -368,6 +368,27 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
     assert.deepEqual(JSON.parse(JSON.stringify(savedPatches)), [{ lexipro_animal_background: 'sweet-corner' }]);
 });
 
+test('Quick Tooltip Skin Sync: Modern and Animal Island dark SVG bubble paths override yellow default and sync after mount', () => {
+    for (const [name, source] of [['content.js', contentJs], ['划词翻译+生词高亮.txt', userscript]]) {
+        assert.match(
+            source,
+            /:host\(\[data-skin="modern"\]\)\s*#imt-quick-tooltip\s+\.imt-island-shape\s+path\s*\{[\s\S]*?fill:\s*var\(--aiu-card\);[\s\S]*?stroke:\s*var\(--aiu-border\);/,
+            `${name}: modern skin must override #imt-quick-tooltip .imt-island-shape path fill and stroke via CSS`
+        );
+        assert.match(
+            source,
+            /:host\(\[data-skin="animal_island"\]\[data-theme="dark"\]\)\s*#imt-quick-tooltip\s+\.imt-island-shape\s+path\s*\{[\s\S]*?fill:\s*#2b251e;[\s\S]*?stroke:\s*#4a3f32;/,
+            `${name}: animal_island dark theme must override #imt-quick-tooltip .imt-island-shape path fill and stroke via CSS`
+        );
+        const mountSection = section(source, 'shadow.appendChild(quickTooltip);', "const header = tooltip.querySelector('#imt-header');");
+        assert.match(
+            mountSection,
+            /\bapplyUISkin\(\s*\);/,
+            `${name}: applyUISkin() must run right after mounting quickTooltip so SVG attributes match active skin immediately`
+        );
+    }
+});
+
 test('Branding Check: Dual-skin files contain zero LexiPro / Lexi Pro strings', () => {
     for (const [label, text] of [
         ['options.html', optionsHtml],

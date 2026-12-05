@@ -35,7 +35,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（70 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（71 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -88,7 +88,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 70 项自动化回归测试
+# 运行全部 71 项自动化回归测试
 npm test
 ```
 
@@ -103,6 +103,7 @@ npm test
 - **MV3 设置页跳转拦截修复**：网页划词弹窗引导配置 AI 引擎时，改为通过 Background Service Worker 的 `chrome.tabs.create` 拉起 `options.html#ai`，彻底修复 Chrome `ERR_BLOCKED_BY_CLIENT` 屏蔽报错，并为设置页补充 `hashchange` 动态切换支持。
 - **Apple HIG 无障碍与双皮肤精修**：依据 Apple Design Skill 完成全端 WCAG AA 对比度达标（≥ 4.5:1）、键盘焦点与动态减弱支持，明确区分「现代极简」（1px 微边框 + 系统无衬线 + 柔和暗色层级）与「动森小岛」（3D 触感按压 + 高对比 `#0F766E`），取消悬停自动发声并补全 AI 生成取消/重试与免责提示。
 - **微软 Edge Neural TTS 低延迟全链路优化**：实现备用 WebSocket 长连接预热、并发去重、120 条 LRU 音频缓存、`kokoro.web.js`（2MB）按需懒加载、Offscreen 5 分钟保活、MediaSource（`audio/mpeg`）边下边播以及查词/悬停静默预取。
+- **现代主题生词高亮悬停气泡皮肤修复**：为 `#imt-quick-tooltip .imt-island-shape path` 补充基础动森亮色、动森暗色与现代皮肤（深/浅自适应）的 CSS `fill` / `stroke` 规则，并在 Shadow DOM 挂载完成后立即执行 `applyUISkin()`，彻底消除未启用沉浸式悬浮球页面中现代主题下悬停生词偶尔显示动森黄色气泡的问题。
 
 ### 本次更新分文件 / 代码区块说明
 
@@ -117,4 +118,7 @@ npm test
 | **Edge TTS 合成客户端** | `Popup Translator Extension/lib/edge-tts-client.js` | **连接预热 / 并发去重 / 流式接口区块**：新增 `prewarmEdgeSocket()`（22s TTL 备用长连接 + 播后自动续热）、`inFlightSyntheses` 并发去重、`MAX_AUDIO_CACHE` 扩至 120 条，以及逐帧回调的 `streamEdgeSpeech()` / `prefetchEdgeSpeech()`。 |
 | **Offscreen 与后台调度** | `Popup Translator Extension/offscreen.js`<br>`Popup Translator Extension/background.js` | **懒加载 / MSE 流式播放 & 5 分钟保活区块**：将 2MB `kokoro.web.js` 改为 `loadKokoroModule()` 按需动态导入；`playEdgeTtsAudio()` 接入 `MediaSource`（`audio/mpeg`）首帧即播；`background.js` 将 Offscreen 闲置回收由 30 秒延至 5 分钟并新增 `EDGE_TTS_PREFETCH` / `EDGE_TTS_PREWARM` 静默通道。 |
 | **网页注入引擎** | `Popup Translator Extension/content.js` | **静默预取 & 无障碍媒体查询区块**：新增 `prefetchEdgeNeuralTTS()`，在单词胶囊、查词触发及悬停喇叭 80ms 时静默暖缓存；补齐 `:focus-visible`、`prefers-reduced-motion`（含 `typewriterReveal`）与 `prefers-reduced-transparency`。 |
-| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs` | **生产构建 & 70 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；新增 Apple HIG 无障碍/WCAG 对比度测试（4 项）与 Edge TTS Mock WebSocket 低延迟测试（3 项），全部 70 项测试通过。 |
+| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs`<br>`tests/dual-skin-theme.test.cjs` | **生产构建 & 71 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；新增 Apple HIG 无障碍/WCAG 对比度测试（4 项）、Edge TTS Mock WebSocket 低延迟测试（3 项）与生词气泡皮肤同步测试（1 项），全部 71 项测试通过。 |
+| **网页注入引擎（生词气泡皮肤修复）** | `Popup Translator Extension/content.js` | **Shadow DOM 生词气泡 SVG 皮肤 CSS 区块**：补充 `#imt-quick-tooltip .imt-island-shape path` 的基础动森亮色（`rgb(247, 243, 223)` / `#c4b89e`）、动森暗色（`#2b251e` / `#4a3f32`）与现代皮肤（`var(--aiu-card)` / `var(--aiu-border)`）CSS `fill` / `stroke` 覆盖规则。<br>**Shadow DOM 节点挂载初始化区块**：在 `shadow.appendChild(wordActionCapsule)` 之后立即调用 `applyUISkin()`，修复此前早于 `#imt-quick-tooltip` 挂载导致未启用沉浸式悬浮球页面残留动森黄色气泡 SVG 属性的问题。 |
+| **油猴单文件成品（气泡同步）** | `划词翻译+生词高亮.txt` | **油猴单文件成品构建区块**：通过 `npm run build:userscript` 重新构建，与扩展版完全同步现代主题生词气泡 CSS 规则与挂载后皮肤同步逻辑。 |
+| **双皮肤回归测试（气泡同步）** | `tests/dual-skin-theme.test.cjs` | **双皮肤回归测试区块（`Quick Tooltip Skin Sync`）**：新增第 71 项回归测试，校验扩展版与油猴版均包含现代/动森暗色气泡 SVG `fill` / `stroke` 样式规则，以及 `quickTooltip` 挂载后即时调用 `applyUISkin()`。 |

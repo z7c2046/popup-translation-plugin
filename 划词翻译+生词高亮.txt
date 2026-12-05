@@ -1480,6 +1480,11 @@
             z-index: 0 !important;
         }
 
+        #imt-quick-tooltip .imt-island-shape path {
+            fill: rgb(247, 243, 223);
+            stroke: #c4b89e;
+        }
+
         .imt-island-content {
             position: relative;
             z-index: 1;
@@ -1986,6 +1991,11 @@
             border-color: #4a3f32 !important;
         }
 
+        :host([data-skin="animal_island"][data-theme="dark"]) #imt-quick-tooltip .imt-island-shape path {
+            fill: #2b251e;
+            stroke: #4a3f32;
+        }
+
         :host([data-skin="animal_island"][data-theme="dark"]) .imt-word-action-capsule {
             background: #2a241d;
             color: #f3e7d3;
@@ -2428,6 +2438,11 @@
             filter: drop-shadow(0 8px 0 var(--modern-lip)) drop-shadow(0 16px 32px var(--aiu-shadow));
         }
 
+        :host([data-skin="modern"]) #imt-quick-tooltip .imt-island-shape path {
+            fill: var(--aiu-card);
+            stroke: var(--aiu-border);
+        }
+
         :host([data-skin="modern"]) #imt-quick-tooltip #imt-quick-header {
             background: none;
             border-bottom: 2px dashed var(--modern-divider);
@@ -2775,6 +2790,7 @@
         </button>
     `;
     shadow.appendChild(wordActionCapsule);
+    applyUISkin();
 
     const capsuleWordEl = wordActionCapsule.querySelector('#imt-capsule-word');
     const capsuleAudioBtn = wordActionCapsule.querySelector('#imt-capsule-btn-audio');
