@@ -54,26 +54,6 @@ body {
   flex: 1;
 }
 
-.brand-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(135deg, #4384EC, #2976FF);
-  color: #FFFFFF;
-  border: 1.5px solid #2976FF;
-  border-radius: 11px;
-  box-shadow: 0 3px 0 #17468A, 0 4px 10px rgba(41, 118, 255, 0.22);
-  flex-shrink: 0;
-}
-
-.brand-icon .brand-logo-svg {
-  width: 21px;
-  height: 21px;
-  display: block;
-}
-
 .brand-text {
   display: flex;
   flex-direction: column;
@@ -587,13 +567,6 @@ body[data-skin="modern"][data-theme="dark"] {
   --error-text: #FCA5A5;
 }
 
-body[data-skin="modern"] .brand-icon {
-  background: linear-gradient(135deg, #4384EC, #2976FF);
-  color: #FFFFFF;
-  border: 1.5px solid #2976FF;
-  border-radius: 11px;
-  box-shadow: 0 3px 0 var(--accent-lip), 0 4px 10px var(--accent-glow);
-}
 
 body[data-skin="modern"] .brand-name {
   background: none;
@@ -911,13 +884,6 @@ body[data-skin="animal_island"][data-animal-bg="dots-brown"] { background: radia
 body[data-skin="animal_island"][data-animal-bg="dots-warm-peach-pink"] { background: radial-gradient(circle, rgba(225, 140, 111, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px, radial-gradient(circle, rgba(255, 185, 160, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px, #fff0e8; }
 body[data-skin="animal_island"][data-animal-bg="dots-gray"] { background: radial-gradient(circle, rgba(140, 140, 140, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px, radial-gradient(circle, rgba(190, 190, 190, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px, #ffffff; }
 
-body[data-skin="animal_island"] .brand-icon {
-  background: linear-gradient(180deg, #ffe18d, #f7cd67);
-  color: #794f27;
-  border: 2px solid #d6a943;
-  border-radius: 12px;
-  box-shadow: 0 3px 0 #c69a37;
-}
 
 body[data-skin="animal_island"] .brand-name,
 body[data-skin="animal_island"] .setting-title,

@@ -129,35 +129,9 @@ header {
     gap: 12px;
 }
 
-.logo-icon {
-    width: 38px;
-    height: 38px;
-    background: var(--accent-gradient);
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 14px var(--accent-glow);
-    transition: all 0.3s ease;
-}
 
-:root[data-skin="animal-island"] .logo-icon {
-    background: #0F766E;
-    border-radius: 50%;
-    box-shadow: 0 4px 0 0 #0B5C55;
-}
 
-:root[data-skin="modern"] .logo-icon {
-    background: var(--accent-gradient);
-    border-radius: 12px;
-    box-shadow: 0 2px 8px var(--accent-glow);
-}
 
-.logo-icon svg {
-    width: 22px;
-    height: 22px;
-    fill: #ffffff;
-}
 
 .logo-text-group {
     display: flex;
@@ -2356,7 +2330,7 @@ button[class*="animal-btn"]:active:not(:disabled) {
 .variant-modern .segmented-indicator,
 :root[data-skin="modern"] .segmented-indicator {
     border-radius: 9px;
-    background: linear-gradient(180deg, #2563EB, #1D4ED8) !important;
+    background: var(--segment-fill, linear-gradient(180deg, #2563EB, #1D4ED8)) !important;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16) !important;
     border: none;
 }
@@ -2367,7 +2341,7 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 .variant-modern .segmented-tab-btn.selected,
 :root[data-skin="modern"] .segmented-tab-btn.selected {
-    color: #FFFFFF !important;
+    color: var(--segment-ink, #FFFFFF) !important;
     font-weight: 700;
 }
 
@@ -2767,3 +2741,53 @@ summary:focus-visible {
         outline-offset: 2px !important;
     }
 }
+:root[data-skin="mono"] .app-container { background: var(--pt-window); }
+:root[data-skin="mono"] .segmented-control-track {
+    border: 1px solid var(--pt-edge);
+    background: var(--pt-control);
+    box-shadow: none;
+}
+:root[data-skin="mono"] .variant-modern { --segment-fill: var(--pt-selected); --segment-ink: var(--pt-accent-ink); }
+:root[data-skin="mono"] .segmented-tab-btn { color: var(--pt-secondary); }
+
+:root[data-skin="mono"] :is(.btn-translate, .btn-save-settings, .sheet-btn.primary, .tooltip-btn-translate) {
+    background: var(--pt-strong);
+    color: var(--pt-on-strong);
+    border-color: var(--pt-edge);
+}
+:root[data-skin="mono"] .indicator-dot { background: var(--pt-accent); box-shadow: none; }
+:root[data-skin="mono"] :is(.empty-icon-wrap, .typing-badge, .typing-skip-btn, .imt-speaker) {
+    color: var(--pt-accent-ink);
+    background: var(--pt-tint);
+    border-color: var(--pt-line);
+}
+:root[data-skin="mono"] :is(.form-input, .icon-btn, .action-chip, .tool-btn, .empty-example-btn, .tooltip-btn-speak) {
+    background: var(--pt-control);
+    border: 1px solid var(--pt-edge);
+    color: var(--pt-secondary);
+}
+:root[data-skin="mono"] :is(.icon-btn, .action-chip, .empty-example-btn, .tool-btn):hover {
+    background: var(--pt-hover);
+    color: var(--pt-text);
+}
+:root[data-skin="mono"] .word-tooltip-content {
+    background: var(--pt-float);
+    color: var(--pt-text);
+    border-color: var(--pt-edge);
+    box-shadow: none;
+}
+:root[data-skin="mono"] .tooltip-arrow::after { background: var(--pt-float); border-color: var(--pt-edge); }
+
+:root[data-skin="mono"][data-theme="light"] { color-scheme: light; }
+:root[data-skin="mono"][data-theme="dark"] { color-scheme: dark; }
+:root[data-skin="mono"] :focus-visible { outline-color: var(--pt-accent-ink); }
+
+:root[data-skin="mono"] :is(.input-card, .result-card, .settings-sheet, .sheet-close-btn, .btn-translate, .btn-save-settings, .action-chip) { box-shadow: none; }
+:root[data-skin="mono"] :is(.clickable-word:hover, .dict-pron-value, .favorite-star-btn, .btn-renew-kimi) {
+    color: var(--pt-text); background: var(--pt-control); border-color: var(--pt-edge);
+}
+:root[data-skin="mono"] .favorite-star-btn.favorited { color: var(--pt-on-strong); background: var(--pt-strong); }
+:root[data-skin="mono"] .segmented-control-track,
+:root[data-skin="mono"] .segmented-inner-box,
+:root[data-skin="mono"] .segmented-indicator { border-radius: 999px; }
+:root[data-skin="mono"] .word-tooltip-content { backdrop-filter: none; }

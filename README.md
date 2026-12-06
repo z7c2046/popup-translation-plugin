@@ -2,6 +2,8 @@
 
 集 **Chrome Extension (Manifest V3)**、**内置独立 AI 翻译工作台 (`translator-workbench`)** 与 **单文件全功能油猴脚本 (`划词翻译+生词高亮.txt`)** 于一体的双语阅读、划词词典、全页沉浸式翻译与生词管理体系。
 
+在扩展弹窗的「显示与外观 → 界面视觉皮肤」可选择「黑白极简」。这套外观使用黑白纯色、细分隔线和灰阶控件，可在「阅读与外观」中切换浅色、深色或跟随系统，与「现代极简」共用明暗偏好。[查看明暗外观对照](docs/mono-preview.png)
+
 ---
 
 ## 目录架构大纲
@@ -22,7 +24,7 @@ Popup Translator Extension/            # Chrome 扩展完整可加载发布包�
 translator-workbench/                  # 内置 AI 翻译工作台源码工程（React + Vite）
 ├── vite.config.js                     # Vite 构建配置（输出至 ../Popup Translator Extension/translator）
 ├── index.html                         # MV3 CSP 合规页面骨架
-├── src/                               # 工作台源码（App、组件库、Edge TTS / Notion / LLM 直连服务与双皮肤 Token）
+├── src/                               # 工作台源码（App、组件库、Edge TTS / Notion / LLM 直连服务与主题 Token）
 └── api/                               # Serverless 代理示例（可选独立网页部署用）
 
 userscript/                            # 油猴单文件版增强源码与合成器
@@ -35,7 +37,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（71 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（75 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -88,7 +90,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 71 项自动化回归测试
+# 运行全部 75 项自动化回归测试
 npm test
 ```
 
@@ -104,6 +106,8 @@ npm test
 - **Apple HIG 无障碍与双皮肤精修**：依据 Apple Design Skill 完成全端 WCAG AA 对比度达标（≥ 4.5:1）、键盘焦点与动态减弱支持，明确区分「现代极简」（1px 微边框 + 系统无衬线 + 柔和暗色层级）与「动森小岛」（3D 触感按压 + 高对比 `#0F766E`），取消悬停自动发声并补全 AI 生成取消/重试与免责提示。
 - **微软 Edge Neural TTS 低延迟全链路优化**：实现备用 WebSocket 长连接预热、并发去重、120 条 LRU 音频缓存、`kokoro.web.js`（2MB）按需懒加载、Offscreen 5 分钟保活、MediaSource（`audio/mpeg`）边下边播以及查词/悬停静默预取。
 - **现代主题生词高亮悬停气泡皮肤修复**：为 `#imt-quick-tooltip .imt-island-shape path` 补充基础动森亮色、动森暗色与现代皮肤（深/浅自适应）的 CSS `fill` / `stroke` 规则，并在 Shadow DOM 挂载完成后立即执行 `applyUISkin()`，彻底消除未启用沉浸式悬浮球页面中现代主题下悬停生词偶尔显示动森黄色气泡的问题。
+- **黑白极简 (`mono`) 皮肤与全新品牌图标**：新增黑白极简纯色灰阶视觉皮肤（支持浅色/深色/跟随系统），全端同步品牌矢量与单色图标（扩展弹窗、设置页、网页悬浮球、工作台与油猴控制中心），并附带明暗视觉核对文档（`design-qa.md` 与 `docs/mono-preview.png`）。
+- **生词高亮颜色独立设置与自定义调色板**：新增独立的 `lexipro_vocab_highlight_color` 设置（默认跟随皮肤），支持 7 组精选预设、系统取色器与十六进制色值自定义，并在明暗模式下自动生成满足 WCAG ≥ 4.5:1 对比度的柔和渐变高亮（零排版偏移），实现扩展设置页（含实时排版预览）、网页划词弹窗内置设置与油猴控制中心全端热同步。
 
 ### 本次更新分文件 / 代码区块说明
 
@@ -118,7 +122,13 @@ npm test
 | **Edge TTS 合成客户端** | `Popup Translator Extension/lib/edge-tts-client.js` | **连接预热 / 并发去重 / 流式接口区块**：新增 `prewarmEdgeSocket()`（22s TTL 备用长连接 + 播后自动续热）、`inFlightSyntheses` 并发去重、`MAX_AUDIO_CACHE` 扩至 120 条，以及逐帧回调的 `streamEdgeSpeech()` / `prefetchEdgeSpeech()`。 |
 | **Offscreen 与后台调度** | `Popup Translator Extension/offscreen.js`<br>`Popup Translator Extension/background.js` | **懒加载 / MSE 流式播放 & 5 分钟保活区块**：将 2MB `kokoro.web.js` 改为 `loadKokoroModule()` 按需动态导入；`playEdgeTtsAudio()` 接入 `MediaSource`（`audio/mpeg`）首帧即播；`background.js` 将 Offscreen 闲置回收由 30 秒延至 5 分钟并新增 `EDGE_TTS_PREFETCH` / `EDGE_TTS_PREWARM` 静默通道。 |
 | **网页注入引擎** | `Popup Translator Extension/content.js` | **静默预取 & 无障碍媒体查询区块**：新增 `prefetchEdgeNeuralTTS()`，在单词胶囊、查词触发及悬停喇叭 80ms 时静默暖缓存；补齐 `:focus-visible`、`prefers-reduced-motion`（含 `typewriterReveal`）与 `prefers-reduced-transparency`。 |
-| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs`<br>`tests/dual-skin-theme.test.cjs` | **生产构建 & 71 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；新增 Apple HIG 无障碍/WCAG 对比度测试（4 项）、Edge TTS Mock WebSocket 低延迟测试（3 项）与生词气泡皮肤同步测试（1 项），全部 71 项测试通过。 |
+| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs`<br>`tests/dual-skin-theme.test.cjs`<br>`tests/vocab-highlight-color.test.cjs` | **生产构建 & 75 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；累计通过全部 75 项自动化回归测试（涵盖 Apple HIG 无障碍、Edge TTS 低延迟、生词气泡皮肤同步及生词高亮自定义配色）。 |
 | **网页注入引擎（生词气泡皮肤修复）** | `Popup Translator Extension/content.js` | **Shadow DOM 生词气泡 SVG 皮肤 CSS 区块**：补充 `#imt-quick-tooltip .imt-island-shape path` 的基础动森亮色（`rgb(247, 243, 223)` / `#c4b89e`）、动森暗色（`#2b251e` / `#4a3f32`）与现代皮肤（`var(--aiu-card)` / `var(--aiu-border)`）CSS `fill` / `stroke` 覆盖规则。<br>**Shadow DOM 节点挂载初始化区块**：在 `shadow.appendChild(wordActionCapsule)` 之后立即调用 `applyUISkin()`，修复此前早于 `#imt-quick-tooltip` 挂载导致未启用沉浸式悬浮球页面残留动森黄色气泡 SVG 属性的问题。 |
 | **油猴单文件成品（气泡同步）** | `划词翻译+生词高亮.txt` | **油猴单文件成品构建区块**：通过 `npm run build:userscript` 重新构建，与扩展版完全同步现代主题生词气泡 CSS 规则与挂载后皮肤同步逻辑。 |
 | **双皮肤回归测试（气泡同步）** | `tests/dual-skin-theme.test.cjs` | **双皮肤回归测试区块（`Quick Tooltip Skin Sync`）**：新增第 71 项回归测试，校验扩展版与油猴版均包含现代/动森暗色气泡 SVG `fill` / `stroke` 样式规则，以及 `quickTooltip` 挂载后即时调用 `applyUISkin()`。 |
+| **黑白极简皮肤资产与品牌图标** | `Popup Translator Extension/assets/mono-palette.css`<br>`Popup Translator Extension/assets/mono.css`<br>`Popup Translator Extension/assets/brand.svg`<br>`Popup Translator Extension/assets/brand-ink.png`<br>`Popup Translator Extension/icons/icon*.png`<br>`Popup Translator Extension/manifest.json`<br>`design-qa.md`<br>`docs/mono-preview.png` | **调色板 Token & 品牌图标资产区块**：建立 `--pt-bg` / `--pt-window` / `--pt-card` / `--pt-edge` 等黑白灰阶明暗双态 Token 与设置页列表布局样式；更新矢量与多尺寸图标并在 `manifest.json` 放行 `assets/mono-palette.css` 等 Web 可访问资源；补充黑白极简明暗视觉核对报告 `design-qa.md` 与预览对比图 `docs/mono-preview.png`。 |
+| **工作台与弹窗（黑白极简适配）** | `translator-workbench/index.html`<br>`translator-workbench/src/*`<br>`Popup Translator Extension/translator/*`<br>`Popup Translator Extension/popup.html`<br>`Popup Translator Extension/popup.css`<br>`Popup Translator Extension/popup.js` | **工作台与弹窗皮肤联动区块**：在 `themeInit.js`、`variables.css`、`components.css`、`App.jsx`、`Header.jsx`、`SettingsModal.jsx` 与编译产物 `translator/` 中接入 `mono`（黑白极简）皮肤及无闪烁启动初始化；在 `popup.html/.css/.js` 增加黑白极简皮肤选项与浅色主题同步，移除旧内联矢量并统一品牌标识。 |
+| **网页注入引擎（生词高亮独立配色 & 黑白极简）** | `Popup Translator Extension/content.js` | **纯色值规范化与 WCAG 调色板区块**：在皮肤归一化区块新增 `VOCAB_HIGHLIGHT_PRESETS`、`normalizeVocabHighlightColor()` 与 `buildVocabHighlightPalette()`，支持 `#RGB`/`#RRGGBB` 规范化及明暗自适应 ≥ 4.5:1 高对比配色计算。<br>**页面高亮覆盖 & 热同步区块**：在主页面注入 CSS 末尾新增 `[data-lexipro-highlight-custom="true"]` 与 `--pt-vocab-hl-*` 覆盖规则（保持 `border: none` 与 `box-shadow: inset` 零偏移），补充 `applyVocabHighlightColor()`、划词弹窗设置面板色板/取色器 `#imt-highlight-color-group` 与 `chrome.storage` 热重载，并完整接入 `mono` 黑白极简 Shadow DOM 样式。 |
+| **扩展选项页（生词高亮色板 & 实时预览）** | `Popup Translator Extension/options.html`<br>`Popup Translator Extension/options.css`<br>`Popup Translator Extension/options.js`<br>`Popup Translator Extension/assets/mono.css` | **高自由度配色控件区块**：在「阅读与外观」新增 `#vocab-highlight-color-group`，集成「跟随皮肤 + 7 组预设」圆形单选色板、原生取色器 `#vocab-highlight-color-picker`、十六进制输入框 `#vocab-highlight-hex-input` 与「恢复默认」按钮。<br>**实时预览与表单同步区块**：在 `options.js` 的 `updatePreview()` 底部新增实时 `.preview-hl-bar` 生词样例预览并接通自动保存/全量保存/重置与跨端监听；在 `mono.css` 补充 `#vocab-highlight-color-group` 分隔行样式。 |
+| **油猴构建器、控制中心与单文件成品** | `userscript/build-userscript.cjs`<br>`userscript/control-center.js`<br>`划词翻译+生词高亮.txt` | **打包内联 & 控制中心色板区块**：`build-userscript.cjs` 自动内联 `mono-palette.css` 并对齐黑白极简资源；`control-center.js` 在「当前网站 -> 呈现样式与视觉皮肤」新增预设色板、`#us-cc-highlight-picker`、`#us-cc-highlight-hex` 与 `#us-cc-highlight-preview`；重新合成 `划词翻译+生词高亮.txt`。 |
+| **自动化回归测试（生词高亮配色）** | `tests/vocab-highlight-color.test.cjs`<br>`tests/dual-skin-theme.test.cjs` | **高亮配色与对比度测试区块**：新增 4 项专项回归测试（色值规范化与明暗模式 WCAG ≥ 4.5:1 对比度、设置页 UI/实时预览接线、内容脚本/油猴控制中心 CSS 覆盖与热同步、零违规品牌守卫），并同步调整 `dual-skin-theme.test.cjs` 中的 `mono` 皮肤兼容校验。 |

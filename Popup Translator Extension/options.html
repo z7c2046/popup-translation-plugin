@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Popup Translation - 选项页</title>
   <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="assets/mono.css">
+  <link rel="icon" href="icons/icon128.png">
 </head>
 <body>
   <div class="page-backdrop">
@@ -12,15 +14,7 @@
       <!-- 左侧导航侧边栏 -->
       <aside class="sidebar" aria-label="设置导航">
         <div class="sidebar-brand">
-          <span class="brand-icon" aria-hidden="true">
-            <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" fill="currentColor" fill-opacity="0.14"/>
-              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <path d="M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M9.1 10.3H14.7M11.9 8.6V10.3M10.1 10.5C10.55 12.35 11.85 13.7 13.85 14.5M13.7 10.5C13.25 12.35 11.95 13.7 9.95 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M18.3 2.5L19.1 4.6L21.2 5.4L19.1 6.2L18.3 8.3L17.5 6.2L15.4 5.4L17.5 4.6Z" fill="currentColor"/>
-            </svg>
-          </span>
+          <img class="sidebar-monogram" src="assets/brand-ink.png" width="34" height="34" alt="">
           <div class="brand-info">
             <h1>Popup Translation</h1>
           </div>
@@ -89,7 +83,7 @@
         <header class="workspace-topbar">
           <div class="topbar-heading">
             <h2 id="active-panel-title" class="topbar-title">阅读与外观</h2>
-            <p id="panel-subtitle" class="topbar-subtitle">设置译文的呈现方式、划词交互触发策略与界面双皮肤外观。</p>
+            <p id="panel-subtitle" class="topbar-subtitle">设置译文的呈现方式、划词交互触发策略与界面外观。</p>
           </div>
           <div class="topbar-actions">
             <span id="save-msg" class="save-msg" aria-live="polite"></span>
@@ -119,7 +113,7 @@
 
         <main class="workspace-body">
           <!-- 1. 阅读与外观 -->
-          <section class="settings-panel is-active" id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" data-title="阅读与外观" data-subtitle="设置译文的呈现方式、划词交互触发策略与界面双皮肤外观。">
+          <section class="settings-panel is-active" id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" data-title="阅读与外观" data-subtitle="设置译文的呈现方式、划词交互触发策略与界面外观。">
             <div class="card">
               <div class="card-section">
                 <h3 class="card-title">
@@ -130,28 +124,30 @@
                   <span>划词与快捷键交互</span>
                 </h3>
 
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="selection-trigger-select">划词触发方式</label>
-                    <select id="selection-trigger-select" class="form-control">
-                      <option value="click">点击小图标触发 (默认 · 防误触)</option>
-                      <option value="hover">鼠标移入小图标自动触发</option>
-                      <option value="direct">划词松手立即弹出译文</option>
-                      <option value="alt_select">仅按住 Alt 键划词时触发 (写代码推荐)</option>
-                    </select>
+                <div class="reading-rows">
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label for="selection-trigger-select">划词触发方式</label>
+                      <select id="selection-trigger-select" class="form-control">
+                        <option value="click">点击小图标触发 (默认 · 防误触)</option>
+                        <option value="hover">鼠标移入小图标自动触发</option>
+                        <option value="direct">划词松手立即弹出译文</option>
+                        <option value="alt_select">仅按住 Alt 键划词时触发 (写代码推荐)</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="chinese-selection-select">中文划词中译英策略</label>
+                      <select id="chinese-selection-select" class="form-control">
+                        <option value="word_only">仅单个中文词语触发中译英 (推荐)</option>
+                        <option value="always">任意中文词句均可划词英译</option>
+                        <option value="off">关闭中文划词 (仅响应外文选区)</option>
+                      </select>
+                    </div>
                   </div>
 
-                  <div class="form-group">
-                    <label for="chinese-selection-select">中文划词中译英策略</label>
-                    <select id="chinese-selection-select" class="form-control">
-                      <option value="word_only">仅单个中文词语触发中译英 (推荐)</option>
-                      <option value="always">任意中文词句均可划词英译</option>
-                      <option value="off">关闭中文划词 (仅响应外文选区)</option>
-                    </select>
-                  </div>
+                  <p class="field-hint">支持按 <code>Esc</code> 快速关闭查词弹窗、按 <code>Alt+T</code> 一键开启或切换全页双语翻译，以及在任意输入框连敲 3 次空格将输入内容双向互译。</p>
                 </div>
-
-                <p class="field-hint">支持按 <code>Esc</code> 快速关闭查词弹窗、按 <code>Alt+T</code> 一键开启或切换全页双语翻译，以及在任意输入框连敲 3 次空格将输入内容双向互译。</p>
               </div>
 
               <div class="card-divider"></div>
@@ -165,58 +161,78 @@
                   <span>阅读呈现与视觉皮肤</span>
                 </h3>
 
-                <div class="form-grid-2">
-                  <div class="form-group">
-                    <label for="site-style-select">呈现模式</label>
-                    <select id="site-style-select" class="form-control">
-                      <option value="replace">中文阅读 (原生排版)</option>
-                      <option value="underline">双语对照 (左导引线防串行)</option>
-                      <option value="card">译文卡片 (自适应网页底色)</option>
-                    </select>
+                <div class="reading-rows">
+                  <div class="form-grid-2">
+                    <div class="form-group">
+                      <label for="site-style-select">呈现模式</label>
+                      <select id="site-style-select" class="form-control">
+                        <option value="replace">中文阅读 (原生排版)</option>
+                        <option value="underline">双语对照 (左导引线防串行)</option>
+                        <option value="card">译文卡片 (自适应网页底色)</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="ui-theme-select">界面视觉皮肤</label>
+                      <select id="ui-theme-select" class="form-control">
+                        <option value="modern">现代极简 (扁平微边框)</option>
+                        <option value="mono">黑白极简</option>
+                        <option value="animal_island">动森经典 (3D 触感按键)</option>
+                      </select>
+                    </div>
                   </div>
 
-                  <div class="form-group">
-                    <label for="ui-theme-select">界面视觉皮肤</label>
-                    <select id="ui-theme-select" class="form-control">
-                      <option value="modern">现代极简 (扁平微边框)</option>
-                      <option value="animal_island">动森经典 (3D 触感按键)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- 现代极简色彩模式开关（仅 modern 皮肤显示） -->
-                <div class="skin-subpanel" id="modern-color-mode-group" style="margin-top: 16px;">
-                  <div class="label-between" style="margin-bottom: 8px;">
-                    <label>色彩外观</label>
-                  </div>
-                  <div class="segmented-control-track" id="modern-color-mode-control" role="radiogroup" aria-label="现代极简色彩模式">
-                    <div class="segmented-indicator" id="modern-color-indicator"></div>
-                    <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-mode="auto">跟随系统</button>
-                    <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-mode="light">浅色模式</button>
-                    <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-mode="dark">深色模式</button>
-                  </div>
-                </div>
-
-                <!-- 动森昼夜模式开关与背景壁纸选择器（仅 animal_island 皮肤显示） -->
-                <div class="skin-subpanel" id="animal-bg-group" style="display: none; margin-top: 18px;">
-                  <div class="form-group" style="margin-bottom: 16px;">
+                  <!-- 色彩外观模式开关（现代极简与黑白极简共用） -->
+                  <div class="skin-subpanel" id="modern-color-mode-group" style="margin-top: 16px;">
                     <div class="label-between" style="margin-bottom: 8px;">
-                      <label>岛屿昼夜氛围</label>
+                      <label>色彩外观</label>
                     </div>
-                    <div class="segmented-control-track" id="animal-color-mode-control" role="radiogroup" aria-label="动森昼夜色彩模式">
-                      <div class="segmented-indicator" id="animal-color-indicator"></div>
-                      <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-animal-mode="light">晴空昼色</button>
-                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="dark">露营星夜</button>
-                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="auto">跟随系统</button>
+                    <div class="segmented-control-track" id="modern-color-mode-control" role="radiogroup" aria-label="色彩外观模式">
+                      <div class="segmented-indicator" id="modern-color-indicator"></div>
+                      <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-mode="auto">跟随系统</button>
+                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-mode="light">浅色模式</button>
+                      <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-mode="dark">深色模式</button>
                     </div>
                   </div>
 
-                  <div id="animal-wallpaper-subbox">
-                    <div class="label-between" style="margin-bottom: 10px;">
-                      <label>背景壁纸</label>
-                      <span id="animal-bg-current-badge" class="aiu-bg-current-badge">奶油色波点</span>
+                  <!-- 动森昼夜模式开关与背景壁纸选择器（仅 animal_island 皮肤显示） -->
+                  <div class="skin-subpanel" id="animal-bg-group" style="display: none; margin-top: 18px;">
+                    <div class="form-group" style="margin-bottom: 16px;">
+                      <div class="label-between" style="margin-bottom: 8px;">
+                        <label>岛屿昼夜氛围</label>
+                      </div>
+                      <div class="segmented-control-track" id="animal-color-mode-control" role="radiogroup" aria-label="动森昼夜色彩模式">
+                        <div class="segmented-indicator" id="animal-color-indicator"></div>
+                        <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-animal-mode="light">晴空昼色</button>
+                        <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="dark">露营星夜</button>
+                        <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="auto">跟随系统</button>
+                      </div>
                     </div>
-                    <div class="aiu-bg-picker-grid" id="animal-bg-grid" role="radiogroup" aria-label="动森背景壁纸"></div>
+
+                    <div id="animal-wallpaper-subbox">
+                      <div class="label-between" style="margin-bottom: 10px;">
+                        <label>背景壁纸</label>
+                        <span id="animal-bg-current-badge" class="aiu-bg-current-badge">奶油色波点</span>
+                      </div>
+                      <div class="aiu-bg-picker-grid" id="animal-bg-grid" role="radiogroup" aria-label="动森背景壁纸"></div>
+                    </div>
+                  </div>
+
+                  <!-- 生词高亮独立配色设置（独立于界面皮肤，支持预设与任意自定义色值） -->
+                  <div class="skin-subpanel vocab-highlight-color-group" id="vocab-highlight-color-group" style="margin-top: 16px;">
+                    <div class="label-between" style="margin-bottom: 10px;">
+                      <label for="vocab-highlight-hex-input">生词高亮颜色</label>
+                      <span id="vocab-highlight-color-badge" class="hl-color-badge">跟随皮肤</span>
+                    </div>
+                    <div class="hl-color-controls">
+                      <div class="hl-swatch-list" id="vocab-highlight-swatches" role="radiogroup" aria-label="生词高亮颜色预设"></div>
+                      <div class="hl-custom-picker-wrap">
+                        <input type="color" id="vocab-highlight-color-picker" class="hl-color-picker" value="#F59E0B" aria-label="选择自定义生词高亮颜色">
+                        <input type="text" id="vocab-highlight-hex-input" class="form-control mono-input hl-hex-input" maxlength="7" placeholder="#F59E0B" aria-label="自定义颜色十六进制值">
+                        <button type="button" id="btn-reset-highlight-color" class="btn btn-compact btn-secondary">恢复默认</button>
+                      </div>
+                    </div>
+                    <p class="field-hint" style="margin-top: 8px;">支持单独固定网页生词高亮底色并自动适配深浅模式文字对比度，或恢复「跟随皮肤」。</p>
                   </div>
                 </div>
               </div>

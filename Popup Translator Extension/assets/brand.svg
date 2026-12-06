@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <title>Popup Translation</title>
+  <rect width="64" height="64" rx="17" fill="#000"/>
+  <g fill="#fff">
+    <path d="M12 30c0-10 7-17 18-18v7c-5 1-8 4-9 8h9v13H17a5 5 0 0 1-5-5z"/>
+    <path d="M52 34c0 10-7 17-18 18v-7c5-1 8-4 9-8h-9V24h13a5 5 0 0 1 5 5z"/>
+  </g>
+</svg>

@@ -8,6 +8,7 @@ const DEFAULT_CONFIG = {
   lexipro_modern_color_mode: 'auto',
   lexipro_animal_color_mode: 'light',
   lexipro_animal_background: 'default',
+  lexipro_vocab_highlight_color: 'theme',
   lexipro_selection_trigger_mode: 'click',
   lexipro_chinese_selection_mode: 'word_only',
   lexipro_llm_provider: 'siliconflow',
@@ -54,7 +55,8 @@ const ANIMAL_BACKGROUNDS = [
 ];
 
 function normalizeUiSkin(val) {
-  if (val === 'animal_island') return 'animal_island';
+  if (val === 'amber') return 'mono';
+  if (val === 'animal_island' || val === 'mono') return val;
   if (val === 'market_desk' || val === 'modern' || !val) return 'modern';
   return 'modern';
 }
@@ -85,6 +87,86 @@ function normalizeSelectionTriggerMode(val) {
 function normalizeChineseSelectionMode(val) {
   if (val === 'off' || val === 'always') return val;
   return 'word_only';
+}
+
+const VOCAB_HIGHLIGHT_PRESETS = [
+  { id: 'theme', label: '跟随皮肤' },
+  { id: '#F59E0B', label: '琥珀黄' },
+  { id: '#3B82F6', label: '晴空蓝' },
+  { id: '#10B981', label: '翡翠绿' },
+  { id: '#EC4899', label: '樱花粉' },
+  { id: '#8B5CF6', label: '薰衣草紫' },
+  { id: '#F97316', label: '暖橘橙' },
+  { id: '#06B6D4', label: '湖水青' }
+];
+
+function normalizeVocabHighlightColor(val) {
+  if (val === undefined || val === null) return 'theme';
+  const raw = String(val).trim();
+  if (!raw || /^(theme|default|auto)$/i.test(raw)) return 'theme';
+  const cleaned = raw.startsWith('#') ? raw.slice(1) : raw;
+  if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+    return `#${cleaned.split('').map(c => c + c).join('').toUpperCase()}`;
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return `#${cleaned.toUpperCase()}`;
+  }
+  return 'theme';
+}
+
+function buildVocabHighlightPalette(hex, isDark = false) {
+  const normalized = normalizeVocabHighlightColor(hex);
+  if (normalized === 'theme') return null;
+  const r = parseInt(normalized.slice(1, 3), 16);
+  const g = parseInt(normalized.slice(3, 5), 16);
+  const b = parseInt(normalized.slice(5, 7), 16);
+
+  const toHex = (c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0');
+  const rgbHex = (rgb) => `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+  const mix = (a, target, t) => [
+    a[0] + (target[0] - a[0]) * t,
+    a[1] + (target[1] - a[1]) * t,
+    a[2] + (target[2] - a[2]) * t
+  ];
+  const linearize = (ch) => {
+    const s = ch / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  const lum = (rgb) => 0.2126 * linearize(rgb[0]) + 0.7152 * linearize(rgb[1]) + 0.0722 * linearize(rgb[2]);
+  const contrast = (c1, c2) => {
+    const l1 = lum(c1);
+    const l2 = lum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  const base = [r, g, b];
+  const surface = isDark ? [24, 24, 27] : [255, 255, 255];
+  const bgTop = isDark ? mix(base, surface, 0.72) : mix(base, surface, 0.84);
+  const bgBottom = isDark ? mix(base, surface, 0.80) : mix(base, surface, 0.72);
+  const hoverTop = isDark ? mix(base, surface, 0.64) : mix(base, surface, 0.76);
+  const hoverBottom = isDark ? mix(base, surface, 0.72) : mix(base, surface, 0.62);
+
+  const bgCheck = mix(bgTop, bgBottom, 0.5);
+  const textAnchor = isDark ? [255, 255, 255] : [15, 23, 42];
+  let textRgb = mix(base, textAnchor, isDark ? 0.62 : 0.60);
+  for (let step = 0.68; step <= 1.0 && contrast(textRgb, bgCheck) < 4.55; step += 0.04) {
+    textRgb = mix(base, textAnchor, Math.min(1, step));
+  }
+  if (contrast(textRgb, bgCheck) < 4.5) {
+    textRgb = textAnchor;
+  }
+
+  const underlineRgb = isDark ? mix(base, [255, 255, 255], 0.14) : mix(base, [15, 23, 42], 0.18);
+  const hoverUnderlineRgb = isDark ? mix(base, [255, 255, 255], 0.28) : mix(base, [15, 23, 42], 0.30);
+
+  return {
+    hex: normalized,
+    bg: `linear-gradient(180deg, ${rgbHex(bgTop)}, ${rgbHex(bgBottom)})`,
+    hoverBg: `linear-gradient(180deg, ${rgbHex(hoverTop)}, ${rgbHex(hoverBottom)})`,
+    text: rgbHex(textRgb),
+    shadow: `inset 0 0 0 1px rgba(${r}, ${g}, ${b}, ${isDark ? '0.52' : '0.48'}), inset 0 -2px 0 ${rgbHex(underlineRgb)}`,
+    hoverShadow: `inset 0 0 0 1px rgba(${r}, ${g}, ${b}, ${isDark ? '0.85' : '0.82'}), inset 0 -2px 0 ${rgbHex(hoverUnderlineRgb)}`
+  };
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -149,6 +231,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const animalWallpaperSubbox = document.getElementById('animal-wallpaper-subbox');
   const animalBgGrid = document.getElementById('animal-bg-grid');
   const animalBgCurrentBadge = document.getElementById('animal-bg-current-badge');
+  const vocabHighlightSwatches = document.getElementById('vocab-highlight-swatches');
+  const vocabHighlightColorPicker = document.getElementById('vocab-highlight-color-picker');
+  const vocabHighlightHexInput = document.getElementById('vocab-highlight-hex-input');
+  const vocabHighlightColorBadge = document.getElementById('vocab-highlight-color-badge');
+  const btnResetHighlightColor = document.getElementById('btn-reset-highlight-color');
   const activePanelTitle = document.getElementById('active-panel-title');
   const panelSubtitle = document.getElementById('panel-subtitle');
   const adminShell = document.querySelector('.admin-shell');
@@ -166,6 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentColorMode = 'auto';
   let currentAnimalColorMode = 'light';
   let currentAnimalBg = 'default';
+  let currentVocabHighlightColor = 'theme';
   let hasUnsavedTextEdits = false;
   let saveMsgTimer = null;
 
@@ -261,7 +349,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function applySkinToDocument() {
     const skin = normalizeUiSkin(themeSelect ? themeSelect.value : 'modern');
     const effAnimalMode = typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light';
-    const resolvedTheme = skin === 'modern'
+    const resolvedTheme = skin !== 'animal_island'
       ? resolveModernTheme(currentColorMode)
       : resolveModernTheme(effAnimalMode);
 
@@ -277,7 +365,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (modernColorModeGroup) {
-      modernColorModeGroup.style.display = skin === 'modern' ? 'block' : 'none';
+      modernColorModeGroup.style.display = skin !== 'animal_island' ? 'block' : 'none';
     }
     if (animalBgGroup) {
       animalBgGroup.style.display = skin === 'animal_island' ? 'block' : 'none';
@@ -593,10 +681,113 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   loadLocalVocabFromRaw(stored.lexipro_notion_data_v5);
   renderAnimalBgPicker();
+  renderVocabHighlightColorPicker();
   fillForm(stored);
   renderLocalVocabManager();
   syncOnboardingBanner();
   updatePreview();
+
+  function syncVocabHighlightColorUI() {
+    const normalized = normalizeVocabHighlightColor(currentVocabHighlightColor);
+    currentVocabHighlightColor = normalized;
+    const presetMeta = VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === normalized);
+    if (vocabHighlightColorBadge) {
+      vocabHighlightColorBadge.textContent = presetMeta ? presetMeta.label : normalized;
+    }
+    if (vocabHighlightColorPicker) {
+      const pickerVal = normalized === 'theme' ? '#F59E0B' : normalized;
+      if (vocabHighlightColorPicker.value.toUpperCase() !== pickerVal) {
+        vocabHighlightColorPicker.value = pickerVal;
+      }
+    }
+    if (vocabHighlightHexInput && document.activeElement !== vocabHighlightHexInput) {
+      vocabHighlightHexInput.value = normalized === 'theme' ? '' : normalized;
+    }
+    if (vocabHighlightSwatches) {
+      vocabHighlightSwatches.querySelectorAll('.hl-swatch-btn').forEach((btn) => {
+        const active = btn.dataset.color === normalized;
+        btn.classList.toggle('is-selected', active);
+        btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      });
+    }
+  }
+
+  function renderVocabHighlightColorPicker() {
+    if (!vocabHighlightSwatches) return;
+    vocabHighlightSwatches.innerHTML = '';
+    VOCAB_HIGHLIGHT_PRESETS.forEach((preset) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hl-swatch-btn${preset.id === 'theme' ? ' hl-swatch-theme' : ''}`;
+      btn.dataset.color = preset.id;
+      btn.title = preset.label;
+      btn.setAttribute('aria-label', preset.label);
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', currentVocabHighlightColor === preset.id ? 'true' : 'false');
+      if (preset.id === 'theme') {
+        btn.textContent = preset.label;
+      } else {
+        btn.style.background = preset.id;
+      }
+      if (currentVocabHighlightColor === preset.id) {
+        btn.classList.add('is-selected');
+      }
+      btn.addEventListener('click', async () => {
+        currentVocabHighlightColor = normalizeVocabHighlightColor(preset.id);
+        syncVocabHighlightColorUI();
+        updatePreview();
+        await saveStoragePatch({ lexipro_vocab_highlight_color: currentVocabHighlightColor });
+        showSaveFeedback('● 已自动保存');
+      });
+      vocabHighlightSwatches.appendChild(btn);
+    });
+  }
+
+  vocabHighlightColorPicker?.addEventListener('input', () => {
+    currentVocabHighlightColor = normalizeVocabHighlightColor(vocabHighlightColorPicker.value);
+    syncVocabHighlightColorUI();
+    updatePreview();
+  });
+
+  vocabHighlightColorPicker?.addEventListener('change', async () => {
+    currentVocabHighlightColor = normalizeVocabHighlightColor(vocabHighlightColorPicker.value);
+    syncVocabHighlightColorUI();
+    updatePreview();
+    await saveStoragePatch({ lexipro_vocab_highlight_color: currentVocabHighlightColor });
+    showSaveFeedback('● 已自动保存');
+  });
+
+  vocabHighlightHexInput?.addEventListener('input', async () => {
+    const raw = vocabHighlightHexInput.value.trim();
+    if (!raw) {
+      currentVocabHighlightColor = 'theme';
+      syncVocabHighlightColorUI();
+      updatePreview();
+      await saveStoragePatch({ lexipro_vocab_highlight_color: 'theme' });
+      showSaveFeedback('● 已自动保存');
+      return;
+    }
+    const clean = raw.startsWith('#') ? raw.slice(1) : raw;
+    if (/^[0-9a-fA-F]{3}$/.test(clean) || /^[0-9a-fA-F]{6}$/.test(clean)) {
+      currentVocabHighlightColor = normalizeVocabHighlightColor(raw);
+      syncVocabHighlightColorUI();
+      updatePreview();
+      await saveStoragePatch({ lexipro_vocab_highlight_color: currentVocabHighlightColor });
+      showSaveFeedback('● 已自动保存');
+    }
+  });
+
+  vocabHighlightHexInput?.addEventListener('blur', () => {
+    syncVocabHighlightColorUI();
+  });
+
+  btnResetHighlightColor?.addEventListener('click', async () => {
+    currentVocabHighlightColor = 'theme';
+    syncVocabHighlightColorUI();
+    updatePreview();
+    await saveStoragePatch({ lexipro_vocab_highlight_color: 'theme' });
+    showSaveFeedback('● 已恢复默认高亮配色');
+  });
 
   const EYE_OPEN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
   const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
@@ -651,28 +842,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isAnimalDark = isAnimal && resolveModernTheme(currentAnimalColorMode) === 'dark';
     const isDark = isAnimal ? isAnimalDark : (resolveModernTheme(currentColorMode) === 'dark');
 
-    const origColor = isAnimal
+    const origColor = skin === 'mono' ? 'var(--pt-secondary)' : isAnimal
       ? (isAnimalDark ? '#b8a489' : '#9b8567')
       : (isDark ? '#9ca3af' : '#64748b');
-    const transColor = isAnimal
+    const transColor = skin === 'mono' ? 'var(--pt-text)' : isAnimal
       ? (isAnimalDark ? '#f3e7d3' : '#725d42')
       : (isDark ? '#f3f4f6' : '#0f172a');
-    const accentColor = isAnimal
+    const accentColor = skin === 'mono' ? 'var(--pt-accent-ink)' : isAnimal
       ? (isAnimalDark ? '#5eead4' : '#0b8079')
       : (isDark ? '#818cf8' : '#4f46e5');
-    const cardBg = isAnimal
+    const cardBg = skin === 'mono' ? 'var(--pt-card)' : isAnimal
       ? (isAnimalDark ? '#2b251e' : '#fff8e4')
       : (isDark ? 'rgba(28, 31, 38, 0.9)' : '#ffffff');
-    const cardBorder = isAnimal
+    const cardBorder = skin === 'mono' ? 'var(--pt-edge)' : isAnimal
       ? (isAnimalDark ? '#4a3f32' : '#d8c8ab')
       : (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)');
-    const leftAccent = isAnimal
+    const leftAccent = skin === 'mono' ? 'var(--pt-accent)' : isAnimal
       ? '#19c8b9'
       : (isDark ? '#6366f1' : '#4f46e5');
-    const pillBg = isAnimal
+    const pillBg = skin === 'mono' ? 'var(--pt-tint)' : isAnimal
       ? (isAnimalDark ? 'rgba(25, 200, 185, 0.16)' : '#e8faf5')
       : (isDark ? 'rgba(99, 102, 241, 0.16)' : '#f8fafc');
-    const pillBorder = isAnimal
+    const pillBorder = skin === 'mono' ? 'var(--pt-edge)' : isAnimal
       ? (isAnimalDark ? 'rgba(45, 212, 191, 0.38)' : '#82d5bb')
       : (isDark ? 'rgba(99, 102, 241, 0.35)' : '#e2e8f0');
 
@@ -687,9 +878,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     ];
 
+    const dividerColor = skin === 'mono' ? 'var(--pt-line)' : (isDark ? 'rgba(255,255,255,0.08)' : '#E3E8F0');
     const dividerCss = isAnimal
       ? `padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1.5px dashed ${isAnimalDark ? '#453b2f' : '#d8c8ab'};`
-      : `padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid ${isDark ? 'rgba(255,255,255,0.08)' : '#E3E8F0'};`;
+      : `padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid ${dividerColor};`;
+
+    const customHlPalette = buildVocabHighlightPalette(currentVocabHighlightColor, isDark);
+    const hlSampleStyle = customHlPalette
+      ? `background: ${customHlPalette.bg}; color: ${customHlPalette.text}; box-shadow: ${customHlPalette.shadow};`
+      : (skin === 'mono'
+        ? 'background: var(--pt-tint); color: var(--pt-accent-ink); box-shadow: inset 0 -1px var(--pt-accent);'
+        : isAnimal
+          ? (isAnimalDark
+            ? 'background: #3d3218; color: #fde047; box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5), inset 0 -2px 0 #ca8a04;'
+            : 'background: #fff8d7; color: #725d42; box-shadow: inset 0 0 0 1px rgba(247, 205, 103, .92), inset 0 -2px 0 #d4b15a;')
+          : (isDark
+            ? 'background: linear-gradient(180deg, #3a3016, #2b2310); color: #fde047; box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5), inset 0 -2px 0 #ca8a04;'
+            : 'background: linear-gradient(180deg, #fffdf0, #fef3c7); color: #78350f; box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.55), inset 0 -2px 0 #d97706;'));
+    const hlPreviewHtml = `
+      <div class="preview-hl-bar">
+        <span class="preview-hl-label">生词高亮预览：</span>
+        <span class="preview-vocab-hl" style="${hlSampleStyle}">robust</span>
+        <span class="preview-vocab-hl" style="${hlSampleStyle}">demand</span>
+      </div>
+    `;
 
     if (style === 'replace') {
       previewBox.innerHTML = items.map((it, idx) => `
@@ -697,14 +909,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           <span>${it.trans}</span>
           <span style="display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; font-size: 11px; border-radius: 999px; border: 1px solid ${pillBorder}; background: ${pillBg}; color: ${accentColor}; font-weight: 600; cursor: pointer;">⇄ 原文</span>
         </div>
-      `).join('');
+      `).join('') + hlPreviewHtml;
     } else if (style === 'underline') {
       previewBox.innerHTML = items.map((it, idx) => `
         <div style="${idx < items.length - 1 ? dividerCss : ''} font-size: 13.5px; line-height: 1.55;">
           <div style="color: ${origColor};">${it.orig}</div>
           <div style="border-left: 2.5px solid ${leftAccent}; border-bottom: 1px dashed ${leftAccent}; color: ${transColor}; padding: 1px 0 2px 9px; margin-top: 6px;">${it.trans}</div>
         </div>
-      `).join('');
+      `).join('') + hlPreviewHtml;
     } else if (style === 'card') {
       previewBox.innerHTML = items.map((it, idx) => `
         <div style="${idx < items.length - 1 ? dividerCss : ''} font-size: 13.5px;">
@@ -713,7 +925,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <span style="font-size: 10.5px; font-weight: bold; color: ${accentColor}; margin-right: 6px;">[译文]</span>${it.trans}
           </div>
         </div>
-      `).join('');
+      `).join('') + hlPreviewHtml;
     }
   }
 
@@ -799,7 +1011,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   colorMediaQuery?.addEventListener?.('change', () => {
     const skin = normalizeUiSkin(themeSelect?.value);
-    if ((skin === 'modern' && currentColorMode === 'auto') || (skin === 'animal_island' && currentAnimalColorMode === 'auto')) {
+    if ((skin !== 'animal_island' && currentColorMode === 'auto') || (skin === 'animal_island' && currentAnimalColorMode === 'auto')) {
       applySkinToDocument();
       updatePreview();
     }
@@ -826,6 +1038,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       if (changes.lexipro_animal_background) {
         currentAnimalBg = normalizeAnimalBg(changes.lexipro_animal_background.newValue);
+        skinDirty = true;
+      }
+      if (changes.lexipro_vocab_highlight_color) {
+        currentVocabHighlightColor = normalizeVocabHighlightColor(changes.lexipro_vocab_highlight_color.newValue);
+        syncVocabHighlightColorUI();
         skinDirty = true;
       }
       if (skinDirty) {
@@ -1381,6 +1598,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       lexipro_modern_color_mode: currentColorMode,
       lexipro_animal_color_mode: currentAnimalColorMode,
       lexipro_animal_background: currentAnimalBg,
+      lexipro_vocab_highlight_color: normalizeVocabHighlightColor(currentVocabHighlightColor),
       lexipro_selection_trigger_mode: normalizeSelectionTriggerMode(selectionTriggerSelect?.value),
       lexipro_chinese_selection_mode: normalizeChineseSelectionMode(chineseSelectionSelect?.value),
       lexipro_llm_provider: normalizeLlmProvider(llmProviderSelect ? llmProviderSelect.value : 'siliconflow'),
@@ -1429,6 +1647,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentColorMode = normalizeColorMode(cfg.lexipro_modern_color_mode);
     currentAnimalColorMode = normalizeAnimalColorMode(cfg.lexipro_animal_color_mode);
     currentAnimalBg = normalizeAnimalBg(cfg.lexipro_animal_background);
+    currentVocabHighlightColor = normalizeVocabHighlightColor(cfg.lexipro_vocab_highlight_color);
+    syncVocabHighlightColorUI();
     if (selectionTriggerSelect) selectionTriggerSelect.value = normalizeSelectionTriggerMode(cfg.lexipro_selection_trigger_mode);
     if (chineseSelectionSelect) chineseSelectionSelect.value = normalizeChineseSelectionMode(cfg.lexipro_chinese_selection_mode);
     if (llmProviderSelect) llmProviderSelect.value = normalizeLlmProvider(cfg.lexipro_llm_provider);

@@ -48,7 +48,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 皮肤与配色模式归一化（兼容历史 market_desk 配置）
   function normalizeUiSkin(val) {
-    if (val === 'animal_island') return 'animal_island';
+    if (val === 'amber') return 'mono';
+    if (val === 'animal_island' || val === 'mono') return val;
     return 'modern';
   }
 
@@ -108,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentAnimalBg = storedConfig.lexipro_animal_background || 'default';
 
   function applyPopupSkin() {
-    const resolvedTheme = currentSkin === 'modern'
+    const resolvedTheme = currentSkin !== 'animal_island'
       ? resolveTheme(currentColorMode)
       : resolveTheme(currentAnimalColorMode);
     document.body.setAttribute('data-skin', currentSkin);
@@ -157,7 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   colorMediaQuery?.addEventListener?.('change', () => {
     if (
-      (currentSkin === 'modern' && currentColorMode === 'auto') ||
+      (currentSkin !== 'animal_island' && currentColorMode === 'auto') ||
       (currentSkin === 'animal_island' && currentAnimalColorMode === 'auto')
     ) {
       applyPopupSkin();

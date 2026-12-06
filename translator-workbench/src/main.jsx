@@ -9,6 +9,7 @@ import 'animal-island-ui/dist/index.css';
 // Project theme variables & responsive styles
 import './styles/variables.css';
 import './styles/components.css';
+import '../../Popup Translator Extension/assets/mono-palette.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

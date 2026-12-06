@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Popup Translation - AI 划词翻译与生词高亮 (含 Reddit & 路透社一键翻译)",
   "version": "4.13.0",
-  "description": "全网页 AI 划词翻译、双皮肤字典弹窗、本地/Notion 生词高亮与导出。支持快捷查词框、沉浸式双语翻译及 Kokoro 本地神经网络发音。",
+  "description": "全网页 AI 划词翻译、多主题字典弹窗、本地/Notion 生词高亮与导出。支持快捷查词框、沉浸式双语翻译及 Kokoro 本地神经网络发音。",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -26,6 +26,7 @@
       "matches": [
         "<all_urls>"
       ],
+      "css": ["assets/mono-palette.css"],
       "js": [
         "content.js"
       ],
@@ -54,7 +55,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "lib/*"
+        "lib/*",
+        "icons/icon128.png"
       ],
       "matches": [
         "*://*/*"

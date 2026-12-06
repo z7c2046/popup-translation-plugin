@@ -1,4 +1,5 @@
 import React from 'react';
+import brandMark from '../../../Popup Translator Extension/icons/icon128.png';
 
 export default function Header({
   skin,
@@ -15,20 +16,7 @@ export default function Header({
   return (
     <header>
       <div className="logo-section">
-        <div className="logo-icon" aria-hidden="true">
-          {isAnimal ? (
-            <svg viewBox="0 0 24 24">
-              <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 0 0 8 20C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8z" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" fill="#FFFFFF" fillOpacity="0.16" />
-              <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
-              <path d="M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M9.1 10.3H14.7M11.9 8.6V10.3M10.1 10.5C10.55 12.35 11.85 13.7 13.85 14.5M13.7 10.5C13.25 12.35 11.95 13.7 9.95 14.5" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-        </div>
+        <img src={brandMark} width="38" height="38" alt="" />
         <div className="logo-text-group">
           <span className="logo-title">
             {isAnimal ? 'Popup Translation · 小岛词典' : 'Popup Translation'}

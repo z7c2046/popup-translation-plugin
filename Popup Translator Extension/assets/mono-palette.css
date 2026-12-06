@@ -1,0 +1,45 @@
+/* Theme variables also inherit into the translator's shadow roots. */
+:root[data-skin="mono"], body[data-skin="mono"], html[data-lexipro-skin="mono"] {
+  --pt-bg: #FFFFFF;
+  --pt-window: #FFFFFF;
+  --pt-sidebar: #F8F8F8;
+  --pt-card: #FFFFFF;
+  --pt-control: #EEEEEE;
+  --pt-hover: #E4E4E4;
+  --pt-selected: #FFFFFF;
+  --pt-text: #161616;
+  --pt-secondary: #4C4C4C;
+  --pt-muted: #696969;
+  --pt-edge: #DCDCDC;
+  --pt-line: #EAEAEA;
+  --pt-strong: #181818;
+  --pt-on-strong: #FFFFFF;
+  --pt-accent: var(--pt-secondary);
+  --pt-accent-ink: var(--pt-text);
+  --pt-tint: var(--pt-control);
+  --pt-float: var(--pt-card);
+  --pt-live: var(--pt-text);
+  --pt-error: var(--pt-text);
+  --pt-error-bg: var(--pt-control);
+  --pt-success: var(--pt-secondary);
+  --pt-success-bg: var(--pt-control);
+  --pt-shadow: none;
+}
+
+:root[data-skin="mono"][data-theme="dark"], body[data-skin="mono"][data-theme="dark"],
+html[data-lexipro-skin="mono"][data-lexipro-theme="dark"] {
+  --pt-bg: #202020;
+  --pt-window: #202020;
+  --pt-sidebar: #252525;
+  --pt-card: #202020;
+  --pt-control: #333333;
+  --pt-hover: #444444;
+  --pt-selected: #505050;
+  --pt-text: #F1F1F1;
+  --pt-secondary: #CACACA;
+  --pt-muted: #AAAAAA;
+  --pt-edge: #505050;
+  --pt-line: #333333;
+  --pt-strong: #ECECEC;
+  --pt-on-strong: #171717;
+}

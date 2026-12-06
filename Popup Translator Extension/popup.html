@@ -5,21 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Popup Translation</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="assets/mono.css">
+  <link rel="icon" href="icons/icon128.png">
 </head>
 <body>
   <div class="popup-box">
     <!-- 头部：品牌、当前状态与设置入口 -->
     <header class="header">
       <div class="brand">
-        <span class="brand-icon" aria-hidden="true">
-          <svg class="brand-logo-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" fill="currentColor" fill-opacity="0.14"/>
-            <path d="M5 17V8.2C5 6.43 6.43 5 8.2 5H13.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M19 10.6V14.8C19 16.57 17.57 18 15.8 18H9.7L6.25 20.55C5.58 21.05 4.65 20.57 4.65 19.74V17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M9.1 10.3H14.7M11.9 8.6V10.3M10.1 10.5C10.55 12.35 11.85 13.7 13.85 14.5M13.7 10.5C13.25 12.35 11.95 13.7 9.95 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M18.3 2.5L19.1 4.6L21.2 5.4L19.1 6.2L18.3 8.3L17.5 6.2L15.4 5.4L17.5 4.6Z" fill="currentColor"/>
-          </svg>
-        </span>
+        <img src="icons/icon128.png" width="34" height="34" alt="">
         <div class="brand-text">
           <h1 class="brand-name">Popup Translation</h1>
           <div class="brand-sub">
@@ -166,6 +160,7 @@
           </div>
           <select id="quick-theme-select" class="select-input">
             <option value="modern">现代极简</option>
+            <option value="mono">黑白极简</option>
             <option value="animal_island">动森经典</option>
           </select>
         </div>

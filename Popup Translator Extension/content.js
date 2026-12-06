@@ -152,6 +152,8 @@
         return;
     }
 
+    const brandUrl = chrome.runtime.getURL('icons/icon128.png');
+
     // 迁移旧版服务商配置（若之前选了已被移除的智谱，自动重置为硅基流动）
     let initialProvider = GM_getValue('lexipro_llm_provider', 'siliconflow');
     if (initialProvider === 'zhipu') {
@@ -526,7 +528,8 @@
 
     // ================= 皮肤状态与归一化 =================
     function normalizeUiSkin(val) {
-        if (val === 'animal_island') return 'animal_island';
+        if (val === 'amber') return 'mono';
+        if (val === 'animal_island' || val === 'mono') return val;
         if (val === 'market_desk' || val === 'modern' || !val) return 'modern';
         return 'modern';
     }
@@ -541,9 +544,90 @@
         return 'light';
     }
 
+    const VOCAB_HIGHLIGHT_PRESETS = [
+        { id: 'theme', label: '跟随皮肤' },
+        { id: '#F59E0B', label: '琥珀黄' },
+        { id: '#3B82F6', label: '晴空蓝' },
+        { id: '#10B981', label: '翡翠绿' },
+        { id: '#EC4899', label: '樱花粉' },
+        { id: '#8B5CF6', label: '薰衣草紫' },
+        { id: '#F97316', label: '暖橘橙' },
+        { id: '#06B6D4', label: '湖水青' }
+    ];
+
+    function normalizeVocabHighlightColor(val) {
+        if (val === undefined || val === null) return 'theme';
+        const raw = String(val).trim();
+        if (!raw || /^(theme|default|auto)$/i.test(raw)) return 'theme';
+        const cleaned = raw.startsWith('#') ? raw.slice(1) : raw;
+        if (/^[0-9a-fA-F]{3}$/.test(cleaned)) {
+            return `#${cleaned.split('').map(c => c + c).join('').toUpperCase()}`;
+        }
+        if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+            return `#${cleaned.toUpperCase()}`;
+        }
+        return 'theme';
+    }
+
+    function buildVocabHighlightPalette(hex, isDark = false) {
+        const normalized = normalizeVocabHighlightColor(hex);
+        if (normalized === 'theme') return null;
+        const r = parseInt(normalized.slice(1, 3), 16);
+        const g = parseInt(normalized.slice(3, 5), 16);
+        const b = parseInt(normalized.slice(5, 7), 16);
+
+        const toHex = (c) => Math.max(0, Math.min(255, Math.round(c))).toString(16).padStart(2, '0');
+        const rgbHex = (rgb) => `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`;
+        const mix = (a, target, t) => [
+            a[0] + (target[0] - a[0]) * t,
+            a[1] + (target[1] - a[1]) * t,
+            a[2] + (target[2] - a[2]) * t
+        ];
+        const linearize = (ch) => {
+            const s = ch / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        const lum = (rgb) => 0.2126 * linearize(rgb[0]) + 0.7152 * linearize(rgb[1]) + 0.0722 * linearize(rgb[2]);
+        const contrast = (c1, c2) => {
+            const l1 = lum(c1);
+            const l2 = lum(c2);
+            return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+
+        const base = [r, g, b];
+        const surface = isDark ? [24, 24, 27] : [255, 255, 255];
+        const bgTop = isDark ? mix(base, surface, 0.72) : mix(base, surface, 0.84);
+        const bgBottom = isDark ? mix(base, surface, 0.80) : mix(base, surface, 0.72);
+        const hoverTop = isDark ? mix(base, surface, 0.64) : mix(base, surface, 0.76);
+        const hoverBottom = isDark ? mix(base, surface, 0.72) : mix(base, surface, 0.62);
+
+        const bgCheck = mix(bgTop, bgBottom, 0.5);
+        const textAnchor = isDark ? [255, 255, 255] : [15, 23, 42];
+        let textRgb = mix(base, textAnchor, isDark ? 0.62 : 0.60);
+        for (let step = 0.68; step <= 1.0 && contrast(textRgb, bgCheck) < 4.55; step += 0.04) {
+            textRgb = mix(base, textAnchor, Math.min(1, step));
+        }
+        if (contrast(textRgb, bgCheck) < 4.5) {
+            textRgb = textAnchor;
+        }
+
+        const underlineRgb = isDark ? mix(base, [255, 255, 255], 0.14) : mix(base, [15, 23, 42], 0.18);
+        const hoverUnderlineRgb = isDark ? mix(base, [255, 255, 255], 0.28) : mix(base, [15, 23, 42], 0.30);
+
+        return {
+            hex: normalized,
+            bg: `linear-gradient(180deg, ${rgbHex(bgTop)}, ${rgbHex(bgBottom)})`,
+            hoverBg: `linear-gradient(180deg, ${rgbHex(hoverTop)}, ${rgbHex(hoverBottom)})`,
+            text: rgbHex(textRgb),
+            shadow: `inset 0 0 0 1px rgba(${r}, ${g}, ${b}, ${isDark ? '0.52' : '0.48'}), inset 0 -2px 0 ${rgbHex(underlineRgb)}`,
+            hoverShadow: `inset 0 0 0 1px rgba(${r}, ${g}, ${b}, ${isDark ? '0.85' : '0.82'}), inset 0 -2px 0 ${rgbHex(hoverUnderlineRgb)}`
+        };
+    }
+
     let currentUiSkin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', 'modern'));
     let currentModernColorMode = normalizeColorMode(GM_getValue('lexipro_modern_color_mode', 'auto'));
     let currentAnimalColorMode = normalizeAnimalColorMode(GM_getValue('lexipro_animal_color_mode', 'light'));
+    let currentVocabHighlightColor = normalizeVocabHighlightColor(GM_getValue('lexipro_vocab_highlight_color', 'theme'));
     const skinMediaQuery = (typeof window !== 'undefined' && window.matchMedia)
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : null;
@@ -556,6 +640,7 @@
 
     // ================= 注入主页面高亮 CSS =================
     GM_addStyle(`
+        html[data-lexipro-skin] { --pt-site-logo: url("${brandUrl}"); }
         .notion-vocab-inline-container {
             display: inline !important;
             vertical-align: baseline !important;
@@ -605,6 +690,16 @@
             padding: 0 3px;
             box-shadow: inset 0 0 0 1px rgba(247, 205, 103, .92), inset 0 -2px 0 #d4b15a !important;
         }
+        html[data-lexipro-skin="mono"] .${CONFIG.highlightClass},
+        html[data-lexipro-skin="mono"] .imt-word-click-active {
+            background: var(--pt-tint) !important;
+            color: var(--pt-accent-ink) !important;
+            box-shadow: inset 0 -1px var(--pt-accent) !important;
+            border: none !important;
+        }
+        html[data-lexipro-skin="mono"] .${CONFIG.highlightClass}:hover {
+            box-shadow: inset 0 0 0 1px var(--pt-accent) !important;
+        }
         /* 全局单词点击激活样式（浅青高亮背景 + 虚线下划线） */
         .imt-word-click-active {
             background: #e6f7f8 !important;
@@ -633,6 +728,18 @@
             color: #fde047 !important;
             box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.5), inset 0 -2px 0 #ca8a04 !important;
         }
+        html[data-lexipro-skin][data-lexipro-theme][data-lexipro-highlight-custom="true"] .${CONFIG.highlightClass} {
+            background: var(--pt-vocab-hl-bg) !important;
+            background-size: auto !important;
+            color: var(--pt-vocab-hl-text) !important;
+            border: none !important;
+            border-radius: 999px;
+            box-shadow: var(--pt-vocab-hl-shadow) !important;
+        }
+        html[data-lexipro-skin][data-lexipro-theme][data-lexipro-highlight-custom="true"] .${CONFIG.highlightClass}:hover {
+            background: var(--pt-vocab-hl-hover-bg) !important;
+            box-shadow: var(--pt-vocab-hl-hover-shadow) !important;
+        }
     `);
 
     // ================= 构建 Shadow DOM UI =================
@@ -646,7 +753,7 @@
         if (skinOverride !== undefined) currentUiSkin = normalizeUiSkin(skinOverride);
         if (colorModeOverride !== undefined) currentModernColorMode = normalizeColorMode(colorModeOverride);
         if (animalColorOverride !== undefined) currentAnimalColorMode = normalizeAnimalColorMode(animalColorOverride);
-        const resolvedTheme = currentUiSkin === 'modern'
+        const resolvedTheme = currentUiSkin !== 'animal_island'
             ? resolveUiColorTheme(currentModernColorMode)
             : resolveUiColorTheme(currentAnimalColorMode);
         host.setAttribute('data-skin', currentUiSkin);
@@ -655,15 +762,14 @@
             document.documentElement.setAttribute('data-lexipro-skin', currentUiSkin);
             document.documentElement.setAttribute('data-lexipro-theme', resolvedTheme);
         }
-        const logoIcon = document.querySelector('#lexipro-site-fab .lexipro-site-logo-icon');
-        if (logoIcon) {
-            logoIcon.innerText = '🍃';
-        }
         const islandShapePath = shadow.querySelector('#imt-quick-tooltip .imt-island-shape path');
         if (islandShapePath) {
             if (currentUiSkin === 'animal_island') {
                 islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#2b251e' : 'rgb(247,243,223)');
                 islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#4a3f32' : '#c4b89e');
+            } else if (currentUiSkin === 'mono') {
+                islandShapePath.setAttribute('fill', 'var(--pt-float)');
+                islandShapePath.setAttribute('stroke', 'var(--pt-edge)');
             } else {
                 islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#101010' : '#FFFFFF');
                 islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#2D2D2D' : '#CECECE');
@@ -672,7 +778,7 @@
         const skinSel = shadow.querySelector('#imt-skin-select');
         if (skinSel && skinSel.value !== currentUiSkin) skinSel.value = currentUiSkin;
         const colorGroup = shadow.querySelector('#imt-color-mode-group');
-        if (colorGroup) colorGroup.style.display = currentUiSkin === 'modern' ? 'block' : 'none';
+        if (colorGroup) colorGroup.style.display = currentUiSkin !== 'animal_island' ? 'block' : 'none';
         const animalColorGroup = shadow.querySelector('#imt-animal-color-group');
         if (animalColorGroup) animalColorGroup.style.display = currentUiSkin === 'animal_island' ? 'block' : 'none';
         const colorSel = shadow.querySelector('#imt-color-mode-select');
@@ -682,12 +788,58 @@
         if (typeof window !== 'undefined' && typeof window.__lexipro_sync_site_theme === 'function') {
             window.__lexipro_sync_site_theme(currentUiSkin);
         }
+        applyVocabHighlightColor(undefined, resolvedTheme);
+    }
+
+    function applyVocabHighlightColor(colorOverride, resolvedThemeOverride) {
+        if (colorOverride !== undefined) {
+            currentVocabHighlightColor = normalizeVocabHighlightColor(colorOverride);
+        }
+        const resolvedTheme = resolvedThemeOverride || (
+            currentUiSkin !== 'animal_island'
+                ? resolveUiColorTheme(currentModernColorMode)
+                : resolveUiColorTheme(currentAnimalColorMode)
+        );
+        const rootEl = document.documentElement;
+        if (rootEl) {
+            const palette = buildVocabHighlightPalette(currentVocabHighlightColor, resolvedTheme === 'dark');
+            if (!palette) {
+                rootEl.removeAttribute('data-lexipro-highlight-custom');
+                rootEl.style.removeProperty('--pt-vocab-hl-bg');
+                rootEl.style.removeProperty('--pt-vocab-hl-hover-bg');
+                rootEl.style.removeProperty('--pt-vocab-hl-text');
+                rootEl.style.removeProperty('--pt-vocab-hl-shadow');
+                rootEl.style.removeProperty('--pt-vocab-hl-hover-shadow');
+            } else {
+                rootEl.setAttribute('data-lexipro-highlight-custom', 'true');
+                rootEl.style.setProperty('--pt-vocab-hl-bg', palette.bg);
+                rootEl.style.setProperty('--pt-vocab-hl-hover-bg', palette.hoverBg);
+                rootEl.style.setProperty('--pt-vocab-hl-text', palette.text);
+                rootEl.style.setProperty('--pt-vocab-hl-shadow', palette.shadow);
+                rootEl.style.setProperty('--pt-vocab-hl-hover-shadow', palette.hoverShadow);
+            }
+        }
+        const pickerEl = shadow.querySelector('#imt-highlight-color-picker');
+        if (pickerEl) {
+            const fallbackPickerHex = currentVocabHighlightColor === 'theme' ? '#F59E0B' : currentVocabHighlightColor;
+            if (pickerEl.value.toUpperCase() !== fallbackPickerHex) pickerEl.value = fallbackPickerHex;
+        }
+        const badgeEl = shadow.querySelector('#imt-highlight-color-badge');
+        if (badgeEl) {
+            const preset = VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === currentVocabHighlightColor);
+            badgeEl.textContent = preset ? preset.label : currentVocabHighlightColor;
+        }
+        shadow.querySelectorAll('.imt-hl-swatch').forEach((btn) => {
+            const active = btn.dataset.color === currentVocabHighlightColor;
+            btn.classList.toggle('is-selected', active);
+            btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
     }
 
     applyUISkin();
     skinMediaQuery?.addEventListener?.('change', () => {
         if (
-            (currentUiSkin === 'modern' && currentModernColorMode === 'auto') ||
+            (currentUiSkin !== 'animal_island' && currentModernColorMode === 'auto') ||
             (currentUiSkin === 'animal_island' && currentAnimalColorMode === 'auto')
         ) {
             applyUISkin();
@@ -1180,9 +1332,9 @@
         .imt-pinned {
             color: #fff !important;
             opacity: 1 !important;
-            background: linear-gradient(180deg, #26d9c6, var(--aiu-primary)) !important;
-            border-color: var(--aiu-primary-dark) !important;
-            box-shadow: 0 3px 0 #0e8f85 !important;
+            background: var(--imt-pinned-bg, linear-gradient(180deg, #26d9c6, var(--aiu-primary))) !important;
+            border-color: var(--imt-pinned-edge, var(--aiu-primary-dark)) !important;
+            box-shadow: var(--imt-pinned-shadow, 0 3px 0 #0e8f85) !important;
         }
 
         #imt-content,
@@ -1746,6 +1898,72 @@
             display: block;
             cursor: pointer;
             margin-bottom: 3px;
+        }
+
+        .imt-hl-color-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .imt-hl-color-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 1px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--aiu-border);
+            background: var(--aiu-card-soft);
+            color: var(--aiu-text-soft);
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        }
+
+        .imt-hl-color-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .imt-hl-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 2px solid var(--aiu-border);
+            padding: 0;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--aiu-card-soft);
+            color: var(--aiu-text);
+            font-size: 10px;
+            font-weight: 800;
+            transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+
+        .imt-hl-swatch[data-color="theme"] {
+            width: auto;
+            padding: 0 9px;
+        }
+
+        .imt-hl-swatch:hover {
+            transform: translateY(-1px);
+        }
+
+        .imt-hl-swatch.is-selected {
+            border-color: var(--aiu-primary);
+            box-shadow: 0 0 0 2px var(--aiu-primary-soft);
+        }
+
+        .imt-hl-picker {
+            width: 28px;
+            height: 24px;
+            padding: 1px;
+            border-radius: 6px;
+            border: 1.5px solid var(--aiu-border);
+            background: var(--aiu-card-soft);
+            cursor: pointer;
         }
 
         /* 复刻 animal-island-ui/src/components/Switch/switch.module.less */
@@ -2789,6 +3007,92 @@
             transform: translateY(2px);
             border-bottom-width: 1px;
         }
+
+        :host([data-skin="mono"]) {
+            --imt-pinned-bg: #000;
+            --imt-pinned-edge: var(--pt-edge);
+            --imt-pinned-shadow: none;
+            --aiu-bg: var(--pt-bg);
+            --aiu-card: var(--pt-card);
+            --aiu-card-soft: var(--pt-control);
+            --aiu-text: var(--pt-text);
+            --aiu-text-soft: var(--pt-secondary);
+            --aiu-primary: var(--pt-accent);
+            --aiu-primary-dark: var(--pt-accent-ink);
+            --aiu-primary-soft: var(--pt-tint);
+            --aiu-yellow: var(--pt-accent);
+            --aiu-yellow-dark: var(--pt-accent-ink);
+            --aiu-border: var(--pt-edge);
+            --aiu-green: var(--pt-success);
+            --aiu-red: var(--pt-error);
+            --aiu-radius: 16px;
+            --aiu-font: system-ui, -apple-system, "PingFang SC", sans-serif;
+        }
+        :host([data-skin="mono"][data-theme="dark"]) { color-scheme: dark; }
+        :host([data-skin="mono"][data-theme="light"]) { color-scheme: light; }
+        :host([data-skin="mono"]) #imt-dot {
+            background: var(--pt-strong);
+            border: 1px solid var(--pt-edge);
+            box-shadow: 0 2px 6px rgba(0,0,0,.22);
+        }
+        :host([data-skin="mono"]) :is(#imt-tooltip, #imt-font-popover, .imt-word-action-capsule, #imt-input-loading) {
+            background: var(--pt-float);
+            color: var(--pt-text);
+            border: 1px solid var(--pt-edge);
+            box-shadow: none;
+        }
+        :host([data-skin="mono"]) #imt-tooltip::before,
+        :host([data-skin="mono"]) #imt-tooltip::after { display: none; }
+        :host([data-skin="mono"]) #imt-header {
+            background: var(--pt-control);
+            color: var(--pt-text);
+            border-bottom: 1px solid var(--pt-line);
+        }
+        :host([data-skin="mono"]) #imt-quick-tooltip .imt-island-shape path { fill: var(--pt-float); stroke: var(--pt-edge); }
+        :host([data-skin="mono"]) #imt-quick-tooltip .imt-island-arrow {
+            background: var(--pt-float);
+            border-color: var(--pt-edge);
+        }
+        :host([data-skin="mono"]) .imt-capsule-arrow { border-bottom-color: var(--pt-float); }
+        :host([data-skin="mono"]) .imt-flip-up .imt-capsule-arrow { border-top-color: var(--pt-float); }
+        :host([data-skin="mono"]) #imt-font-reset-btn,
+        :host([data-skin="mono"]) :is(.imt-action-btn, .imt-speaker, .imt-font-step-btn, .imt-ext-settings-link-btn, .imt-capsule-btn, .form-input) {
+            color: var(--pt-text);
+            background: var(--pt-control);
+            border: 1px solid var(--pt-edge);
+            box-shadow: none;
+        }
+        :host([data-skin="mono"]) :is(.imt-action-btn, .imt-speaker, .imt-capsule-btn):hover {
+            background: var(--pt-hover);
+            color: var(--pt-accent-ink);
+        }
+        :host([data-skin="mono"]) :is(.imt-favorited, .imt-code, .imt-pos, .imt-capsule-btn-ai) {
+            background: var(--pt-tint);
+            color: var(--pt-accent-ink);
+            border-color: var(--pt-edge);
+            box-shadow: none;
+        }
+        :host([data-skin="mono"]) :is(.imt-section, .imt-settings-title, .imt-ext-settings-footer) { border-color: var(--pt-line); }
+        :host([data-skin="mono"]) .imt-example {
+            background: var(--pt-card);
+            border: 1px solid var(--pt-line);
+            box-shadow: none;
+        }
+        :host([data-skin="mono"]) .imt-word-title::before { background: var(--pt-accent); box-shadow: none; }
+        :host([data-skin="mono"]) :is(.imt-drag-indicator, .imt-phonetic, .imt-capsule-word) { color: var(--pt-secondary); text-shadow: none; }
+        :host([data-skin="mono"]) :is(.imt-animal-switch, .imt-switch-status-badge, .imt-token-toggle-btn) {
+            background: var(--pt-control); color: var(--pt-text); border-color: var(--pt-edge); box-shadow: none;
+        }
+        :host([data-skin="mono"]) .imt-animal-switch-checked { background: var(--pt-strong); }
+        :host([data-skin="mono"]) .imt-animal-switch-handle { background: var(--pt-card); border-color: var(--pt-edge); box-shadow: none; }
+        :host([data-skin="mono"]) :is(.imt-spinner, .imt-mini-spinner) { border-color: var(--pt-edge); border-top-color: var(--pt-text); }
+        :host([data-skin="mono"]) .imt-word-title::before { border: 0; }
+        :host([data-skin="mono"]) :is(.imt-settings-hint, .imt-settings-hint a) { color: var(--pt-secondary) !important; }
+        :host([data-skin="mono"]) #imt-quick-tooltip { filter: none; }
+        :host([data-skin="mono"]) .imt-header-actions > .imt-adv-only[style] { background: var(--pt-edge) !important; box-shadow: none; }
+        :host([data-skin="mono"]) :is(#imt-content, #imt-settings, .imt-quick-content) { scrollbar-color: var(--pt-edge) var(--pt-card); }
+        :host([data-skin="mono"]) .imt-word-action-capsule .imt-capsule-btn:hover { background: var(--pt-hover); color: var(--pt-text); box-shadow: none; }
+        :host([data-skin="mono"]) :focus-visible { outline-color: var(--pt-accent-ink); }
 
         :host button:focus-visible,
         :host select:focus-visible,
@@ -4126,6 +4430,7 @@
     function renderSettingsUI() {
         const isExtensionEnv = isChromeExtensionRuntime();
         const isKimi = CONFIG.llmProvider === 'kimi_free';
+        const hlColor = typeof currentVocabHighlightColor !== 'undefined' ? currentVocabHighlightColor : 'theme';
         const legacyCredentialSectionsHtml = isExtensionEnv ? '' : `
                 <div class="imt-settings-group" id="kimi-settings-group" style="display: ${isKimi ? 'block' : 'none'};">
                     <div class="imt-settings-group" style="margin-bottom: 6px;">
@@ -4190,11 +4495,12 @@
                     <label for="imt-skin-select">界面视觉皮肤</label>
                     <select class="form-input" id="imt-skin-select">
                         <option value="modern" ${currentUiSkin === 'modern' ? 'selected' : ''}>现代极简 (深浅自适应)</option>
+                        <option value="mono" ${currentUiSkin === 'mono' ? 'selected' : ''}>黑白极简</option>
                         <option value="animal_island" ${currentUiSkin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                     </select>
                 </div>
 
-                <div class="imt-settings-group" id="imt-color-mode-group" style="display: ${currentUiSkin === 'modern' ? 'block' : 'none'};">
+                <div class="imt-settings-group" id="imt-color-mode-group" style="display: ${currentUiSkin !== 'animal_island' ? 'block' : 'none'};">
                     <label for="imt-color-mode-select">色彩外观</label>
                     <select class="form-input" id="imt-color-mode-select">
                         <option value="auto" ${currentModernColorMode === 'auto' ? 'selected' : ''}>跟随系统</option>
@@ -4210,6 +4516,17 @@
                         <option value="dark" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'dark' ? 'selected' : ''}>露营星夜 (护眼暗色)</option>
                         <option value="auto" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'auto' ? 'selected' : ''}>跟随系统</option>
                     </select>
+                </div>
+
+                <div class="imt-settings-group" id="imt-highlight-color-group">
+                    <div class="imt-hl-color-header">
+                        <label for="imt-highlight-color-picker">生词高亮颜色</label>
+                        <span class="imt-hl-color-badge" id="imt-highlight-color-badge">${escapeHtml((VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === hlColor)?.label) || hlColor)}</span>
+                    </div>
+                    <div class="imt-hl-color-row" id="imt-highlight-color-swatches" role="radiogroup" aria-label="生词高亮颜色">
+                        ${VOCAB_HIGHLIGHT_PRESETS.map(p => `<button type="button" class="imt-hl-swatch ${hlColor === p.id ? 'is-selected' : ''}" role="radio" aria-checked="${hlColor === p.id ? 'true' : 'false'}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '默认' : ''}</button>`).join('')}
+                        <input type="color" class="imt-hl-picker" id="imt-highlight-color-picker" value="${hlColor === 'theme' ? '#F59E0B' : hlColor}" title="自定义生词高亮颜色" aria-label="自定义生词高亮颜色" />
+                    </div>
                 </div>
 
                 <div class="imt-settings-group">
@@ -4296,6 +4613,23 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}${userscriptControlF
             const val = typeof normalizeAnimalColorMode === 'function' ? normalizeAnimalColorMode(animalColorSelect.value) : animalColorSelect.value;
             GM_setValue('lexipro_animal_color_mode', val);
             applyUISkin(undefined, undefined, val);
+        });
+        settingsBox.querySelectorAll('.imt-hl-swatch').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = normalizeVocabHighlightColor(btn.dataset.color);
+                GM_setValue('lexipro_vocab_highlight_color', val);
+                if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
+            });
+        });
+        const highlightPicker = settingsBox.querySelector('#imt-highlight-color-picker');
+        highlightPicker?.addEventListener('input', () => {
+            const val = normalizeVocabHighlightColor(highlightPicker.value);
+            if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
+        });
+        highlightPicker?.addEventListener('change', () => {
+            const val = normalizeVocabHighlightColor(highlightPicker.value);
+            GM_setValue('lexipro_vocab_highlight_color', val);
+            if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
         });
 
         const providerSelect = settingsBox.querySelector('#imt-provider-select');
@@ -5474,7 +5808,7 @@ Formatting requirements: Output valid JSON only.`;
         // 现代极简皮肤或开启“减弱动态效果”时，跳过逐字打字延迟，瞬间直出全文与发音喇叭
         const reduceMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
             && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if ((typeof currentUiSkin !== 'undefined' && currentUiSkin === 'modern') || reduceMotion) {
+        if ((typeof currentUiSkin !== 'undefined' && currentUiSkin !== 'animal_island') || reduceMotion) {
             container.querySelectorAll('.imt-speaker').forEach(sp => {
                 sp.classList.remove('imt-speaker-pending');
                 sp.classList.add('imt-speaker-visible');
@@ -6146,7 +6480,7 @@ Formatting requirements: Output valid JSON only.`;
                 }
             } catch (e) {
                 if (!hasRenderedFastBrief) {
-                    targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">解析失败: ${escapeHtml(e.message)}</div>`;
+                    targetBox.innerHTML = `<div style="color:var(--aiu-red);font-weight:normal;">解析失败: ${escapeHtml(e.message)}</div>`;
                 }
             }
         }).catch(e => {
@@ -6172,13 +6506,13 @@ Formatting requirements: Output valid JSON only.`;
             if (isMissingCreds) {
                 targetBox.innerHTML = `
                     <div class="imt-error-guide-card">
-                        <div style="color:#ef746f;">${escapeHtml(errMsg)}</div>
+                        <div style="color:var(--aiu-red);">${escapeHtml(errMsg)}</div>
                         <button type="button" class="imt-error-guide-btn" data-open-ai-cfg="1">立即前往配置 AI 翻译引擎 ↗</button>
                     </div>
                 `;
                 targetBox.querySelector('[data-open-ai-cfg]')?.addEventListener('click', openAiEngineConfigFromTooltip);
             } else {
-                targetBox.innerHTML = `<div style="color:#ef746f;font-weight:normal;">${escapeHtml(errMsg)}</div>`;
+                targetBox.innerHTML = `<div style="color:var(--aiu-red);font-weight:normal;">${escapeHtml(errMsg)}</div>`;
             }
         });
     }
@@ -7513,6 +7847,49 @@ CRITICAL RULES:
             html[data-lexipro-skin="animal_island"] .fluent-read-loading > i {
                 background: #19c8b9 !important;
             }
+            #lexipro-site-fab .lexipro-site-logo-icon {
+                background: var(--pt-site-logo) center / contain no-repeat;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            html[data-lexipro-skin="mono"] :is(.lexipro-site-fab, .lexipro-site-toast, .fr-translation-progress) {
+                color: var(--pt-text);
+                background: var(--pt-float);
+                border: 1px solid var(--pt-edge);
+                box-shadow: none;
+            }
+            html[data-lexipro-skin="mono"] .lexipro-fab-ripple { background: var(--pt-hover); }
+            html[data-lexipro-skin="mono"] .fr-progress-warning { background: var(--pt-control); color: var(--pt-text); }
+            html[data-lexipro-skin="mono"] .lexipro-site-spinner { filter: grayscale(1); }
+            html[data-lexipro-skin="mono"] .lexipro-site-toast { backdrop-filter: none; }
+            html[data-lexipro-skin="mono"] .lexipro-site-fab:hover { border-color: var(--pt-accent); }
+            html[data-lexipro-skin="mono"] .lexipro-site-badge {
+                background: var(--pt-strong);
+                color: var(--pt-on-strong);
+                border-color: var(--pt-float);
+            }
+            html[data-lexipro-skin="mono"] .lexipro-trans-card[data-host-theme] {
+                color: var(--pt-text) !important;
+                background: var(--pt-card) !important;
+                border: 1px solid var(--pt-line) !important;
+                border-left: 3px solid var(--pt-accent) !important;
+                box-shadow: none !important;
+            }
+            html[data-lexipro-skin="mono"] .lexipro-trans-card .lexipro-trans-card-badge { color: var(--pt-accent-ink) !important; }
+            html[data-lexipro-skin="mono"] :is(.lexipro-trans-card .lexipro-trans-card-btn, .lexipro-orig-toggle-btn[data-host-theme], .fr-progress-action, .fr-progress-dismiss, .fluent-read-failure-action) {
+                background: var(--pt-control) !important;
+                color: var(--pt-text) !important;
+                border: 1px solid var(--pt-edge) !important;
+                box-shadow: none;
+            }
+            html[data-lexipro-skin="mono"] .fr-progress-copy strong,
+            html[data-lexipro-skin="mono"] .fr-progress-counts b { color: var(--pt-text); }
+            html[data-lexipro-skin="mono"] .fr-progress-counts { color: var(--pt-secondary); }
+            html[data-lexipro-skin="mono"] .fr-progress-indicator { background: var(--pt-tint); border-color: var(--pt-edge); }
+            html[data-lexipro-skin="mono"] :is(.fr-progress-indicator i, .fluent-read-loading > i) { background: var(--pt-live) !important; }
+            html[data-lexipro-skin="mono"] .lexipro-trans-underline { border-color: var(--pt-accent) !important; }
+
             @media (prefers-reduced-motion: reduce) {
                 .lexipro-site-fab-container *,
                 .lexipro-site-toast,
@@ -9287,7 +9664,7 @@ CRITICAL RULES:
                     <div class="lexipro-site-fab" id="lexipro-site-fab" role="button" tabindex="0" aria-label="沉浸式翻译" title="点击开始沉浸式翻译（可拖拽移动）">
                         <div class="lexipro-site-fab-icon">
                             <span class="lexipro-site-spinner" style="display:none;">⏳</span>
-                            <span class="lexipro-site-logo-icon">🍃</span>
+                            <span class="lexipro-site-logo-icon" aria-hidden="true"></span>
                         </div>
                         <div class="lexipro-site-fab-label" id="lexipro-site-fab-label">沉浸式翻译</div>
                     </div>
@@ -9826,6 +10203,8 @@ CRITICAL RULES:
                 applyUISkin(undefined, value);
             } else if (key === 'lexipro_animal_color_mode') {
                 applyUISkin(undefined, undefined, value);
+            } else if (key === 'lexipro_vocab_highlight_color') {
+                applyVocabHighlightColor(value);
             } else if (key === 'lexipro_site_translation_style' && value) {
                 if (typeof window.__lexipro_set_display_mode === 'function') {
                     window.__lexipro_set_display_mode(value);

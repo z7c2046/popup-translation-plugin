@@ -79,6 +79,8 @@ test('Dual Skin Logic: options.js normalizers, defaults, and 19 Animal Island wa
 
     // Skin normalizer + legacy market_desk migration
     assert.equal(normalizeUiSkin('modern'), 'modern');
+    assert.equal(normalizeUiSkin('mono'), 'mono');
+    assert.equal(normalizeUiSkin('amber'), 'mono');
     assert.equal(normalizeUiSkin('market_desk'), 'modern');
     assert.equal(normalizeUiSkin('animal_island'), 'animal_island');
     assert.equal(normalizeUiSkin(''), 'modern');
@@ -152,11 +154,12 @@ test('Dual Skin Content & Userscript: runtime theme resolution, Shadow DOM skins
                 }
             });
             vm.runInContext(
-                `${helperCode}\nthis.__res = { currentUiSkin, normalizedMarket: normalizeUiSkin('market_desk'), auto: resolveUiColorTheme('auto'), light: resolveUiColorTheme('light'), dark: resolveUiColorTheme('dark') };`,
+                `${helperCode}\nthis.__res = { currentUiSkin, normalizedMarket: normalizeUiSkin('market_desk'), mono: normalizeUiSkin('mono'), auto: resolveUiColorTheme('auto'), light: resolveUiColorTheme('light'), dark: resolveUiColorTheme('dark') };`,
                 ctx
             );
             assert.equal(ctx.__res.currentUiSkin, 'modern', `${name} must migrate legacy market_desk -> modern`);
             assert.equal(ctx.__res.normalizedMarket, 'modern', `${name} normalizeUiSkin('market_desk') -> modern`);
+            assert.equal(ctx.__res.mono, 'mono');
             assert.equal(ctx.__res.light, 'light');
             assert.equal(ctx.__res.dark, 'dark');
             assert.equal(ctx.__res.auto, isDarkMatch ? 'dark' : 'light');
@@ -183,11 +186,8 @@ test('Dual Skin Content & Userscript: runtime theme resolution, Shadow DOM skins
 
 test('Dual Skin Icon & Tactile Parity + Animal Island Dark Mode: Modern shares Animal Island icons and 3D tactile press physics with distinct Color Guide palette', () => {
     for (const [name, source] of [['content.js', contentJs], ['userscript', userscript]]) {
-        assert.doesNotMatch(
-            source,
-            /currentUiSkin\s*===\s*['"]animal_island['"]\s*\?\s*['"]🍃['"]\s*:\s*['"]译['"]/,
-            `${name}: site FAB logo icon must always use unified leaf 🍃 icon across Modern and Animal Island skins`
-        );
+        assert.match(source, /#lexipro-site-fab \.lexipro-site-logo-icon\s*\{\s*background: var\(--pt-site-logo\)/,
+            `${name}: the floating button must use the shared brand mark`);
 
         assert.match(
             source,

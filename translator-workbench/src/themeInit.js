@@ -7,7 +7,7 @@
       const parsed = JSON.parse(savedState);
       if (parsed) {
         if (parsed.theme) theme = parsed.theme;
-        if (parsed.skin) skin = parsed.skin;
+        if (parsed.skin) skin = parsed.skin === 'amber' ? 'mono' : parsed.skin;
       }
     }
     const activeTheme = theme === 'auto'

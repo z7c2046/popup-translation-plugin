@@ -34,6 +34,10 @@ export default function SettingsModal({
     wasOpenRef.current = isOpen;
   }, [isOpen, config]);
 
+  useEffect(() => {
+    if (isOpen) setDraft(prev => ({ ...prev, skin: config.skin, theme: config.theme }));
+  }, [isOpen, config.skin, config.theme]);
+
   // Support Escape key to dismiss settings dialog
   useEffect(() => {
     if (!isOpen) return;
@@ -111,7 +115,8 @@ export default function SettingsModal({
               ariaLabel="界面皮肤选择"
               options={[
                 { value: 'animal-island', label: isAnimal ? '🍃 动森小岛物语' : '动森小岛物语' },
-                { value: 'modern', label: isAnimal ? '✨ 现代极简' : '现代极简' }
+                { value: 'modern', label: isAnimal ? '✨ 现代极简' : '现代极简' },
+                { value: 'mono', label: '黑白极简' }
               ]}
               value={draft.skin}
               onChange={(val) => {

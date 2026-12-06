@@ -185,3 +185,43 @@
     --dict-badge-color: #FFFDF7;
     --dict-bullet-color: #e6dac8;
 }
+
+/* Monochrome inherits the palette used by the toolbar and reading surfaces. */
+:root[data-skin="mono"] {
+    --bg-gradient: var(--pt-bg);
+    --card-bg: var(--pt-card);
+    --card-border: var(--pt-line);
+    --card-lip: var(--pt-edge);
+    --control-border: var(--pt-edge);
+    --control-lip: var(--pt-line);
+    --text-primary: var(--pt-text);
+    --text-secondary: var(--pt-secondary);
+    --text-muted: var(--pt-muted);
+    --accent-primary: var(--pt-accent-ink);
+    --accent-secondary: var(--pt-accent-ink);
+    --accent-deep: var(--pt-accent-ink);
+    --accent-lip: var(--pt-edge);
+    --accent-gradient: var(--pt-strong);
+    --accent-glow: color-mix(in srgb, var(--pt-accent) 22%, transparent);
+    --shadow-main: var(--pt-shadow);
+    --input-bg: var(--pt-control);
+    --tab-bg: var(--pt-control);
+    --tab-active-bg: var(--pt-card);
+    --divider-color: var(--pt-line);
+    --success-text: var(--pt-success);
+    --success-bg: var(--pt-success-bg);
+    --error-text: var(--pt-error);
+    --error-bg: var(--pt-error-bg);
+    --sheet-handle: var(--pt-muted);
+    --copy-btn-fill: var(--pt-control);
+    --dict-card-bg: var(--pt-card);
+    --dict-box-bg: var(--pt-control);
+    --dict-accent-color: var(--pt-accent-ink);
+    --dict-badge-bg: var(--pt-tint);
+    --dict-badge-color: var(--pt-accent-ink);
+    --dict-bullet-color: var(--pt-text);
+    --font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+    --btn-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+    --btn-radius: 10px;
+    --card-radius: 16px;
+}

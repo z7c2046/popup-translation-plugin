@@ -47,7 +47,7 @@
 
         function getResolvedCenterThemeAttr() {
             const skin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', currentUiSkin || 'modern'));
-            const mode = skin === 'modern'
+            const mode = skin !== 'animal_island'
                 ? normalizeColorMode(GM_getValue('lexipro_modern_color_mode', currentModernColorMode || 'auto'))
                 : normalizeColorMode(GM_getValue('lexipro_animal_color_mode', (typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light')));
             const resolved = mode === 'auto'
@@ -62,6 +62,8 @@
             centerHost.setAttribute('data-skin', skin);
             centerHost.setAttribute('data-theme', resolved);
         }
+
+        skinMediaQuery?.addEventListener?.('change', applyCenterHostTheme);
 
         function closeUserscriptControlCenter() {
             if (centerHost && centerHost.parentNode) {
@@ -157,7 +159,17 @@
             const isAuto = isCurrentSiteAutoTranslate();
             const isImmersion = Boolean(CONFIG.isSessionImmersionEnabled || isCurrentSiteImmersionEnabled());
             const displayStyle = GM_getValue('lexipro_site_translation_style', 'replace');
-            const { skin, mode } = getResolvedCenterThemeAttr();
+            const { skin, mode, resolved } = getResolvedCenterThemeAttr();
+            const vocabHighlightColor = normalizeVocabHighlightColor(GM_getValue('lexipro_vocab_highlight_color', currentVocabHighlightColor || 'theme'));
+            const vocabHighlightMeta = VOCAB_HIGHLIGHT_PRESETS.find((p) => p.id === vocabHighlightColor);
+            const customHlPalette = buildVocabHighlightPalette(vocabHighlightColor, resolved === 'dark');
+            const hlPreviewStyle = customHlPalette
+                ? `background:${customHlPalette.bg};color:${customHlPalette.text};box-shadow:${customHlPalette.shadow};`
+                : (skin === 'mono'
+                    ? 'background:var(--pt-tint);color:var(--pt-accent-ink);box-shadow:inset 0 -1px var(--pt-accent);'
+                    : (resolved === 'dark'
+                        ? 'background:#3d3218;color:#fde047;box-shadow:inset 0 0 0 1px rgba(250,204,21,0.5),inset 0 -2px 0 #ca8a04;'
+                        : 'background:#fef3c7;color:#78350f;box-shadow:inset 0 0 0 1px rgba(245,158,11,0.55),inset 0 -2px 0 #d97706;'));
             const triggerMode = GM_getValue('lexipro_selection_trigger_mode', CONFIG.defaultTriggerMode || 'click');
             const cnMode = GM_getValue('lexipro_chinese_selection_mode', CONFIG.chineseSelectionMode || 'word_only');
             const autoPronounce = Boolean(CONFIG.autoPronounce);
@@ -243,6 +255,33 @@
                         --us-green: #86EFAC;
                         --us-red: #FCA5A5;
                     }
+                    .us-brand-mark { width: 34px; height: 34px; background: var(--pt-site-logo) center / contain no-repeat; }
+                    :host([data-skin="mono"]) {
+                        --us-bg: var(--pt-bg);
+                        --us-panel: var(--pt-window);
+                        --us-card: var(--pt-card);
+                        --us-input: var(--pt-control);
+                        --us-border: var(--pt-edge);
+                        --us-lip: var(--pt-line);
+                        --us-text: var(--pt-text);
+                        --us-muted: var(--pt-muted);
+                        --us-primary: var(--pt-accent-ink);
+                        --us-primary-lip: var(--pt-edge);
+                        --us-green: var(--pt-success);
+                        --us-red: var(--pt-error);
+                    }
+                    :host([data-skin="mono"]) .us-modal { background: var(--pt-bg); border-width: 1px; box-shadow: var(--pt-shadow); }
+                    :host([data-skin="mono"]) :is(.us-btn-primary, .us-tab.active) { background: var(--pt-strong); color: var(--pt-on-strong); box-shadow: none; }
+                    :host([data-skin="mono"]) .us-btn-warn { background: var(--pt-error-bg); color: var(--pt-error); border-color: var(--pt-edge); box-shadow: none; }
+                    :host([data-skin="mono"]) :is(.us-modal, .us-card, .us-tabs, .us-btn, .us-tab, .us-select, .us-input, .us-textarea, .us-close) {
+                        border-width: 1px; box-shadow: none;
+                    }
+                    :host([data-skin="mono"]) .us-header { border-bottom: 1px solid var(--pt-line); }
+                    :host([data-skin="mono"]) .us-backdrop { backdrop-filter: none; }
+                    :host([data-skin="mono"]) :is(.us-badge.badge-warn, .us-badge.badge-green, .us-toast) {
+                        color: var(--pt-text); border-color: var(--pt-edge); background: var(--pt-control);
+                    }
+                    :host([data-skin="mono"]) .us-toast:empty { background: transparent; }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     .us-backdrop {
                         position: fixed; inset: 0;
@@ -357,6 +396,24 @@
                     .us-vocab-word { font-weight: 800; font-size: 13px; color: var(--us-primary); }
                     .us-vocab-exp { font-size: 12px; color: var(--us-muted); margin-top: 2px; word-break: break-word; }
                     .us-toast { font-size: 12.5px; font-weight: 700; color: #166534; min-height: 18px; }
+                    .us-hl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+                    .us-hl-swatch {
+                        width: 26px; height: 26px; border-radius: 999px;
+                        border: 2px solid var(--us-border); background: var(--us-input); color: var(--us-text);
+                        font-size: 11px; font-weight: 700; cursor: pointer; padding: 0;
+                        display: inline-flex; align-items: center; justify-content: center;
+                    }
+                    .us-hl-swatch[data-color="theme"] { width: auto; padding: 0 10px; }
+                    .us-hl-swatch.is-selected { border-color: var(--us-primary); box-shadow: 0 0 0 2px var(--us-card); }
+                    .us-hl-picker {
+                        width: 34px; height: 28px; padding: 1px; border-radius: 8px;
+                        border: 2px solid var(--us-border); background: var(--us-input); cursor: pointer;
+                    }
+                    .us-hl-hex { width: 100px; font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; }
+                    .us-hl-preview {
+                        display: inline-block; padding: 1px 8px; border-radius: 999px;
+                        font-size: 12.5px; font-weight: 700;
+                    }
                     :host([data-theme="dark"]) .us-toast { color: #86EFAC; }
                     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
                         outline: 2px solid var(--us-primary);
@@ -379,8 +436,9 @@
                     <div class="us-modal" role="dialog" aria-modal="true" aria-label="油猴全功能控制中心">
                         <div class="us-header">
                             <div class="us-brand">
+                                <span class="us-brand-mark" aria-hidden="true"></span>
                                 <div>
-                                    <div class="us-title">🍃 Popup Translation · 油猴控制与设置中心</div>
+                                    <div class="us-title">Popup Translation · 油猴控制与设置中心</div>
                                     <div class="us-sub">${escapeHtml(host)} · <span class="us-badge ${statusBadgeClass}">${statusBadgeText}</span></div>
                                 </div>
                             </div>
@@ -433,6 +491,7 @@
                                             <label class="us-label" for="us-cc-skin">界面视觉皮肤</label>
                                             <select class="us-select" id="us-cc-skin">
                                                 <option value="modern" ${skin === 'modern' ? 'selected' : ''}>现代极简</option>
+                                                <option value="mono" ${skin === 'mono' ? 'selected' : ''}>黑白极简</option>
                                                 <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森小岛</option>
                                             </select>
                                         </div>
@@ -443,6 +502,18 @@
                                                 <option value="light" ${mode === 'light' ? 'selected' : ''}>浅色模式</option>
                                                 <option value="dark" ${mode === 'dark' ? 'selected' : ''}>深色模式</option>
                                             </select>
+                                        </div>
+                                    </div>
+                                    <div class="us-field" style="margin-top: 6px;">
+                                        <div class="us-row">
+                                            <label class="us-label" for="us-cc-highlight-hex">生词高亮颜色</label>
+                                            <span class="us-badge">${escapeHtml(vocabHighlightMeta ? vocabHighlightMeta.label : vocabHighlightColor)}</span>
+                                        </div>
+                                        <div class="us-hl-row">
+                                            ${VOCAB_HIGHLIGHT_PRESETS.map((p) => `<button type="button" class="us-hl-swatch ${vocabHighlightColor === p.id ? 'is-selected' : ''}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '默认' : ''}</button>`).join('')}
+                                            <input type="color" class="us-hl-picker" id="us-cc-highlight-picker" value="${vocabHighlightColor === 'theme' ? '#F59E0B' : vocabHighlightColor}" aria-label="自定义生词高亮颜色" />
+                                            <input type="text" class="us-input us-hl-hex" id="us-cc-highlight-hex" maxlength="7" placeholder="#F59E0B" value="${vocabHighlightColor === 'theme' ? '' : vocabHighlightColor}" aria-label="自定义颜色十六进制值" />
+                                            <span class="us-hl-preview" id="us-cc-highlight-preview" style="${hlPreviewStyle}">serendipity</span>
                                         </div>
                                     </div>
                                 </div>
@@ -677,12 +748,32 @@
             });
             centerShadow.getElementById('us-cc-color-mode')?.addEventListener('change', (e) => {
                 const nextMode = normalizeColorMode(e.target.value);
-                if (skin === 'modern') {
+                if (skin !== 'animal_island') {
                     setStorageAndSync('lexipro_modern_color_mode', nextMode);
                 } else {
                     setStorageAndSync('lexipro_animal_color_mode', nextMode);
                 }
                 renderControlCenter();
+            });
+            centerShadow.querySelectorAll('.us-hl-swatch').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const nextColor = normalizeVocabHighlightColor(btn.getAttribute('data-color'));
+                    setStorageAndSync('lexipro_vocab_highlight_color', nextColor);
+                    renderControlCenter();
+                    setStatus(nextColor === 'theme' ? '生词高亮已恢复跟随皮肤' : `生词高亮颜色已设为 ${nextColor}`);
+                });
+            });
+            centerShadow.getElementById('us-cc-highlight-picker')?.addEventListener('change', (e) => {
+                const nextColor = normalizeVocabHighlightColor(e.target.value);
+                setStorageAndSync('lexipro_vocab_highlight_color', nextColor);
+                renderControlCenter();
+                setStatus(`生词高亮颜色已设为 ${nextColor}`);
+            });
+            centerShadow.getElementById('us-cc-highlight-hex')?.addEventListener('change', (e) => {
+                const nextColor = normalizeVocabHighlightColor(e.target.value);
+                setStorageAndSync('lexipro_vocab_highlight_color', nextColor);
+                renderControlCenter();
+                setStatus(nextColor === 'theme' ? '生词高亮已恢复跟随皮肤' : `生词高亮颜色已设为 ${nextColor}`);
             });
 
             // Tab 2: 划词与语音

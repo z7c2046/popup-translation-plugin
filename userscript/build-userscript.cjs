@@ -11,6 +11,8 @@ const userScriptPath = path.join(rootDir, '划词翻译+生词高亮.txt');
 function buildUserscript() {
   const contentJs = fs.readFileSync(contentJsPath, 'utf8').replace(/\r\n/g, '\n');
   const controlCenterJs = fs.readFileSync(controlCenterPath, 'utf8').replace(/\r\n/g, '\n').trim();
+  const brand = fs.readFileSync(path.join(extDir, 'icons/icon128.png')).toString('base64');
+  const palette = fs.readFileSync(path.join(extDir, 'assets/mono-palette.css'), 'utf8');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const version = manifest.version || '4.13.0';
 
@@ -56,6 +58,9 @@ function buildUserscript() {
     if (window.top !== window.self) {
         return;
     }
+
+    const brandUrl = 'data:image/png;base64,${brand}';
+    GM_addStyle(${JSON.stringify(palette)});
 
     // `;
 
