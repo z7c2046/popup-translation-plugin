@@ -260,27 +260,36 @@
                         --us-bg: var(--pt-bg);
                         --us-panel: var(--pt-window);
                         --us-card: var(--pt-card);
-                        --us-input: var(--pt-control);
+                        --us-input: var(--pt-card);
                         --us-border: var(--pt-edge);
-                        --us-lip: var(--pt-line);
+                        --us-lip: var(--pt-lip);
                         --us-text: var(--pt-text);
                         --us-muted: var(--pt-muted);
-                        --us-primary: var(--pt-accent-ink);
-                        --us-primary-lip: var(--pt-edge);
+                        --us-primary: var(--pt-strong);
+                        --us-primary-lip: var(--pt-strong-lip);
                         --us-green: var(--pt-success);
                         --us-red: var(--pt-error);
                     }
-                    :host([data-skin="mono"]) .us-modal { background: var(--pt-bg); border-width: 1px; box-shadow: var(--pt-shadow); }
-                    :host([data-skin="mono"]) :is(.us-btn-primary, .us-tab.active) { background: var(--pt-strong); color: var(--pt-on-strong); box-shadow: none; }
-                    :host([data-skin="mono"]) .us-btn-warn { background: var(--pt-error-bg); color: var(--pt-error); border-color: var(--pt-edge); box-shadow: none; }
-                    :host([data-skin="mono"]) :is(.us-modal, .us-card, .us-tabs, .us-btn, .us-tab, .us-select, .us-input, .us-textarea, .us-close) {
-                        border-width: 1px; box-shadow: none;
+                    :host([data-skin="mono"]) .us-modal { background: var(--pt-bg); border-width: 1.5px; box-shadow: var(--pt-shadow); }
+                    :host([data-skin="mono"]) :is(.us-btn-primary, .us-tab.active) {
+                        background: var(--pt-strong); color: var(--pt-on-strong);
+                        border-color: var(--pt-strong); box-shadow: 0 3px 0 var(--pt-strong-lip);
                     }
-                    :host([data-skin="mono"]) .us-header { border-bottom: 1px solid var(--pt-line); }
-                    :host([data-skin="mono"]) .us-backdrop { backdrop-filter: none; }
-                    :host([data-skin="mono"]) :is(.us-badge.badge-warn, .us-badge.badge-green, .us-toast) {
-                        color: var(--pt-text); border-color: var(--pt-edge); background: var(--pt-control);
+                    :host([data-skin="mono"]) .us-btn-warn {
+                        background: var(--us-warn-bg); color: #101010;
+                        border-color: var(--us-warn-border); box-shadow: 0 4px 0 var(--us-warn-lip);
                     }
+                    :host([data-skin="mono"]) :is(.us-card, .us-btn, .us-tab, .us-select, .us-input, .us-textarea, .us-close) {
+                        border-width: 1.5px; box-shadow: 0 2px 0 var(--pt-lip);
+                    }
+                    :host([data-skin="mono"]) :is(.us-btn, .us-tab, .us-close):hover {
+                        transform: translateY(-1px); box-shadow: 0 3px 0 var(--pt-lip);
+                    }
+                    :host([data-skin="mono"]) :is(.us-btn, .us-tab, .us-close):active {
+                        transform: translateY(2px); box-shadow: 0 1px 0 var(--pt-lip);
+                    }
+                    :host([data-skin="mono"]) .us-header { border-bottom: 1.5px solid var(--pt-line); }
+                    :host([data-skin="mono"]) .us-backdrop { backdrop-filter: blur(4px); }
                     :host([data-skin="mono"]) .us-toast:empty { background: transparent; }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     .us-backdrop {

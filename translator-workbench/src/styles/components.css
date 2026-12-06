@@ -2743,9 +2743,14 @@ summary:focus-visible {
 }
 :root[data-skin="mono"] .app-container { background: var(--pt-window); }
 :root[data-skin="mono"] .segmented-control-track {
-    border: 1px solid var(--pt-edge);
+    border: 1.5px solid var(--pt-edge);
     background: var(--pt-control);
-    box-shadow: none;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+:root[data-skin="mono"] .segmented-indicator {
+    background: var(--pt-selected);
+    border: 1.5px solid var(--pt-edge);
+    box-shadow: 0 2px 0 var(--pt-lip);
 }
 :root[data-skin="mono"] .variant-modern { --segment-fill: var(--pt-selected); --segment-ink: var(--pt-accent-ink); }
 :root[data-skin="mono"] .segmented-tab-btn { color: var(--pt-secondary); }
@@ -2753,28 +2758,70 @@ summary:focus-visible {
 :root[data-skin="mono"] :is(.btn-translate, .btn-save-settings, .sheet-btn.primary, .tooltip-btn-translate) {
     background: var(--pt-strong);
     color: var(--pt-on-strong);
-    border-color: var(--pt-edge);
+    border: 1.5px solid var(--pt-strong);
+    border-bottom-width: 3px;
+    box-shadow: 0 3px 0 var(--pt-strong-lip);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
 }
-:root[data-skin="mono"] .indicator-dot { background: var(--pt-accent); box-shadow: none; }
+:root[data-skin="mono"] :is(.btn-translate, .btn-save-settings, .sheet-btn.primary, .tooltip-btn-translate):hover {
+    filter: brightness(.94);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--pt-strong-lip);
+}
+:root[data-skin="mono"] :is(.btn-translate, .btn-save-settings, .sheet-btn.primary, .tooltip-btn-translate):active {
+    transform: translateY(2px);
+    border-bottom-width: 1.5px;
+    box-shadow: 0 1px 0 var(--pt-strong-lip);
+}
+:root[data-skin="mono"] .indicator-dot { background: #31B869; box-shadow: 0 0 6px rgba(49, 184, 105, 0.35); }
 :root[data-skin="mono"] :is(.empty-icon-wrap, .typing-badge, .typing-skip-btn, .imt-speaker) {
-    color: var(--pt-accent-ink);
-    background: var(--pt-tint);
-    border-color: var(--pt-line);
+    color: #1D4ED8;
+    background: #EEF5FF;
+    border-color: #95B6F9;
+}
+:root[data-skin="mono"][data-theme="dark"] :is(.empty-icon-wrap, .typing-badge, .typing-skip-btn, .imt-speaker) {
+    color: #A8CEF5;
+    background: rgba(67, 132, 236, 0.2);
+    border-color: #3F67BF;
+}
+:root[data-skin="mono"] .imt-speaker {
+    border-bottom-width: 3px;
+    box-shadow: 0 2px 0 rgba(41, 118, 255, 0.18);
+}
+:root[data-skin="mono"] .imt-speaker:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 rgba(41, 118, 255, 0.28);
+}
+:root[data-skin="mono"] .imt-speaker:active {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+    box-shadow: 0 1px 0 rgba(41, 118, 255, 0.14);
 }
 :root[data-skin="mono"] :is(.form-input, .icon-btn, .action-chip, .tool-btn, .empty-example-btn, .tooltip-btn-speak) {
-    background: var(--pt-control);
-    border: 1px solid var(--pt-edge);
-    color: var(--pt-secondary);
-}
-:root[data-skin="mono"] :is(.icon-btn, .action-chip, .empty-example-btn, .tool-btn):hover {
-    background: var(--pt-hover);
+    background: var(--pt-card);
+    border: 1.5px solid var(--pt-edge);
+    border-bottom-width: 3px;
     color: var(--pt-text);
+    box-shadow: 0 2px 0 var(--pt-lip);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+:root[data-skin="mono"] :is(.icon-btn, .action-chip, .empty-example-btn, .tool-btn, .tooltip-btn-speak):hover {
+    background: var(--pt-hover);
+    border-color: var(--pt-strong);
+    color: var(--pt-text);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 0 var(--pt-lip);
+}
+:root[data-skin="mono"] :is(.icon-btn, .action-chip, .empty-example-btn, .tool-btn, .tooltip-btn-speak):active {
+    transform: translateY(2px);
+    border-bottom-width: 1.5px;
+    box-shadow: 0 1px 0 var(--pt-lip);
 }
 :root[data-skin="mono"] .word-tooltip-content {
     background: var(--pt-float);
     color: var(--pt-text);
-    border-color: var(--pt-edge);
-    box-shadow: none;
+    border: 1.5px solid var(--pt-edge);
+    box-shadow: 0 6px 0 var(--pt-lip), 0 16px 32px rgba(0, 0, 0, 0.14);
 }
 :root[data-skin="mono"] .tooltip-arrow::after { background: var(--pt-float); border-color: var(--pt-edge); }
 
@@ -2782,11 +2829,23 @@ summary:focus-visible {
 :root[data-skin="mono"][data-theme="dark"] { color-scheme: dark; }
 :root[data-skin="mono"] :focus-visible { outline-color: var(--pt-accent-ink); }
 
-:root[data-skin="mono"] :is(.input-card, .result-card, .settings-sheet, .sheet-close-btn, .btn-translate, .btn-save-settings, .action-chip) { box-shadow: none; }
-:root[data-skin="mono"] :is(.clickable-word:hover, .dict-pron-value, .favorite-star-btn, .btn-renew-kimi) {
-    color: var(--pt-text); background: var(--pt-control); border-color: var(--pt-edge);
+:root[data-skin="mono"] :is(.input-card, .result-card, .settings-sheet, .sheet-close-btn) {
+    border-color: var(--pt-edge);
+    box-shadow: 0 4px 0 var(--pt-lip);
 }
-:root[data-skin="mono"] .favorite-star-btn.favorited { color: var(--pt-on-strong); background: var(--pt-strong); }
+:root[data-skin="mono"] .clickable-word:hover { color: #1D4ED8; background: #EEF5FF; }
+:root[data-skin="mono"][data-theme="dark"] .clickable-word:hover { color: #93C5FD; background: rgba(67, 132, 236, 0.2); }
+:root[data-skin="mono"] .dict-pron-value { color: #1D4ED8; background: #EEF5FF; border-color: #95B6F9; }
+:root[data-skin="mono"][data-theme="dark"] .dict-pron-value { color: #93C5FD; background: rgba(67, 132, 236, 0.2); border-color: #3F67BF; }
+:root[data-skin="mono"] :is(.favorite-star-btn, .btn-renew-kimi) {
+    color: var(--pt-text); background: var(--pt-card); border: 1.5px solid var(--pt-edge); border-bottom-width: 3px; box-shadow: 0 2px 0 var(--pt-lip);
+}
+:root[data-skin="mono"] .favorite-star-btn.favorited {
+    color: #E4551A; background: #fef3c7; border-color: #F37D42; border-bottom-color: #E4551A; box-shadow: 0 2px 0 rgba(228, 85, 26, 0.22);
+}
+:root[data-skin="mono"][data-theme="dark"] .favorite-star-btn.favorited {
+    color: #F37D42; background: rgba(243, 125, 66, 0.18); border-color: #F37D42; border-bottom-color: #E4551A;
+}
 :root[data-skin="mono"] .segmented-control-track,
 :root[data-skin="mono"] .segmented-inner-box,
 :root[data-skin="mono"] .segmented-indicator { border-radius: 999px; }

@@ -190,17 +190,17 @@
 :root[data-skin="mono"] {
     --bg-gradient: var(--pt-bg);
     --card-bg: var(--pt-card);
-    --card-border: var(--pt-line);
-    --card-lip: var(--pt-edge);
+    --card-border: var(--pt-edge);
+    --card-lip: var(--pt-lip);
     --control-border: var(--pt-edge);
-    --control-lip: var(--pt-line);
+    --control-lip: var(--pt-lip);
     --text-primary: var(--pt-text);
     --text-secondary: var(--pt-secondary);
     --text-muted: var(--pt-muted);
     --accent-primary: var(--pt-accent-ink);
     --accent-secondary: var(--pt-accent-ink);
     --accent-deep: var(--pt-accent-ink);
-    --accent-lip: var(--pt-edge);
+    --accent-lip: var(--pt-strong-lip);
     --accent-gradient: var(--pt-strong);
     --accent-glow: color-mix(in srgb, var(--pt-accent) 22%, transparent);
     --shadow-main: var(--pt-shadow);
@@ -216,12 +216,16 @@
     --copy-btn-fill: var(--pt-control);
     --dict-card-bg: var(--pt-card);
     --dict-box-bg: var(--pt-control);
-    --dict-accent-color: var(--pt-accent-ink);
-    --dict-badge-bg: var(--pt-tint);
-    --dict-badge-color: var(--pt-accent-ink);
+    --dict-accent-color: #7E22CE;
+    --dict-badge-bg: #15803D;
+    --dict-badge-color: #FFFFFF;
     --dict-bullet-color: var(--pt-text);
     --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
-    --btn-shadow: 0 1px 2px rgba(0, 0, 0, .08);
-    --btn-radius: 10px;
+    --btn-shadow: 0 3px 0 var(--pt-lip);
+    --btn-radius: 12px;
     --card-radius: 16px;
+}
+
+:root[data-skin="mono"][data-theme="dark"] {
+    --dict-accent-color: #F472B6;
 }
