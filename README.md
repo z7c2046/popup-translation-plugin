@@ -37,7 +37,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（76 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（77 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -90,7 +90,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 76 项自动化回归测试
+# 运行全部 77 项自动化回归测试
 npm test
 ```
 
@@ -109,6 +109,8 @@ npm test
 - **黑白极简 (`mono`) 皮肤与全新品牌图标**：新增黑白极简纯色灰阶视觉皮肤（支持浅色/深色/跟随系统），全端同步品牌矢量与单色图标（扩展弹窗、设置页、网页悬浮球、工作台与油猴控制中心），并附带明暗视觉核对文档（`design-qa.md` 与 `docs/mono-preview.png`）。
 - **生词高亮颜色独立设置与自定义调色板**：新增独立的 `lexipro_vocab_highlight_color` 设置（默认跟随皮肤），支持 7 组精选预设、系统取色器与十六进制色值自定义，并在明暗模式下自动生成满足 WCAG ≥ 4.5:1 对比度的柔和渐变高亮（零排版偏移），实现扩展设置页（含实时排版预览）、网页划词弹窗内置设置与油猴控制中心全端热同步。
 - **全端 Apple HIG 二次复查与细节精修**：依据 `dickwu/apple-design-skill` 全面修复扩展设置页、工具栏弹窗、网页 Shadow DOM 弹窗与油猴控制中心的 WCAG 对比度短板（如现代浅色 `#38AB70`/`#2976FF` 文本、动森浅色 `#9b8567`/`#0b8079` 及 `#19c8b9` 按钮底色），抬升全端次要/胶囊/色板文字至 ≥ 12px，补齐 `.card-title-row` 窄屏换行与 `28px+` 色板触控尺寸，并全端统一皮肤/呈现样式/预设按钮术语。
+- **Windows + macOS 双端字体体系适配**：为扩展弹窗与设置页内置本地 `Noto Sans SC`（400/500/700）与 `Nunito`（500/700/900）字体并统一跨平台字体栈与等宽中文回退，彻底解决 Windows 微软雅黑缺少 500 Medium 字重导致的整体发细或 `>=600` 骤粗问题。
+- **黑白极简 (`mono`) 轻拟物触感与 AI 词典现代配色恢复**：保留黑白外框与主按钮色阶，全端补齐按钮/卡片 3D 底部唇影与悬浮/按压动效；取消对标题/词条绿色小叶子的隐藏与去色，移除悬浮球沙漏 `grayscale(1)` 滤镜，并将 AI 词典音标、喇叭、词性胶囊、代码词块、例句重点与星标统一恢复为现代极简语义配色。
 
 ### 本次更新分文件 / 代码区块说明
 
@@ -137,3 +139,6 @@ npm test
 | **Apple HIG 二次复查 · 工作台与编译产物** | `translator-workbench/src/components/SettingsModal.jsx`<br>`translator-workbench/src/components/DesktopTips.jsx`<br>`Popup Translator Extension/translator/` | **皮肤术语统一与自适应区块**：将 `SettingsModal.jsx` 皮肤选项固定为「动森经典 / 现代极简 / 黑白极简」（移除动态 Emoji 防止切换跳宽）并改用 `flex: 1; minWidth: 0`；更新 `DesktopTips.jsx` 三皮肤指引并重新打包 `translator/`。 |
 | **Apple HIG 二次复查 · 内容脚本与油猴** | `Popup Translator Extension/content.js`<br>`userscript/control-center.js`<br>`划词翻译+生词高亮.txt` | **Shadow DOM & 卡片对比度 / 触控 / 文案区块**：升级动森 `#0F766E` / `#096D67` / `#6B5B47` 与现代 `#1D4ED8` / `#93C5FD` / `#595959` 文本与按钮对比度，清理未加载字体声明，为 `:host([data-skin="mono"]) .imt-pinned` 接入 `--pt-on-strong`；抬升色板、状态徽章、卡片头/切换胶囊等字号至 `12px`、色板点击区域至 `28px`；全端统一「跟随皮肤 / 中文阅读 / 双语对照 / 译文卡片 / 动森经典」文案并重编单文件油猴产物。 |
 | **Apple HIG 二次复查 · 回归校验** | `tests/apple-hig-accessibility.test.cjs` | **HIG 审核回归区块（`Apple HIG Audit Fixes`）**：新增第 76 项回归测试，自动校验 `options.css` / `popup.css` / `content.js` / `control-center.js` / `SettingsModal.jsx` 的对比度、≥12px 字号、28px 色板尺寸、响应式换行及跨端文案一致性。 |
+| **Windows + macOS 双端字体适配** | `Popup Translator Extension/assets/fonts.css`<br>`Popup Translator Extension/assets/fonts/*.woff2`<br>`Popup Translator Extension/popup.css`<br>`Popup Translator Extension/options.css`<br>`Popup Translator Extension/assets/mono.css` | **本地字体引入 & 跨平台字重层级区块**：内置 `Noto Sans SC`（400/500/700）与 `Nunito`（500/700/900）离线字体资产；统一 macOS（`PingFang SC`）与 Windows（`Noto Sans SC` / `Microsoft YaHei UI`）回退链及等宽中文回退；调整弹窗 `.badge`/`.section-heading` 与侧栏 `.nav-item` 字重层级，消除 Windows 微软雅黑发细与骤粗割裂感。 |
+| **黑白极简轻拟物 & 词典语义配色恢复** | `Popup Translator Extension/assets/mono-palette.css`<br>`Popup Translator Extension/assets/mono.css`<br>`Popup Translator Extension/content.js`<br>`translator-workbench/src/styles/*`<br>`Popup Translator Extension/translator/*`<br>`userscript/control-center.js`<br>`划词翻译+生词高亮.txt` | **轻拟物 3D 触感与现代基准语义区块**：为黑白极简外框与按键补充 `--pt-lip` / `--pt-strong-lip` 底部唇影及 `translateY(-1px/+2px)` 悬停按压反馈；恢复网页弹窗标题与词条旁绿色小叶子（`#imt-tooltip::after` / `.imt-word-title::before`）及彩色加载沙漏（移除 `grayscale(1)`）；将 AI 词典音标、喇叭、词性徽章、行内代码、例句强调及收藏星标统一恢复为现代极简语义配色，并重新打包工作台与单文件油猴脚本。 |
+| **双端字体与黑白极简回归测试** | `tests/apple-hig-accessibility.test.cjs`<br>`README.md` | **跨平台字体与黑白皮肤校验区块**：新增第 77 项回归测试校验双端字体栈、`fonts.css` / `.woff2` 资产、轻拟物 3D 阴影、绿色小叶子及 AI 词典现代配色，并同步更新主文档测试用例计数（77 项）。 |

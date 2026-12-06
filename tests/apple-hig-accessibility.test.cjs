@@ -12,6 +12,7 @@ const componentsCss = fs.readFileSync(path.join(wbSrcDir, 'styles', 'components.
 const popupHtml = fs.readFileSync(path.join(extDir, 'popup.html'), 'utf8');
 const popupCss = fs.readFileSync(path.join(extDir, 'popup.css'), 'utf8');
 const optionsCss = fs.readFileSync(path.join(extDir, 'options.css'), 'utf8');
+const monoCss = fs.readFileSync(path.join(extDir, 'assets', 'mono.css'), 'utf8');
 const contentJs = fs.readFileSync(path.join(extDir, 'content.js'), 'utf8');
 const controlCenterJs = fs.readFileSync(path.join(rootDir, 'userscript', 'control-center.js'), 'utf8');
 const settingsModalJsx = fs.readFileSync(path.join(wbSrcDir, 'components', 'SettingsModal.jsx'), 'utf8');
@@ -197,6 +198,14 @@ test('Apple HIG Audit Fixes: options.css, content.js & popup.css meet >= 4.5:1 c
   assert.ok(contrastRatio('#FFFFFF', getVar(aiHost, '--aiu-primary')) >= 4.5);
   assert.match(contentJs, /\.imt-hl-swatch\s*\{[\s\S]*?width:\s*28px;[\s\S]*?height:\s*28px;[\s\S]*?font-size:\s*12px;/);
   assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\.imt-pinned\s*\{\s*color:\s*var\(--pt-on-strong\)\s*!important;\s*\}/);
+  assert.doesNotMatch(contentJs, /:host\(\[data-skin="mono"\]\)\s*#imt-tooltip::after\s*\{\s*display:\s*none;/, 'mono skin must preserve the header green leaf accent (#imt-tooltip::after)');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*#imt-tooltip::after,\s*:host\(\[data-skin="mono"\]\)\s*\.imt-word-title::before\s*\{[^}]*#31B869/, 'mono skin must keep green leaf accents on header and word title');
+  assert.doesNotMatch(contentJs, /\.lexipro-site-spinner\s*\{\s*filter:\s*grayscale\(1\)/, 'mono skin must not apply grayscale(1) filter to the FAB hourglass spinner');
+  assert.match(monoCss, /body\[data-skin="mono"\]\s*:is\(\.primary-btn,\s*\.btn-primary\)[^}]*border-bottom-width:\s*3px;[^}]*box-shadow:\s*0 3px 0 var\(--pt-strong-lip\)/, 'mono buttons must preserve tactile 3D bottom lip');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\.imt-phonetic\s*\{[^}]*background:\s*#EEF5FF;[^}]*color:\s*#1D4ED8;/, 'mono AI dictionary phonetic pill must follow modern blue palette');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\.imt-pos\s*\{[^}]*#2563EB/, 'mono AI dictionary POS pill must follow modern blue palette');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\.imt-speaker[^}]*#95B6F9/, 'mono AI dictionary speaker button must follow modern blue tactile styling');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\[data-theme="light"\]\)\s*#imt-star-btn:hover[\s\S]*?#fef3c7/, 'mono star favorited highlight must follow modern yellow palette');
 
   // Unified terminology across SettingsModal, DesktopTips, control-center, and content.js
   assert.doesNotMatch(settingsModalJsx, /动森小岛物语/);
@@ -206,4 +215,41 @@ test('Apple HIG Audit Fixes: options.css, content.js & popup.css meet >= 4.5:1 c
   assert.match(controlCenterJs, /value="replace"[^>]*>中文阅读</);
   assert.match(controlCenterJs, /value="card"[^>]*>译文卡片</);
   assert.match(controlCenterJs, /value="animal_island"[^>]*>动森经典</);
+});
+
+test('Cross-Platform Typography (Windows + macOS): unified font stacks & consistent Windows font-weight hierarchy', () => {
+  for (const [name, src] of [
+    ['popup.css', popupCss],
+    ['options.css', optionsCss],
+    ['variables.css', variablesCss],
+    ['content.js', contentJs],
+    ['control-center.js', controlCenterJs]
+  ]) {
+    assert.match(src, /"Microsoft YaHei UI"|'Microsoft YaHei UI'/, `${name} must include Windows Microsoft YaHei UI fallback`);
+    assert.match(src, /"Microsoft YaHei"|'Microsoft YaHei'/, `${name} must include Windows Microsoft YaHei fallback`);
+    assert.match(src, /"PingFang SC"|'PingFang SC'/, `${name} must include macOS PingFang SC fallback`);
+    assert.match(src, /"Segoe UI"|'Segoe UI'/, `${name} must include Windows Segoe UI fallback`);
+  }
+
+  // Mono skin must not drop Windows fallbacks in content.js or variables.css
+  const wbMono = extractCssBlock(variablesCss, ':root[data-skin="mono"]');
+  assert.match(wbMono, /"Microsoft YaHei UI"/, 'workbench mono skin must include Windows font fallback');
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\{[^}]*--aiu-font:[^;]*(?:"Microsoft YaHei UI"|'Microsoft YaHei UI')/, 'content.js mono skin must include Windows font fallback');
+
+  // Popup secondary badges/headings & mono sidebar nav must not snap to 700 bold on Windows
+  assert.match(popupCss, /\.badge\s*\{[^}]*font-weight:\s*500;/);
+  assert.match(popupCss, /\.section-heading\s*\{[^}]*font-weight:\s*500;/);
+  assert.match(monoCss, /body\[data-skin="mono"\]\s*\.nav-item\s*\{\s*font-weight:\s*500;/);
+  assert.match(monoCss, /body\[data-skin="mono"\]\s*\.nav-item\.is-active\s*\{[^}]*font-weight:\s*600;/);
+  assert.doesNotMatch(monoCss, /font-weight:\s*650;/, 'mono.css must avoid non-standard 650 font-weight');
+
+  // Local bundled Noto Sans SC (400/500/700) & Nunito (500/700/900) for Windows true Medium 500 weight
+  const fontsCss = fs.readFileSync(path.join(extDir, 'assets', 'fonts.css'), 'utf8');
+  assert.match(popupCss, /@import\s+"\.\/assets\/fonts\.css";/);
+  assert.match(optionsCss, /@import\s+"\.\/assets\/fonts\.css";/);
+  for (const w of ['400', '500', '700']) {
+    assert.ok(fs.existsSync(path.join(extDir, 'assets', 'fonts', `noto-sans-sc-sc-${w}.woff2`)), `noto-sans-sc-sc-${w}.woff2 must exist`);
+    assert.ok(fs.existsSync(path.join(extDir, 'assets', 'fonts', `noto-sans-sc-latin-${w}.woff2`)), `noto-sans-sc-latin-${w}.woff2 must exist`);
+    assert.match(fontsCss, new RegExp(`font-weight:\\s*${w};`));
+  }
 });
