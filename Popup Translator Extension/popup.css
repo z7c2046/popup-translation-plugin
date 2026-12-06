@@ -1,3 +1,5 @@
+@import "./assets/fonts.css";
+
 :root {
   --lp-bg: #F9F9F9;
   --lp-card: #FFFFFF;
@@ -25,7 +27,7 @@
 
 body {
   width: 344px;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   background-color: var(--lp-bg);
   color: var(--lp-text-regular);
   padding: 15px 16px 14px;
@@ -85,7 +87,7 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
 }
 
 .btn-icon {
@@ -116,7 +118,7 @@ body {
 /* 状态徽章 Badge */
 .badge {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 7px;
   border-radius: 5px;
   background: #F1F5F9;
@@ -359,7 +361,7 @@ body {
 .shortcut-hint {
   font-size: 12px;
   color: var(--lp-text-muted);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
 }
 
 .text-link-btn {
@@ -384,7 +386,7 @@ body {
 
 .section-heading {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--lp-text-secondary);
   margin-bottom: 6px;
   letter-spacing: 0.2px;
@@ -517,7 +519,7 @@ input:checked + .slider:before {
 
 /* ==================== 皮肤一：现代极简风格 (data-skin="modern") ==================== */
 body[data-skin="modern"] {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   background: var(--bg-gradient);
   color: var(--text-primary);
 }
@@ -828,7 +830,7 @@ body[data-skin="modern"] .conn-alert {
 
 /* ==================== 皮肤二：动森经典风格 (data-skin="animal_island") ==================== */
 body[data-skin="animal_island"] {
-  --animal-font: "Nunito", "Noto Sans SC", -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --animal-font: "Nunito", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   font-family: var(--animal-font);
   color: #794f27;
   background:

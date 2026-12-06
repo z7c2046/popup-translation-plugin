@@ -866,7 +866,7 @@
             --aiu-green: #6fba2c;
             --aiu-red: #ef746f;
             --aiu-radius: 24px;
-            --aiu-font: "Nunito", "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
+            --aiu-font: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         *,
@@ -1342,7 +1342,7 @@
             color: var(--aiu-text);
             font-family: var(--aiu-font);
             font-size: var(--imt-popup-font-size, 15px);
-            font-weight: 650;
+            font-weight: 500;
             line-height: 1.65;
             overflow-y: auto;
             border-radius: 0 0 22px 22px;
@@ -1354,7 +1354,7 @@
             color: var(--aiu-text);
             font-family: var(--aiu-font);
             font-size: 14.5px;
-            font-weight: 650;
+            font-weight: 500;
             line-height: 1.65;
             overflow-y: auto;
         }
@@ -1523,13 +1523,13 @@
             background-size: 14px 14px, auto;
             box-shadow: inset 0 0 0 2px rgba(255, 248, 228, .86);
             font-size: .93em;
-            font-weight: 650;
+            font-weight: 500;
         }
 
         .imt-example strong,
         .imt-meta strong {
             color: var(--aiu-text);
-            font-weight: 950;
+            font-weight: 700;
         }
 
         .imt-example-item {
@@ -1622,7 +1622,7 @@
             color: var(--aiu-text);
             margin-top: 10px;
             font-size: .92em;
-            font-weight: 650;
+            font-weight: 500;
         }
 
         .imt-code {
@@ -1634,8 +1634,8 @@
             border-radius: 999px;
             background: var(--aiu-primary-soft);
             color: #0b8079;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-weight: 750;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+            font-weight: 600;
         }
 
         .imt-translation {
@@ -2106,7 +2106,7 @@
             padding: 4px 6px 4px 10px;
             border-radius: 9999px;
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.15);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", Roboto, "Helvetica Neue", Arial, sans-serif;
             font-size: 13px;
             line-height: 1.2;
             pointer-events: auto;
@@ -2360,7 +2360,7 @@
 
         /* ================= 皮肤一：现代极简风格 (:host([data-skin="modern"])) ================= */
         :host([data-skin="modern"]) {
-            --aiu-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+            --aiu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
             --modern-btn-radius: 9px;
             --modern-card-radius: 16px;
         }
@@ -3028,7 +3028,7 @@
             --aiu-green: var(--pt-success);
             --aiu-red: var(--pt-error);
             --aiu-radius: 16px;
-            --aiu-font: system-ui, -apple-system, "PingFang SC", sans-serif;
+            --aiu-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
         }
         :host([data-skin="mono"][data-theme="dark"]) { color-scheme: dark; }
         :host([data-skin="mono"][data-theme="light"]) { color-scheme: light; }
@@ -6863,7 +6863,7 @@ CRITICAL RULES:
                 display: flex;
                 flex-direction: column;
                 align-items: flex-end;
-                font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
                 user-select: none;
             }
             .lexipro-site-fab-toolbar {
@@ -7066,8 +7066,8 @@ CRITICAL RULES:
                 vertical-align: middle;
                 transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
                 user-select: none;
-                font-family: ui-monospace, "SFMono-Regular", Consolas, -apple-system, sans-serif;
-                font-weight: 700;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+                font-weight: 600;
                 box-sizing: border-box;
                 white-space: nowrap;
             }
@@ -7137,7 +7137,7 @@ CRITICAL RULES:
                 max-width: 100%;
             }
             .fr-preserved-inline-token {
-                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
                 font-size: 0.9em;
                 padding: 0.08em 0.36em;
                 margin: 0 0.12em;
@@ -7247,7 +7247,7 @@ CRITICAL RULES:
                 background: #FFFFFF;
                 box-shadow: 0 6px 0 #CFCFCF, 0 12px 26px rgba(16, 16, 16, 0.14);
                 color: #101010;
-                font-family: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
                 font-size: 12px;
                 line-height: 1.38;
                 pointer-events: auto;
@@ -7678,7 +7678,7 @@ CRITICAL RULES:
 
             /* ================= 皮肤二：动森经典风格 (html[data-lexipro-skin="animal_island"]) ================= */
             html[data-lexipro-skin="animal_island"] .lexipro-site-fab-container {
-                font-family: "Nunito", "Noto Sans SC", "Trebuchet MS", "PingFang SC", "Microsoft YaHei", sans-serif;
+                font-family: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-site-fab {
                 background:
@@ -7807,7 +7807,7 @@ CRITICAL RULES:
                 box-shadow: 0 6px 20px rgba(18, 169, 157, 0.35);
             }
             html[data-lexipro-skin="animal_island"] .fr-translation-progress {
-                font-family: "Nunito", "Noto Sans SC", "Trebuchet MS", sans-serif;
+                font-family: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
                 border: 2px solid #d8c8ab;
                 background:
                     radial-gradient(circle, rgba(216, 200, 171, .28) 1.2px, transparent 1.4px) 0 0 / 14px 14px,

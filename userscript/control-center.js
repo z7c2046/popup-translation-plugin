@@ -212,7 +212,7 @@
                         --us-warn-bg: linear-gradient(180deg, #FFD659, #F5B82E);
                         --us-warn-border: #D99B16;
                         --us-warn-lip: #B87F0A;
-                        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+                        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
                     }
                     :host([data-skin="modern"][data-theme="dark"]) {
                         --us-bg: #0D1015;
@@ -239,7 +239,7 @@
                         --us-muted: #635747;
                         --us-primary: #0F766E;
                         --us-primary-lip: #0B5C55;
-                        font-family: "Nunito", "Noto Sans SC", system-ui, sans-serif;
+                        font-family: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
                     }
                     :host([data-skin="animal_island"][data-theme="dark"]) {
                         --us-bg: #1A1C20;
@@ -305,12 +305,12 @@
                         display: flex; align-items: center; justify-content: space-between; gap: 12px;
                     }
                     .us-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-                    .us-title { font-size: 16px; font-weight: 800; }
-                    .us-sub { font-size: 12px; color: var(--us-muted); margin-top: 2px; font-family: ui-monospace, Consolas, monospace; }
+                    .us-title { font-size: 16px; font-weight: 700; }
+                    .us-sub { font-size: 12px; color: var(--us-muted); margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
                     .us-badge {
                         display: inline-flex; align-items: center;
                         padding: 3px 10px; border-radius: 999px;
-                        font-size: 12px; font-weight: 700;
+                        font-size: 12px; font-weight: 500;
                         border: 1.5px solid var(--us-border);
                         background: var(--us-card); color: var(--us-muted);
                     }
@@ -321,7 +321,7 @@
                     .us-close {
                         width: 34px; height: 34px; border-radius: 50%;
                         border: 2px solid var(--us-border); background: var(--us-input);
-                        color: var(--us-text); font-size: 16px; font-weight: 700; cursor: pointer;
+                        color: var(--us-text); font-size: 16px; font-weight: 600; cursor: pointer;
                         box-shadow: 0 2px 0 var(--us-lip);
                     }
                     .us-close:active { transform: translateY(2px); box-shadow: none; }
@@ -333,12 +333,12 @@
                     .us-tab {
                         padding: 7px 14px; border-radius: 999px;
                         border: 2px solid var(--us-border); background: var(--us-card);
-                        color: var(--us-muted); font-size: 13px; font-weight: 700; cursor: pointer;
+                        color: var(--us-muted); font-size: 13px; font-weight: 500; font-family: inherit; cursor: pointer;
                         white-space: nowrap;
                     }
                     .us-tab.active {
                         background: var(--us-primary); border-color: var(--us-primary-lip);
-                        color: #FFFFFF; box-shadow: 0 3px 0 var(--us-primary-lip);
+                        color: #FFFFFF; font-weight: 600; box-shadow: 0 3px 0 var(--us-primary-lip);
                     }
                     .us-body {
                         padding: 18px 22px 22px;
@@ -350,14 +350,14 @@
                         border-radius: 18px; padding: 16px;
                         display: flex; flex-direction: column; gap: 12px;
                     }
-                    .us-card-title { font-size: 14px; font-weight: 800; }
+                    .us-card-title { font-size: 14px; font-weight: 700; }
                     .us-row {
                         display: flex; align-items: center; justify-content: space-between; gap: 12px;
                     }
                     .us-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
                     @media (max-width: 640px) { .us-grid { grid-template-columns: 1fr; } }
                     .us-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-                    .us-label { font-size: 12.5px; font-weight: 700; color: var(--us-text); }
+                    .us-label { font-size: 12.5px; font-weight: 500; color: var(--us-text); }
                     .us-hint { font-size: 12px; color: var(--us-muted); line-height: 1.45; }
                     .us-input, .us-select, .us-textarea {
                         width: 100%; background: var(--us-input); color: var(--us-text);
@@ -366,11 +366,11 @@
                         box-shadow: 0 2px 0 var(--us-lip);
                     }
                     .us-select, .us-input { border-radius: 50px; }
-                    .us-textarea { min-height: 82px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+                    .us-textarea { min-height: 82px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace; font-size: 12px; }
                     .us-split { display: flex; gap: 10px; }
                     .us-btn {
                         display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-                        padding: 9px 16px; border-radius: 50px; cursor: pointer; font-weight: 700; font-size: 13px;
+                        padding: 9px 16px; border-radius: 50px; cursor: pointer; font-family: inherit; font-weight: 600; font-size: 13px;
                         border: 2px solid var(--us-border); background: var(--us-input); color: var(--us-text);
                         box-shadow: 0 3px 0 var(--us-lip); transition: transform 0.1s ease;
                     }
@@ -393,14 +393,14 @@
                         padding: 9px 12px; border-bottom: 1px dashed var(--us-border);
                     }
                     .us-vocab-row:last-child { border-bottom: none; }
-                    .us-vocab-word { font-weight: 800; font-size: 13px; color: var(--us-primary); }
+                    .us-vocab-word { font-weight: 700; font-size: 13px; color: var(--us-primary); }
                     .us-vocab-exp { font-size: 12px; color: var(--us-muted); margin-top: 2px; word-break: break-word; }
-                    .us-toast { font-size: 12.5px; font-weight: 700; color: #166534; min-height: 18px; }
+                    .us-toast { font-size: 12.5px; font-weight: 500; color: #166534; min-height: 18px; }
                     .us-hl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
                     .us-hl-swatch {
                         min-width: 28px; width: 28px; height: 28px; border-radius: 999px;
                         border: 2px solid var(--us-border); background: var(--us-input); color: var(--us-text);
-                        font-size: 12px; font-weight: 700; cursor: pointer; padding: 0;
+                        font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; padding: 0;
                         display: inline-flex; align-items: center; justify-content: center;
                     }
                     .us-hl-swatch[data-color="theme"] { width: auto; padding: 0 11px; }
@@ -409,10 +409,10 @@
                         width: 36px; height: 28px; padding: 2px; border-radius: 8px;
                         border: 2px solid var(--us-border); background: var(--us-input); cursor: pointer;
                     }
-                    .us-hl-hex { width: 100px; font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; }
+                    .us-hl-hex { width: 100px; font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace; text-transform: uppercase; }
                     .us-hl-preview {
                         display: inline-block; padding: 1px 8px; border-radius: 999px;
-                        font-size: 12.5px; font-weight: 700;
+                        font-size: 12.5px; font-weight: 500;
                     }
                     :host([data-theme="dark"]) .us-toast { color: #86EFAC; }
                     button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {

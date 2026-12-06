@@ -1,3 +1,5 @@
+@import "./assets/fonts.css";
+
 :root {
   --lp-bg: #F9F9F9;
   --lp-sidebar: #F9F9F9;
@@ -27,7 +29,7 @@ html, body {
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   background-color: var(--lp-bg);
   color: var(--lp-text);
   -webkit-font-smoothing: antialiased;
@@ -412,7 +414,7 @@ body[data-skin="animal_island"] .engine-active-badge {
 label {
   display: block;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--lp-text);
   margin-bottom: 7px;
 }
@@ -467,13 +469,13 @@ select.form-control {
 }
 
 .mono-input {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
   font-size: 12.5px;
 }
 
 .mono-textarea {
   resize: vertical;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
   font-size: 12.5px;
   line-height: 1.55;
 }
@@ -531,7 +533,7 @@ select.form-control {
 
 .switch-title {
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--lp-text);
 }
 
@@ -605,13 +607,13 @@ input:checked + .slider:before {
 
 .local-sub-label {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: #0F5132;
 }
 
 .status-badge {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 2px 9px;
   border-radius: 6px;
   background: #E2E8F0;
@@ -729,7 +731,7 @@ input:checked + .slider:before {
   padding: 7px 10px;
   border-radius: 9px;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary, #64748b);
   cursor: pointer;
   transition: color 0.18s ease;
@@ -738,11 +740,12 @@ input:checked + .slider:before {
 
 .segmented-tab-btn.selected {
   color: #ffffff;
+  font-weight: 600;
 }
 
 /* ==================== 皮肤一：现代极简风格 (data-skin="modern") ==================== */
 body[data-skin="modern"] {
-  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --btn-radius: 12px;
   --card-radius: 16px;
   font-family: var(--font-family);
@@ -1196,7 +1199,7 @@ body[data-skin="animal_island"] {
   --animal-border-soft: #e8dcc8;
   --animal-card-bg: rgb(247, 243, 223);
   --animal-surface-soft: #fffdf7;
-  --animal-font: "Nunito", "Noto Sans SC", -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --animal-font: "Nunito", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   font-family: var(--animal-font);
   color: var(--animal-text-color);
   background-color: rgb(247, 243, 223);
@@ -1849,7 +1852,7 @@ body[data-skin="animal_island"] .external-link {
 }
 
 .field-hint code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
   font-size: 12px;
   padding: 1px 6px;
   border-radius: 5px;

@@ -34,7 +34,7 @@
     --dict-badge-bg: #15803D;
     --dict-badge-color: #FFFFFF;
     --dict-bullet-color: #F3F5F8;
-    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
     --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     --btn-radius: 12px;
     --card-radius: 16px;
@@ -71,7 +71,7 @@
     --dict-badge-bg: #15803D;
     --dict-badge-color: #FFFFFF;
     --dict-bullet-color: #111827;
-    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
     --btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     --btn-radius: 12px;
     --card-radius: 16px;
@@ -142,7 +142,7 @@
     --dict-badge-bg: #0F766E;
     --dict-badge-color: #FFFDF7;
     --dict-bullet-color: #794f27;
-    --font-family: 'Nunito', 'Noto Sans SC', system-ui, sans-serif;
+    --font-family: 'Nunito', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
     --btn-radius: 50px;
     --card-radius: 26px;
 }
@@ -220,7 +220,7 @@
     --dict-badge-bg: var(--pt-tint);
     --dict-badge-color: var(--pt-accent-ink);
     --dict-bullet-color: var(--pt-text);
-    --font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
     --btn-shadow: 0 1px 2px rgba(0, 0, 0, .08);
     --btn-radius: 10px;
     --card-radius: 16px;
