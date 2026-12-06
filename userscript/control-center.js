@@ -398,15 +398,15 @@
                     .us-toast { font-size: 12.5px; font-weight: 700; color: #166534; min-height: 18px; }
                     .us-hl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
                     .us-hl-swatch {
-                        width: 26px; height: 26px; border-radius: 999px;
+                        min-width: 28px; width: 28px; height: 28px; border-radius: 999px;
                         border: 2px solid var(--us-border); background: var(--us-input); color: var(--us-text);
-                        font-size: 11px; font-weight: 700; cursor: pointer; padding: 0;
+                        font-size: 12px; font-weight: 700; cursor: pointer; padding: 0;
                         display: inline-flex; align-items: center; justify-content: center;
                     }
-                    .us-hl-swatch[data-color="theme"] { width: auto; padding: 0 10px; }
+                    .us-hl-swatch[data-color="theme"] { width: auto; padding: 0 11px; }
                     .us-hl-swatch.is-selected { border-color: var(--us-primary); box-shadow: 0 0 0 2px var(--us-card); }
                     .us-hl-picker {
-                        width: 34px; height: 28px; padding: 1px; border-radius: 8px;
+                        width: 36px; height: 28px; padding: 2px; border-radius: 8px;
                         border: 2px solid var(--us-border); background: var(--us-input); cursor: pointer;
                     }
                     .us-hl-hex { width: 100px; font-family: ui-monospace, Consolas, monospace; text-transform: uppercase; }
@@ -482,9 +482,9 @@
                                         <div class="us-field">
                                             <label class="us-label" for="us-cc-display-style">译文呈现样式</label>
                                             <select class="us-select" id="us-cc-display-style">
-                                                <option value="replace" ${displayStyle === 'replace' ? 'selected' : ''}>译文替换</option>
+                                                <option value="replace" ${displayStyle === 'replace' ? 'selected' : ''}>中文阅读</option>
                                                 <option value="bilingual" ${displayStyle === 'bilingual' || displayStyle === 'underline' ? 'selected' : ''}>双语对照</option>
-                                                <option value="card" ${displayStyle === 'card' ? 'selected' : ''}>独立卡片</option>
+                                                <option value="card" ${displayStyle === 'card' ? 'selected' : ''}>译文卡片</option>
                                             </select>
                                         </div>
                                         <div class="us-field">
@@ -492,7 +492,7 @@
                                             <select class="us-select" id="us-cc-skin">
                                                 <option value="modern" ${skin === 'modern' ? 'selected' : ''}>现代极简</option>
                                                 <option value="mono" ${skin === 'mono' ? 'selected' : ''}>黑白极简</option>
-                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森小岛</option>
+                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                                             </select>
                                         </div>
                                         <div class="us-field">
@@ -510,7 +510,7 @@
                                             <span class="us-badge">${escapeHtml(vocabHighlightMeta ? vocabHighlightMeta.label : vocabHighlightColor)}</span>
                                         </div>
                                         <div class="us-hl-row">
-                                            ${VOCAB_HIGHLIGHT_PRESETS.map((p) => `<button type="button" class="us-hl-swatch ${vocabHighlightColor === p.id ? 'is-selected' : ''}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '默认' : ''}</button>`).join('')}
+                                            ${VOCAB_HIGHLIGHT_PRESETS.map((p) => `<button type="button" class="us-hl-swatch ${vocabHighlightColor === p.id ? 'is-selected' : ''}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '跟随皮肤' : ''}</button>`).join('')}
                                             <input type="color" class="us-hl-picker" id="us-cc-highlight-picker" value="${vocabHighlightColor === 'theme' ? '#F59E0B' : vocabHighlightColor}" aria-label="自定义生词高亮颜色" />
                                             <input type="text" class="us-input us-hl-hex" id="us-cc-highlight-hex" maxlength="7" placeholder="#F59E0B" value="${vocabHighlightColor === 'theme' ? '' : vocabHighlightColor}" aria-label="自定义颜色十六进制值" />
                                             <span class="us-hl-preview" id="us-cc-highlight-preview" style="${hlPreviewStyle}">serendipity</span>

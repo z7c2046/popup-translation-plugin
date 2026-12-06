@@ -114,8 +114,8 @@ export default function SettingsModal({
             <SegmentedControl
               ariaLabel="界面皮肤选择"
               options={[
-                { value: 'animal-island', label: isAnimal ? '🍃 动森小岛物语' : '动森小岛物语' },
-                { value: 'modern', label: isAnimal ? '✨ 现代极简' : '现代极简' },
+                { value: 'animal-island', label: '动森经典' },
+                { value: 'modern', label: '现代极简' },
                 { value: 'mono', label: '黑白极简' }
               ]}
               value={draft.skin}
@@ -179,7 +179,7 @@ export default function SettingsModal({
               gap: '12px'
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxWidth: '78%' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
                 快速响应模式
               </div>

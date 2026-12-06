@@ -137,7 +137,10 @@ body[data-skin="mono"] #vocab-highlight-color-group {
   margin-top: 0 !important;
   padding: 12px 0;
 }
-body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn,
+body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn {
+  border-color: var(--pt-edge);
+}
+body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn.hl-swatch-theme,
 body[data-skin="mono"] #vocab-highlight-color-group .hl-color-picker,
 body[data-skin="mono"] #vocab-highlight-color-group .hl-color-badge {
   border-color: var(--pt-edge);
@@ -181,7 +184,8 @@ body[data-skin="mono"] :is(.vocab-row-btn, .btn-reset-link, .btn-secondary):hove
 }
 @media (max-width: 640px) {
   body[data-skin="mono"] .reading-rows .form-group,
-  body[data-skin="mono"] #modern-color-mode-group { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  body[data-skin="mono"] #modern-color-mode-group,
+  body[data-skin="mono"] #vocab-highlight-color-group { grid-template-columns: minmax(0,1fr); gap: 6px; }
   body[data-skin="mono"] .reading-rows select { width: 100%; }
   body[data-skin="mono"] .reading-rows .segmented-control-track { max-width: none; }
   body[data-skin="mono"] .onboarding-banner { flex-wrap: wrap; }

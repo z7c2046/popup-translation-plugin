@@ -172,3 +172,38 @@ test('Semantic ARIA & Interaction Control: SettingsModal, ImtSpeaker, Header, Re
   assert.match(popupHtml, /id="quick-exclude-check"[^>]*aria-labelledby="label-quick-exclude"/);
   assert.match(popupHtml, /id="quick-auto-check"[^>]*aria-labelledby="label-quick-auto"/);
 });
+
+test('Apple HIG Audit Fixes: options.css, content.js & popup.css meet >= 4.5:1 contrast, >= 12px type floor, >= 28px swatch targets & consistent labels', () => {
+  // options.css Modern Light contrast pairs
+  assert.ok(contrastRatio('#166534', '#DCFCE7') >= 4.5, 'options.css local-service-title #166534 on #DCFCE7 must pass >= 4.5:1');
+  assert.match(optionsCss, /body\[data-skin="modern"\]\s*\.local-service-title,\s*body\[data-skin="modern"\]\s*\.local-sub-label\s*\{\s*color:\s*#166534;/);
+  assert.ok(contrastRatio('#1D4ED8', '#EEF5FF') >= 4.5);
+  assert.match(optionsCss, /body\[data-skin="modern"\]\[data-theme="light"\]\s*\.nav-item\.is-active\s*\{[\s\S]*?color:\s*#1D4ED8;/);
+
+  // options.css Animal Island Light contrast pairs
+  assert.ok(contrastRatio('#6B5B47', '#fffdf7') >= 4.5);
+  assert.ok(contrastRatio('#096D67', '#e8faf5') >= 4.5);
+  assert.match(optionsCss, /body\[data-skin="animal_island"\]\s*\.nav-item\.is-active\s*\{[\s\S]*?color:\s*#096D67;/);
+  assert.doesNotMatch(optionsCss, /color:\s*#9b8567;/, 'options.css must not use low-contrast #9b8567 text');
+
+  // Responsive wrap & minimum type size
+  assert.match(optionsCss, /\.card-title-row\s*\{[\s\S]*?flex-wrap:\s*wrap;/);
+  assert.doesNotMatch(popupCss, /font-size:\s*(10(\.5)?|11)px/, 'popup.css must avoid sub-12px font sizes');
+  assert.match(optionsCss, /\.version-pill\s*\{[\s\S]*?font-size:\s*12px;/);
+
+  // content.js Animal Island & Modern Shadow DOM accessible tokens + 28px swatches
+  const aiHost = extractCssBlock(contentJs, ':host {');
+  assert.ok(contrastRatio(getVar(aiHost, '--aiu-text-soft'), getVar(aiHost, '--aiu-card')) >= 4.5);
+  assert.ok(contrastRatio('#FFFFFF', getVar(aiHost, '--aiu-primary')) >= 4.5);
+  assert.match(contentJs, /\.imt-hl-swatch\s*\{[\s\S]*?width:\s*28px;[\s\S]*?height:\s*28px;[\s\S]*?font-size:\s*12px;/);
+  assert.match(contentJs, /:host\(\[data-skin="mono"\]\)\s*\.imt-pinned\s*\{\s*color:\s*var\(--pt-on-strong\)\s*!important;\s*\}/);
+
+  // Unified terminology across SettingsModal, DesktopTips, control-center, and content.js
+  assert.doesNotMatch(settingsModalJsx, /动森小岛物语/);
+  assert.match(settingsModalJsx, /label:\s*'动森经典'/);
+  assert.match(settingsModalJsx, /label:\s*'现代极简'/);
+  assert.match(settingsModalJsx, /label:\s*'黑白极简'/);
+  assert.match(controlCenterJs, /value="replace"[^>]*>中文阅读</);
+  assert.match(controlCenterJs, /value="card"[^>]*>译文卡片</);
+  assert.match(controlCenterJs, /value="animal_island"[^>]*>动森经典</);
+});

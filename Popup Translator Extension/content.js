@@ -855,9 +855,9 @@
             --aiu-card: #fff8e4;
             --aiu-card-soft: #fffdf3;
             --aiu-text: #725d42;
-            --aiu-text-soft: #9b8567;
-            --aiu-primary: #19c8b9;
-            --aiu-primary-dark: #12a99d;
+            --aiu-text-soft: #6B5B47;
+            --aiu-primary: #0F766E;
+            --aiu-primary-dark: #0B5C55;
             --aiu-primary-soft: #e8faf5;
             --aiu-yellow: #f7cd67;
             --aiu-yellow-dark: #d6a943;
@@ -1171,7 +1171,7 @@
         .imt-action-btn:hover {
             background: linear-gradient(180deg, #effdf8, var(--aiu-primary-soft));
             border-color: #82d5bb;
-            color: #0b8079;
+            color: #096D67;
             transform: translateY(-1px);
             box-shadow: 0 4px 0 rgba(18, 169, 157, .28);
         }
@@ -1271,7 +1271,7 @@
         #imt-font-reset-btn:hover:not(:disabled):not(.imt-disabled) {
             background: linear-gradient(180deg, #effdf8, var(--aiu-primary-soft));
             border-color: #82d5bb;
-            color: #0b8079;
+            color: #096D67;
             transform: translateY(-1px);
             box-shadow: 0 4px 0 rgba(18, 169, 157, .28);
         }
@@ -1332,9 +1332,9 @@
         .imt-pinned {
             color: #fff !important;
             opacity: 1 !important;
-            background: var(--imt-pinned-bg, linear-gradient(180deg, #26d9c6, var(--aiu-primary))) !important;
+            background: var(--imt-pinned-bg, linear-gradient(180deg, #115E59, #0F766E)) !important;
             border-color: var(--imt-pinned-edge, var(--aiu-primary-dark)) !important;
-            box-shadow: var(--imt-pinned-shadow, 0 3px 0 #0e8f85) !important;
+            box-shadow: var(--imt-pinned-shadow, 0 3px 0 #0B5C55) !important;
         }
 
         #imt-content,
@@ -1428,7 +1428,7 @@
             border-radius: 999px;
             background: linear-gradient(180deg, #f5fffb, var(--aiu-primary-soft));
             box-shadow: 0 2px 0 rgba(18, 169, 157, .16);
-            color: #0b8079;
+            color: #096D67;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -1468,7 +1468,7 @@
         .imt-speaker:hover {
             background: linear-gradient(180deg, #e7fcf5, #cef7eb);
             border-color: #4cc2ad;
-            color: #096f69;
+            color: #075954;
             transform: translateY(-1px);
             box-shadow: 0 4px 0 rgba(18, 169, 157, .28);
         }
@@ -1500,7 +1500,7 @@
             padding: 2px 9px 3px;
             margin-right: 7px;
             border-radius: 999px;
-            background: linear-gradient(180deg, #26d9c6, var(--aiu-primary));
+            background: linear-gradient(180deg, #115E59, #0F766E);
             box-shadow: 0 2px 0 var(--aiu-primary-dark);
             color: #fff;
             font-size: .82em;
@@ -1574,18 +1574,18 @@
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             padding: 0;
             margin-left: 4px;
-            font-size: 11px;
+            font-size: 12px;
             line-height: 1;
             border: 1px solid #82d5bb;
             border-bottom-width: 3px;
             border-radius: 999px;
             background: linear-gradient(180deg, #f5fffb, var(--aiu-primary-soft));
             box-shadow: 0 2px 0 rgba(18, 169, 157, .16);
-            color: #0b8079;
+            color: #096D67;
             cursor: pointer;
             user-select: none;
             opacity: 1;
@@ -1595,7 +1595,7 @@
         .imt-speaker.imt-ex-speaker:hover {
             background: linear-gradient(180deg, #e7fcf5, #cef7eb);
             border-color: #4cc2ad;
-            color: #096f69;
+            color: #075954;
             transform: translateY(-1px);
             box-shadow: 0 4px 0 rgba(18, 169, 157, .28);
         }
@@ -1908,9 +1908,9 @@
         }
 
         .imt-hl-color-badge {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
-            padding: 1px 8px;
+            padding: 2px 9px;
             border-radius: 999px;
             border: 1px solid var(--aiu-border);
             background: var(--aiu-card-soft);
@@ -1922,12 +1922,13 @@
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 7px;
+            gap: 8px;
         }
 
         .imt-hl-swatch {
-            width: 24px;
-            height: 24px;
+            min-width: 28px;
+            width: 28px;
+            height: 28px;
             border-radius: 999px;
             border: 2px solid var(--aiu-border);
             padding: 0;
@@ -1937,14 +1938,15 @@
             justify-content: center;
             background: var(--aiu-card-soft);
             color: var(--aiu-text);
-            font-size: 10px;
-            font-weight: 800;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
             transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
         }
 
         .imt-hl-swatch[data-color="theme"] {
             width: auto;
-            padding: 0 9px;
+            padding: 0 10px;
         }
 
         .imt-hl-swatch:hover {
@@ -1957,10 +1959,10 @@
         }
 
         .imt-hl-picker {
-            width: 28px;
-            height: 24px;
-            padding: 1px;
-            border-radius: 6px;
+            width: 34px;
+            height: 28px;
+            padding: 2px;
+            border-radius: 8px;
             border: 1.5px solid var(--aiu-border);
             background: var(--aiu-card-soft);
             cursor: pointer;
@@ -2035,9 +2037,9 @@
 
         .imt-switch-status-badge {
             display: inline-block;
-            font-size: 11px;
+            font-size: 12px;
             margin-left: 6px;
-            padding: 1px 7px;
+            padding: 1px 8px;
             border-radius: 12px;
             font-weight: 600;
             transition: all .2s ease;
@@ -2046,12 +2048,12 @@
 
         .imt-switch-status-badge.imt-status-off {
             background: rgba(111, 186, 44, 0.18);
-            color: #4e881e;
+            color: #2F6F16;
         }
 
         .imt-switch-status-badge.imt-status-on {
             background: rgba(180, 160, 130, 0.22);
-            color: #7d6b55;
+            color: #5D4D3A;
         }
 
         .imt-ext-settings-footer {
@@ -2071,7 +2073,7 @@
             border-bottom-width: 3px;
             border-radius: 12px;
             background: var(--aiu-card-soft);
-            color: #0b8079;
+            color: #096D67;
             font-family: var(--aiu-font);
             font-size: .88em;
             font-weight: 800;
@@ -2247,13 +2249,13 @@
         :host([data-skin="animal_island"]) .imt-word-action-capsule .imt-capsule-btn-audio:hover {
             background: #e8faf5;
             border-color: #82d5bb;
-            color: #0b8079;
+            color: #096D67;
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule .imt-capsule-btn-ai {
-            background: linear-gradient(180deg, #26d9c6, #19c8b9);
-            border: 1px solid #12a99d;
-            border-bottom: 2px solid #0e8f85;
+            background: linear-gradient(180deg, #115E59, #0F766E);
+            border: 1px solid #0B5C55;
+            border-bottom: 2px solid #0B5C55;
             color: #ffffff;
         }
 
@@ -2358,7 +2360,7 @@
 
         /* ================= 皮肤一：现代极简风格 (:host([data-skin="modern"])) ================= */
         :host([data-skin="modern"]) {
-            --aiu-font: 'Plus Jakarta Sans', 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            --aiu-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
             --modern-btn-radius: 9px;
             --modern-card-radius: 16px;
         }
@@ -2368,16 +2370,16 @@
             --aiu-card: #FFFFFF;
             --aiu-card-soft: #F9F9F9;
             --aiu-text: #101010;
-            --aiu-text-soft: #6C6C6C;
-            --modern-text-muted: #787878;
-            --aiu-primary: #2976FF;
+            --aiu-text-soft: #595959;
+            --modern-text-muted: #595959;
+            --aiu-primary: #1D4ED8;
             --aiu-primary-dark: #174789;
             --aiu-primary-soft: #EEF5FF;
             --aiu-border: #CECECE;
             --aiu-shadow: rgba(16, 16, 16, 0.14);
             --modern-lip: #CFCFCF;
             --modern-accent-lip: #17468A;
-            --modern-accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+            --modern-accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
             --modern-accent-glow: rgba(41, 118, 255, 0.24);
             --modern-input-bg: #FFFFFF;
             --modern-divider: #E3E3E3;
@@ -2388,7 +2390,7 @@
             --modern-dict-box-bg: #F9F9F9;
             --modern-dict-accent: #101010;
             --modern-dict-badge-bg: #EEF5FF;
-            --modern-dict-badge-text: #2976FF;
+            --modern-dict-badge-text: #1D4ED8;
             --modern-dict-bullet: #101010;
             --modern-arrow-bg: #FFFFFF;
         }
@@ -2399,15 +2401,15 @@
             --aiu-card-soft: #2D2D2D;
             --aiu-text: #FFFFFF;
             --aiu-text-soft: #AFAFAF;
-            --modern-text-muted: #787878;
-            --aiu-primary: #4384EC;
+            --modern-text-muted: #9AA4B2;
+            --aiu-primary: #93C5FD;
             --aiu-primary-dark: #174789;
             --aiu-primary-soft: rgba(67, 132, 236, 0.18);
             --aiu-border: #2D2D2D;
             --aiu-shadow: rgba(0, 0, 0, 0.62);
             --modern-lip: #2D2D2D;
             --modern-accent-lip: #17468A;
-            --modern-accent-gradient: linear-gradient(180deg, #4384EC, #2976FF);
+            --modern-accent-gradient: linear-gradient(180deg, #2563EB, #1D4ED8);
             --modern-accent-glow: rgba(67, 132, 236, 0.28);
             --modern-input-bg: #2D2D2D;
             --modern-divider: #2D2D2D;
@@ -2537,7 +2539,7 @@
         :host([data-skin="modern"]) .imt-action-btn:hover {
             background: #EEF5FF;
             border-color: #2976FF;
-            color: #2976FF;
+            color: #1D4ED8;
             transform: translateY(-1px);
             box-shadow: 0 4px 0 rgba(41, 118, 255, 0.25);
         }
@@ -2670,7 +2672,7 @@
             border-radius: 999px;
             background: linear-gradient(180deg, #FFFFFF, #EEF5FF);
             box-shadow: 0 2px 0 rgba(41, 118, 255, 0.18);
-            color: #2976FF;
+            color: #1D4ED8;
         }
 
         :host([data-skin="modern"][data-theme="dark"]) .imt-speaker,
@@ -3009,7 +3011,7 @@
         }
 
         :host([data-skin="mono"]) {
-            --imt-pinned-bg: #000;
+            --imt-pinned-bg: var(--pt-strong);
             --imt-pinned-edge: var(--pt-edge);
             --imt-pinned-shadow: none;
             --aiu-bg: var(--pt-bg);
@@ -3071,6 +3073,9 @@
             color: var(--pt-accent-ink);
             border-color: var(--pt-edge);
             box-shadow: none;
+        }
+        :host([data-skin="mono"]) .imt-pinned {
+            color: var(--pt-on-strong) !important;
         }
         :host([data-skin="mono"]) :is(.imt-section, .imt-settings-title, .imt-ext-settings-footer) { border-color: var(--pt-line); }
         :host([data-skin="mono"]) .imt-example {
@@ -4524,7 +4529,7 @@
                         <span class="imt-hl-color-badge" id="imt-highlight-color-badge">${escapeHtml((VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === hlColor)?.label) || hlColor)}</span>
                     </div>
                     <div class="imt-hl-color-row" id="imt-highlight-color-swatches" role="radiogroup" aria-label="生词高亮颜色">
-                        ${VOCAB_HIGHLIGHT_PRESETS.map(p => `<button type="button" class="imt-hl-swatch ${hlColor === p.id ? 'is-selected' : ''}" role="radio" aria-checked="${hlColor === p.id ? 'true' : 'false'}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '默认' : ''}</button>`).join('')}
+                        ${VOCAB_HIGHLIGHT_PRESETS.map(p => `<button type="button" class="imt-hl-swatch ${hlColor === p.id ? 'is-selected' : ''}" role="radio" aria-checked="${hlColor === p.id ? 'true' : 'false'}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '跟随皮肤' : ''}</button>`).join('')}
                         <input type="color" class="imt-hl-picker" id="imt-highlight-color-picker" value="${hlColor === 'theme' ? '#F59E0B' : hlColor}" title="自定义生词高亮颜色" aria-label="自定义生词高亮颜色" />
                     </div>
                 </div>
@@ -7027,9 +7032,9 @@ CRITICAL RULES:
                 position: absolute;
                 top: -4px;
                 right: 4px;
-                background: #2976FF;
+                background: #1D56D8;
                 color: #FFFFFF;
-                font-size: 11px;
+                font-size: 12px;
                 font-weight: 700;
                 padding: 2px 7px;
                 border-radius: 999px;
@@ -7049,14 +7054,14 @@ CRITICAL RULES:
                 align-items: center;
                 gap: 4px;
                 margin-left: 8px;
-                padding: 2px 8px;
-                font-size: 11px;
+                padding: 2px 9px;
+                font-size: 12px;
                 line-height: 16px;
                 border-radius: 999px;
                 border: 1px solid #CECECE;
                 border-bottom: 2.5px solid #AFAFAF;
                 background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
-                color: #6C6C6C;
+                color: #595959;
                 cursor: pointer;
                 vertical-align: middle;
                 transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -7070,7 +7075,7 @@ CRITICAL RULES:
                 background: #EEF5FF;
                 border-color: #95B6F9;
                 border-bottom-color: #2976FF;
-                color: #2976FF;
+                color: #1D4ED8;
                 transform: translateY(-1px);
             }
             .lexipro-orig-toggle-btn:active {
@@ -7100,17 +7105,17 @@ CRITICAL RULES:
                 background: linear-gradient(180deg, #FFFFFF, #F9F9F9) !important;
                 border-color: #CECECE !important;
                 border-bottom-color: #AFAFAF !important;
-                color: #6C6C6C !important;
+                color: #595959 !important;
             }
             .lexipro-orig-toggle-btn[data-host-theme="light"]:hover,
             .lexipro-orig-toggle-btn[data-host-theme="light"].showing-orig {
                 background: #EEF5FF !important;
                 border-color: #95B6F9 !important;
                 border-bottom-color: #2976FF !important;
-                color: #174789 !important;
+                color: #1D4ED8 !important;
             }
             .lexipro-orig-toggle-icon {
-                font-size: 11px;
+                font-size: 12px;
                 opacity: 0.85;
             }
 
@@ -7347,8 +7352,8 @@ CRITICAL RULES:
                 border-radius: 999px;
                 background: linear-gradient(180deg, #FFFFFF, #F9F9F9);
                 color: #101010;
-                padding: 2px 10px;
-                font-size: 11px;
+                padding: 3px 10px;
+                font-size: 12px;
                 font-weight: 700;
                 cursor: pointer;
                 transition: transform 0.12s ease, border-bottom-width 0.12s ease, background 0.12s ease, color 0.12s ease;
@@ -7448,7 +7453,7 @@ CRITICAL RULES:
                 box-shadow: 0 3px 0 #CFCFCF !important;
             }
             .lexipro-trans-card[data-host-theme="light"] .lexipro-trans-card-badge {
-                color: #2976FF !important;
+                color: #1D4ED8 !important;
             }
             .lexipro-trans-card[data-host-theme="light"] .lexipro-trans-card-btn {
                 background: #F9F9F9 !important;
@@ -7477,18 +7482,18 @@ CRITICAL RULES:
                 align-items: center;
                 justify-content: space-between;
                 margin-bottom: 4px;
-                font-size: 11px;
+                font-size: 12px;
                 user-select: none;
             }
             .lexipro-trans-card-badge {
-                color: #2976FF;
+                color: #1D4ED8;
                 font-weight: 700;
             }
             .lexipro-trans-card-btn {
                 background: #F9F9F9;
                 border: 1px solid #CECECE;
                 border-bottom: 2px solid #AFAFAF;
-                font-size: 11px;
+                font-size: 12px;
                 color: #101010;
                 cursor: pointer;
                 padding: 2px 10px;
@@ -9637,7 +9642,7 @@ CRITICAL RULES:
                     if (it.status === 'done') applyItemStyle(it);
                 });
             }
-            showSiteToast('呈现样式已切换为: ' + (newStyle === 'replace' ? '中文阅读 (原生字体)' : newStyle === 'underline' ? '下划线双语对照' : '独立轻量卡片'));
+            showSiteToast('呈现样式已切换为: ' + (newStyle === 'replace' ? '中文阅读' : newStyle === 'underline' ? '双语对照' : '译文卡片'));
         }
 
         // 悬浮 UI 构建（圆角沉浸式翻译单按钮设计，移除与扩展 Popup 重复的设置入口）

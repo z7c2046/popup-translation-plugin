@@ -37,7 +37,7 @@ scripts/
 ├── sync-userscript.cjs                # 兼容别名脚本（调用 userscript/build-userscript.cjs）
 └── local-tts-service/                 # 可选本地 Kokoro ONNX 高保真语音服务源码
 
-tests/                                 # Node Test Runner 自动化回归测试套件（75 项全量用例）
+tests/                                 # Node Test Runner 自动化回归测试套件（76 项全量用例）
 docs/                                  # 架构蓝图文档与历史审计记录
 ```
 
@@ -90,7 +90,7 @@ npm run build:userscript
 # 一键全量构建工作台与油猴脚本
 npm run build:all
 
-# 运行全部 75 项自动化回归测试
+# 运行全部 76 项自动化回归测试
 npm test
 ```
 
@@ -108,6 +108,7 @@ npm test
 - **现代主题生词高亮悬停气泡皮肤修复**：为 `#imt-quick-tooltip .imt-island-shape path` 补充基础动森亮色、动森暗色与现代皮肤（深/浅自适应）的 CSS `fill` / `stroke` 规则，并在 Shadow DOM 挂载完成后立即执行 `applyUISkin()`，彻底消除未启用沉浸式悬浮球页面中现代主题下悬停生词偶尔显示动森黄色气泡的问题。
 - **黑白极简 (`mono`) 皮肤与全新品牌图标**：新增黑白极简纯色灰阶视觉皮肤（支持浅色/深色/跟随系统），全端同步品牌矢量与单色图标（扩展弹窗、设置页、网页悬浮球、工作台与油猴控制中心），并附带明暗视觉核对文档（`design-qa.md` 与 `docs/mono-preview.png`）。
 - **生词高亮颜色独立设置与自定义调色板**：新增独立的 `lexipro_vocab_highlight_color` 设置（默认跟随皮肤），支持 7 组精选预设、系统取色器与十六进制色值自定义，并在明暗模式下自动生成满足 WCAG ≥ 4.5:1 对比度的柔和渐变高亮（零排版偏移），实现扩展设置页（含实时排版预览）、网页划词弹窗内置设置与油猴控制中心全端热同步。
+- **全端 Apple HIG 二次复查与细节精修**：依据 `dickwu/apple-design-skill` 全面修复扩展设置页、工具栏弹窗、网页 Shadow DOM 弹窗与油猴控制中心的 WCAG 对比度短板（如现代浅色 `#38AB70`/`#2976FF` 文本、动森浅色 `#9b8567`/`#0b8079` 及 `#19c8b9` 按钮底色），抬升全端次要/胶囊/色板文字至 ≥ 12px，补齐 `.card-title-row` 窄屏换行与 `28px+` 色板触控尺寸，并全端统一皮肤/呈现样式/预设按钮术语。
 
 ### 本次更新分文件 / 代码区块说明
 
@@ -122,7 +123,7 @@ npm test
 | **Edge TTS 合成客户端** | `Popup Translator Extension/lib/edge-tts-client.js` | **连接预热 / 并发去重 / 流式接口区块**：新增 `prewarmEdgeSocket()`（22s TTL 备用长连接 + 播后自动续热）、`inFlightSyntheses` 并发去重、`MAX_AUDIO_CACHE` 扩至 120 条，以及逐帧回调的 `streamEdgeSpeech()` / `prefetchEdgeSpeech()`。 |
 | **Offscreen 与后台调度** | `Popup Translator Extension/offscreen.js`<br>`Popup Translator Extension/background.js` | **懒加载 / MSE 流式播放 & 5 分钟保活区块**：将 2MB `kokoro.web.js` 改为 `loadKokoroModule()` 按需动态导入；`playEdgeTtsAudio()` 接入 `MediaSource`（`audio/mpeg`）首帧即播；`background.js` 将 Offscreen 闲置回收由 30 秒延至 5 分钟并新增 `EDGE_TTS_PREFETCH` / `EDGE_TTS_PREWARM` 静默通道。 |
 | **网页注入引擎** | `Popup Translator Extension/content.js` | **静默预取 & 无障碍媒体查询区块**：新增 `prefetchEdgeNeuralTTS()`，在单词胶囊、查词触发及悬停喇叭 80ms 时静默暖缓存；补齐 `:focus-visible`、`prefers-reduced-motion`（含 `typewriterReveal`）与 `prefers-reduced-transparency`。 |
-| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs`<br>`tests/dual-skin-theme.test.cjs`<br>`tests/vocab-highlight-color.test.cjs` | **生产构建 & 75 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；累计通过全部 75 项自动化回归测试（涵盖 Apple HIG 无障碍、Edge TTS 低延迟、生词气泡皮肤同步及生词高亮自定义配色）。 |
+| **构建产物与测试套件** | `Popup Translator Extension/translator/`<br>`划词翻译+生词高亮.txt`<br>`tests/apple-hig-accessibility.test.cjs`<br>`tests/edge-tts-latency.test.cjs`<br>`tests/kokoro-tts.test.cjs`<br>`tests/dual-skin-theme.test.cjs`<br>`tests/vocab-highlight-color.test.cjs` | **生产构建 & 76 项回归测试区块**：重新打包扩展工作台与油猴单文件成品；累计通过全部 76 项自动化回归测试（涵盖 Apple HIG 无障碍、Edge TTS 低延迟、生词气泡皮肤同步、生词高亮自定义配色及 HIG 对比度/字号/文案一致性校验）。 |
 | **网页注入引擎（生词气泡皮肤修复）** | `Popup Translator Extension/content.js` | **Shadow DOM 生词气泡 SVG 皮肤 CSS 区块**：补充 `#imt-quick-tooltip .imt-island-shape path` 的基础动森亮色（`rgb(247, 243, 223)` / `#c4b89e`）、动森暗色（`#2b251e` / `#4a3f32`）与现代皮肤（`var(--aiu-card)` / `var(--aiu-border)`）CSS `fill` / `stroke` 覆盖规则。<br>**Shadow DOM 节点挂载初始化区块**：在 `shadow.appendChild(wordActionCapsule)` 之后立即调用 `applyUISkin()`，修复此前早于 `#imt-quick-tooltip` 挂载导致未启用沉浸式悬浮球页面残留动森黄色气泡 SVG 属性的问题。 |
 | **油猴单文件成品（气泡同步）** | `划词翻译+生词高亮.txt` | **油猴单文件成品构建区块**：通过 `npm run build:userscript` 重新构建，与扩展版完全同步现代主题生词气泡 CSS 规则与挂载后皮肤同步逻辑。 |
 | **双皮肤回归测试（气泡同步）** | `tests/dual-skin-theme.test.cjs` | **双皮肤回归测试区块（`Quick Tooltip Skin Sync`）**：新增第 71 项回归测试，校验扩展版与油猴版均包含现代/动森暗色气泡 SVG `fill` / `stroke` 样式规则，以及 `quickTooltip` 挂载后即时调用 `applyUISkin()`。 |
@@ -132,3 +133,7 @@ npm test
 | **扩展选项页（生词高亮色板 & 实时预览）** | `Popup Translator Extension/options.html`<br>`Popup Translator Extension/options.css`<br>`Popup Translator Extension/options.js`<br>`Popup Translator Extension/assets/mono.css` | **高自由度配色控件区块**：在「阅读与外观」新增 `#vocab-highlight-color-group`，集成「跟随皮肤 + 7 组预设」圆形单选色板、原生取色器 `#vocab-highlight-color-picker`、十六进制输入框 `#vocab-highlight-hex-input` 与「恢复默认」按钮。<br>**实时预览与表单同步区块**：在 `options.js` 的 `updatePreview()` 底部新增实时 `.preview-hl-bar` 生词样例预览并接通自动保存/全量保存/重置与跨端监听；在 `mono.css` 补充 `#vocab-highlight-color-group` 分隔行样式。 |
 | **油猴构建器、控制中心与单文件成品** | `userscript/build-userscript.cjs`<br>`userscript/control-center.js`<br>`划词翻译+生词高亮.txt` | **打包内联 & 控制中心色板区块**：`build-userscript.cjs` 自动内联 `mono-palette.css` 并对齐黑白极简资源；`control-center.js` 在「当前网站 -> 呈现样式与视觉皮肤」新增预设色板、`#us-cc-highlight-picker`、`#us-cc-highlight-hex` 与 `#us-cc-highlight-preview`；重新合成 `划词翻译+生词高亮.txt`。 |
 | **自动化回归测试（生词高亮配色）** | `tests/vocab-highlight-color.test.cjs`<br>`tests/dual-skin-theme.test.cjs` | **高亮配色与对比度测试区块**：新增 4 项专项回归测试（色值规范化与明暗模式 WCAG ≥ 4.5:1 对比度、设置页 UI/实时预览接线、内容脚本/油猴控制中心 CSS 覆盖与热同步、零违规品牌守卫），并同步调整 `dual-skin-theme.test.cjs` 中的 `mono` 皮肤兼容校验。 |
+| **Apple HIG 二次复查 · 选项页与弹窗** | `Popup Translator Extension/options.css`<br>`Popup Translator Extension/options.html`<br>`Popup Translator Extension/assets/mono.css`<br>`Popup Translator Extension/popup.css` | **对比度 / 字号 / 响应式布局区块**：修正现代浅色 `.local-service-title`（`#166534` on `#DCFCE7`，6.82:1）、`.nav-item.is-active`/外链（`#1D4ED8`）及动森浅色次要文案/青色高亮（`#6B5B47`/`#096D67`）；`card-title-row` 增加 `flex-wrap: wrap` 并补全 `<= 640px` 窄屏操作栏自适应；`popup.css` 图标按钮扩至 `34×34px`、提示与版本号抬升至 `12px`、控件补全 `font-family: inherit`；`mono.css` 隔离 `.hl-swatch-theme` 并适配窄屏配色栅格；精简 `options.html` 中文划词策略标签。 |
+| **Apple HIG 二次复查 · 工作台与编译产物** | `translator-workbench/src/components/SettingsModal.jsx`<br>`translator-workbench/src/components/DesktopTips.jsx`<br>`Popup Translator Extension/translator/` | **皮肤术语统一与自适应区块**：将 `SettingsModal.jsx` 皮肤选项固定为「动森经典 / 现代极简 / 黑白极简」（移除动态 Emoji 防止切换跳宽）并改用 `flex: 1; minWidth: 0`；更新 `DesktopTips.jsx` 三皮肤指引并重新打包 `translator/`。 |
+| **Apple HIG 二次复查 · 内容脚本与油猴** | `Popup Translator Extension/content.js`<br>`userscript/control-center.js`<br>`划词翻译+生词高亮.txt` | **Shadow DOM & 卡片对比度 / 触控 / 文案区块**：升级动森 `#0F766E` / `#096D67` / `#6B5B47` 与现代 `#1D4ED8` / `#93C5FD` / `#595959` 文本与按钮对比度，清理未加载字体声明，为 `:host([data-skin="mono"]) .imt-pinned` 接入 `--pt-on-strong`；抬升色板、状态徽章、卡片头/切换胶囊等字号至 `12px`、色板点击区域至 `28px`；全端统一「跟随皮肤 / 中文阅读 / 双语对照 / 译文卡片 / 动森经典」文案并重编单文件油猴产物。 |
+| **Apple HIG 二次复查 · 回归校验** | `tests/apple-hig-accessibility.test.cjs` | **HIG 审核回归区块（`Apple HIG Audit Fixes`）**：新增第 76 项回归测试，自动校验 `options.css` / `popup.css` / `content.js` / `control-center.js` / `SettingsModal.jsx` 的对比度、≥12px 字号、28px 色板尺寸、响应式换行及跨端文案一致性。 |

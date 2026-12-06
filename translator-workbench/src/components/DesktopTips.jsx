@@ -19,7 +19,7 @@ export default function DesktopTips({ skin }) {
           <strong>词典与全篇双模式：</strong>单词输入将激活深度词典，长句或段落自动触发流畅整段互译。
         </li>
         <li>
-          <strong>界面外观：</strong>点击右上角设置按钮可随时切换「动森物语」与「现代极简」皮肤。
+          <strong>界面外观：</strong>点击右上角设置按钮可随时切换「现代极简」「黑白极简」与「动森经典」皮肤。
         </li>
       </ul>
     </div>

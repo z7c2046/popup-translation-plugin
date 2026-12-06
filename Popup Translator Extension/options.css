@@ -162,7 +162,7 @@ body {
 }
 
 .version-pill {
-  font-size: 11px;
+  font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-variant-numeric: tabular-nums;
   color: var(--lp-text-secondary);
@@ -330,6 +330,7 @@ body {
 
 .card-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -660,15 +661,15 @@ input:checked + .slider:before {
 }
 
 .btn-primary {
-  background: var(--lp-primary);
+  background: #1D56D8;
   color: var(--lp-on-primary);
-  box-shadow: 0 3px 10px rgba(49, 84, 209, 0.24);
+  box-shadow: 0 3px 10px rgba(29, 86, 216, 0.24);
 }
 
 .btn-primary:hover {
-  background: var(--lp-primary-hover);
+  background: #174789;
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgba(49, 84, 209, 0.32);
+  box-shadow: 0 5px 14px rgba(29, 86, 216, 0.32);
 }
 
 .btn-primary:active {
@@ -882,7 +883,7 @@ body[data-skin="modern"][data-theme="dark"] .nav-item:hover {
 body[data-skin="modern"][data-theme="light"] .nav-item.is-active {
   background: #EEF5FF;
   border-color: #95B6F9;
-  color: #2976FF;
+  color: #1D4ED8;
   box-shadow: 0 3px 0 #4384EC;
 }
 
@@ -1068,7 +1069,7 @@ body[data-skin="modern"] .local-service-card {
 
 body[data-skin="modern"] .local-service-title,
 body[data-skin="modern"] .local-sub-label {
-  color: #38AB70;
+  color: #166534;
 }
 
 body[data-skin="modern"][data-theme="dark"] .local-service-title,
@@ -1115,7 +1116,7 @@ body[data-skin="modern"][data-theme="dark"] .btn-secondary {
 
 body[data-skin="modern"] .btn-secondary:hover {
   border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  color: #1D4ED8;
   transform: translateY(-1px);
   box-shadow: 0 4px 0 #95B6F9;
 }
@@ -1133,7 +1134,7 @@ body[data-skin="modern"] .btn-secondary:active {
 }
 
 body[data-skin="modern"] .external-link {
-  color: var(--accent-primary);
+  color: #1D4ED8;
 }
 
 body[data-skin="modern"][data-theme="dark"] .external-link {
@@ -1392,7 +1393,7 @@ body[data-skin="animal_island"] .switch-title {
 body[data-skin="animal_island"] .topbar-subtitle,
 body[data-skin="animal_island"] .title-svg,
 body[data-skin="animal_island"] .btn-reset-link {
-  color: #9b8567;
+  color: #6B5B47;
 }
 
 body[data-skin="animal_island"] .nav-item {
@@ -1411,7 +1412,7 @@ body[data-skin="animal_island"] .nav-item:hover {
 body[data-skin="animal_island"] .nav-item.is-active {
   background: linear-gradient(180deg, #effdf8, #e8faf5);
   border-color: #82d5bb;
-  color: #0b8079;
+  color: #096D67;
   box-shadow: 0 3px 0 #60bba5;
 }
 
@@ -1426,7 +1427,7 @@ body[data-skin="animal_island"] .sidebar-footer {
 body[data-skin="animal_island"] .version-pill {
   background: #f5f0e6;
   border: 1.5px solid #d4c4a8;
-  color: #8f734f;
+  color: #6B5B47;
   border-radius: 999px;
   padding: 2px 10px;
 }
@@ -1492,7 +1493,7 @@ body[data-skin="animal_island"] .btn-toggle-eye {
 
 body[data-skin="animal_island"] .btn-toggle-eye:hover {
   border-color: #19c8b9;
-  color: #0b8079;
+  color: #096D67;
 }
 
 body[data-skin="animal_island"] .switch {
@@ -1535,7 +1536,7 @@ body[data-skin="animal_island"] .local-service-card {
 
 body[data-skin="animal_island"] .local-service-title,
 body[data-skin="animal_island"] .local-sub-label {
-  color: #0b8079;
+  color: #096D67;
 }
 
 body[data-skin="animal_island"] .btn-primary {
@@ -1567,7 +1568,7 @@ body[data-skin="animal_island"] .btn-secondary {
 
 body[data-skin="animal_island"] .btn-secondary:hover {
   border-color: #19c8b9;
-  color: #0b8079;
+  color: #096D67;
   transform: translateY(-1px);
   box-shadow: 0 4px 0 #60bba5;
 }
@@ -1578,7 +1579,7 @@ body[data-skin="animal_island"] .btn-secondary:active {
 }
 
 body[data-skin="animal_island"] .external-link {
-  color: #0b8079;
+  color: #096D67;
 }
 
 /* ==================== 动森 19 种壁纸可视化选择宫格 ==================== */
@@ -1590,7 +1591,7 @@ body[data-skin="animal_island"] .external-link {
   border-radius: 999px;
   background: #e8faf5;
   border: 1.5px solid #82d5bb;
-  color: #0b8079;
+  color: #096D67;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1683,12 +1684,12 @@ body[data-skin="animal_island"] .external-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #0F766E;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   box-shadow: 0 2px 0 #0B5C55;
   opacity: 0;
@@ -1783,6 +1784,22 @@ body[data-skin="animal_island"] .external-link {
   .form-grid-2,
   .panel-grid-2 {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .workspace-topbar {
+    gap: 12px;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .hl-color-controls {
+    align-items: flex-start;
   }
 }
 

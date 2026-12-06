@@ -92,8 +92,8 @@ body {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 8px;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +135,7 @@ body {
 
 .badge.badge-orange {
   background: var(--lp-primary-light);
-  color: var(--lp-primary);
+  color: #1D4ED8;
 }
 
 .badge.badge-gray {
@@ -188,7 +188,7 @@ body {
   align-items: center;
   justify-content: center;
   background: #EEF5FF;
-  color: var(--lp-primary);
+  color: #1D4ED8;
   flex-shrink: 0;
 }
 
@@ -265,6 +265,7 @@ body {
   color: #FFFFFF;
   border: 2px solid #174789;
   border-radius: 50px;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -319,6 +320,7 @@ body {
   color: #101010;
   border: 2px solid #D99B16;
   border-radius: 50px;
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -355,7 +357,7 @@ body {
 }
 
 .shortcut-hint {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--lp-text-muted);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
@@ -364,7 +366,7 @@ body {
   background: none;
   border: none;
   color: var(--lp-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
   text-decoration: underline;
   padding: 2px 0;
@@ -439,6 +441,7 @@ body {
   padding: 5px 8px;
   border-radius: 7px;
   border: 1px solid var(--lp-border);
+  font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   background: #FFFFFF;
@@ -917,7 +920,7 @@ body[data-skin="animal_island"] .translator-launch-btn:hover {
 
 body[data-skin="animal_island"] .translator-launch-icon {
   background: #e8faf5;
-  color: #0b8079;
+  color: #096D67;
   border: 1.5px solid #82d5bb;
   border-radius: 10px;
 }
@@ -931,7 +934,7 @@ body[data-skin="animal_island"] .btn-icon {
 
 body[data-skin="animal_island"] .btn-icon:hover {
   border-color: #19c8b9;
-  color: #0b8079;
+  color: #096D67;
 }
 
 body[data-skin="animal_island"] .badge {
