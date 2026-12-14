@@ -42,6 +42,9 @@ export default function InputPanel({
   const handleInsertExample = () => {
     const example = activeLang === 'ja' ? '木漏れ日' : 'ephemeral';
     onChangeQuery(example);
+    if (!isLoading) {
+      onTranslate?.(example);
+    }
   };
 
   const handlePaste = async () => {

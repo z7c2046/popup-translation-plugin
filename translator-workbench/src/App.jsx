@@ -586,7 +586,7 @@ export default function App() {
             activeLang={state.activeLang}
             isLoading={isLoading}
             onChangeQuery={setQuery}
-            onTranslate={() => handleTranslate()}
+            onTranslate={(overrideQuery) => handleTranslate(overrideQuery)}
             onCancelTranslate={handleCancelTranslate}
             onToast={showToast}
           />
