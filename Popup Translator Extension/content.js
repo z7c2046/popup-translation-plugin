@@ -1418,6 +1418,29 @@
             margin-left: 6px;
         }
 
+        .imt-etymology {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px 0 8px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(25, 200, 185, 0.12);
+            border: 1px solid rgba(25, 200, 185, 0.28);
+            color: var(--aiu-text-soft, #5a4a38);
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .imt-etymology-label {
+            font-weight: 700;
+            opacity: 0.85;
+        }
+
+        .imt-etymology-text {
+            font-weight: 600;
+        }
+
         .imt-speaker {
             width: 28px;
             height: 28px;
@@ -5691,6 +5714,7 @@ Return this JSON structure:
   "mode": "ja_word",
   "word": "日本語の単語",
   "phonetic": "ふりがな（仮名读音，例：こもれび）",
+  "etymology": "仅当为片假名外来语/舶来语时填写词源（格式：源自<语言> <原词>，如：源自法语 enquête / 源自英语 schedule / 源自葡萄牙语 pão / 源自西班牙语 ...）；非外来语留空字符串 \"\"",
   "entries": [
     {
       "pos": "词性（如 名詞 / 動詞 / 形容詞 / 副詞）",
@@ -5724,6 +5748,7 @@ Vocabulary rules for Mode 1, Mode 2 & Mode 3:
 - Do NOT include synonyms, antonyms, or related words.
 - Only provide part of speech (pos), core definitions/meanings, and example sentences with translations.
 - For every entry in "entries", the "examples" array MUST contain at least 2 diverse, natural bilingual example sentences (up to 3 for common core senses) — never return only 1 example sentence.
+- For Mode 2 (ja_word): if the word is a katakana loanword (片假名外来语/舶来语, e.g. from English, French, Spanish, Portuguese, German, Dutch, etc.), ALWAYS populate "etymology" with the source language and original word (e.g. "源自法语 enquête", "源自英语 personal computer") to aid memorization; otherwise set "etymology" to "".
 
 For Mode 4: Phrase or Sentence
 Return this JSON structure:
@@ -5840,7 +5865,11 @@ Formatting requirements: Output valid JSON only.`;
 
         if (data.mode === "ja_word") {
             const readingText = data.phonetic || data.kana || '';
+            const etymologyText = String(data.etymology || '').trim();
             let html = `<div class="imt-word-title">${escapeHtml(data.word || originalText)}${readingText ? `<span class="imt-phonetic">${escapeHtml(readingText)}</span>` : ''}<span class="imt-speaker" data-text="${escapeHtml(data.word || originalText)}" data-lang="ja" title="点击朗读日语单词">${IMT_ICONS.speaker}</span></div>`;
+            if (etymologyText) {
+                html += `<div class="imt-etymology"><span class="imt-etymology-label">词源</span><span class="imt-etymology-text">${escapeHtml(etymologyText)}</span></div>`;
+            }
             (data.entries || []).forEach(entry => {
                 html += `<div class="imt-section"><div><span class="imt-pos">${escapeHtml(entry.pos || '')}</span><span class="imt-meaning">${escapeHtml(entry.meaning || '')}</span></div></div>`;
                 if (entry.examples && entry.examples.length > 0) {

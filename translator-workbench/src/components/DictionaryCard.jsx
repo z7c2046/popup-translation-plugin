@@ -37,7 +37,6 @@ function renderClickableSentence(text, onWordClick) {
           onMouseLeave={(e) => {
             onWordClick?.(part, e, 'leave');
           }}
-          title="点击查看 AI 解释"
         >
           {part}
         </span>
@@ -75,13 +74,20 @@ export default function DictionaryCard({
         </div>
       )}
 
+      {dict.etymology && (
+        <div className="dict-etymology">
+          <span className="dict-etymology-label">词源:</span>
+          <span className="dict-etymology-value">{dict.etymology}</span>
+        </div>
+      )}
+
       {dict.meanings && (
         <div className="dict-meaning">
           {dict.meanings}
         </div>
       )}
 
-      {(dict.examples?.length > 0 || dict.synonyms || dict.antonyms) && (
+      {dict.examples?.length > 0 && (
         <div className="dict-details-box">
           {dict.examples?.length > 0 && (
             <div className="dict-detail-section">
@@ -106,30 +112,6 @@ export default function DictionaryCard({
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {dict.synonyms && (
-            <div className="dict-detail-section">
-              <div className="dict-section-title">
-                <span className="dict-bullet">●</span>
-                <span>{activeLang === 'ja' ? '近义/关联词' : '同义词'}</span>
-              </div>
-              <div className="dict-vocab-value">
-                {renderClickableSentence(dict.synonyms, onWordClick)}
-              </div>
-            </div>
-          )}
-
-          {dict.antonyms && (
-            <div className="dict-detail-section">
-              <div className="dict-section-title">
-                <span className="dict-bullet">●</span>
-                <span>反义词</span>
-              </div>
-              <div className="dict-vocab-value">
-                {renderClickableSentence(dict.antonyms, onWordClick)}
               </div>
             </div>
           )}

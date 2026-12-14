@@ -490,10 +490,13 @@ body {
 .slider:before {
   position: absolute;
   content: "";
+  box-sizing: border-box;
   height: 16px;
   width: 16px;
   left: 2px;
-  bottom: 2px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
   background-color: #FFFFFF;
   transition: 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   border-radius: 50%;
@@ -514,7 +517,17 @@ input:disabled + .slider {
 }
 
 input:checked + .slider:before {
-  transform: translateX(16px);
+  transform: translate(16px, -50%);
+}
+
+body[data-skin="mono"] .slider:before {
+  height: 14px;
+  width: 14px;
+  left: 1.5px;
+}
+
+body[data-skin="mono"] input:checked + .slider:before {
+  transform: translate(16px, -50%);
 }
 
 /* ==================== 皮肤一：现代极简风格 (data-skin="modern") ==================== */
@@ -790,10 +803,13 @@ body[data-skin="modern"][data-theme="dark"] .slider {
 }
 
 body[data-skin="modern"] .slider:before {
+  box-sizing: border-box;
   height: 15px;
   width: 15px;
   left: 2px;
-  bottom: 1.5px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
   background: #FFFFFF;
   border: 1.5px solid #AFAFAF;
   box-shadow: none;
@@ -810,7 +826,7 @@ body[data-skin="modern"] input:checked + .slider {
 }
 
 body[data-skin="modern"] input:checked + .slider:before {
-  transform: translateX(19px);
+  transform: translate(19px, -50%);
   border-color: #38AB70;
 }
 
@@ -1043,10 +1059,13 @@ body[data-skin="animal_island"] .slider {
 }
 
 body[data-skin="animal_island"] .slider:before {
+  box-sizing: border-box;
   height: 15px;
   width: 15px;
   left: 2px;
-  bottom: 1.5px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
   background: rgb(247, 243, 223);
   border: 1.5px solid #c4b89e;
   box-shadow: none;
@@ -1058,7 +1077,7 @@ body[data-skin="animal_island"] input:checked + .slider {
 }
 
 body[data-skin="animal_island"] input:checked + .slider:before {
-  transform: translateX(19px);
+  transform: translate(19px, -50%);
   border-color: #6fba2c;
 }
 

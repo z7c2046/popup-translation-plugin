@@ -11,6 +11,7 @@ import Toast from './components/Toast';
 import ErrorBoundary from './components/ErrorBoundary';
 import { executeTranslation, renewKimiTokens } from './services/translator';
 import { tryParseDictionary } from './services/dictParser';
+import { fetchBriefMeaning, getCachedBriefMeaning } from './services/briefDict';
 import { playWordAudioWithYoudao } from './services/youdaoAudio';
 import { parseJwt } from './services/jwt';
 import { preloadNotionWords } from './services/notion';
@@ -71,9 +72,17 @@ function loadInitialState() {
       const parsed = JSON.parse(saved);
       const sfKey = parsed.siliconflow?.key || DEFAULT_STATE.siliconflow.key || '';
 
-      // Auto-migrate legacy prompts to latest official prompts
-      const isLegacyEn = !parsed.prompts?.en || !parsed.prompts.en.includes('Global Constraints');
-      const isLegacyJa = !parsed.prompts?.ja || !parsed.prompts.ja.includes('Learner’s Edition');
+      // Auto-migrate legacy prompts to latest official prompts (including removing synonyms/antonyms & adding katakana etymology)
+      const isLegacyEn =
+        !parsed.prompts?.en ||
+        !parsed.prompts.en.includes('Global Constraints') ||
+        parsed.prompts.en.includes('* **同义词**') ||
+        parsed.prompts.en.includes('同义词/近义词');
+      const isLegacyJa =
+        !parsed.prompts?.ja ||
+        !parsed.prompts.ja.includes('Learner’s Edition') ||
+        parsed.prompts.ja.includes('**同义词：**') ||
+        parsed.prompts.ja.includes('**相关词汇：**');
 
       return {
         ...DEFAULT_STATE,
@@ -428,6 +437,38 @@ export default function App() {
   // Interactive word lookup tooltip timers and handlers
   const hoverTimerRef = useRef(null);
   const closeTimerRef = useRef(null);
+  const briefLookupSeqRef = useRef(0);
+
+  const openWordTooltip = (pos, lookupLang) => {
+    const cached = getCachedBriefMeaning(pos.word, lookupLang);
+    if (cached !== undefined) {
+      setWordTooltip({
+        ...pos,
+        briefMeaning: cached,
+        briefLoading: false
+      });
+      return;
+    }
+
+    const seq = ++briefLookupSeqRef.current;
+    setWordTooltip({
+      ...pos,
+      briefMeaning: '',
+      briefLoading: true
+    });
+
+    fetchBriefMeaning(pos.word, lookupLang).then((meaning) => {
+      if (seq !== briefLookupSeqRef.current) return;
+      setWordTooltip((prev) => {
+        if (!prev || prev.word !== pos.word) return prev;
+        return {
+          ...prev,
+          briefMeaning: meaning || '',
+          briefLoading: false
+        };
+      });
+    });
+  };
 
   const handleWordClick = (word, e, mode = 'click') => {
     if (!word) return;
@@ -439,7 +480,7 @@ export default function App() {
 
     const rect = el.getBoundingClientRect();
     const tooltipHeight = 42;
-    const tooltipWidth = 220;
+    const tooltipWidth = 250;
 
     // 智能下方/上方判断：优先展示在单词下方；下方没有余量展示在上方；上方无余量展示在下方
     const spaceBelow = window.innerHeight - rect.bottom;
@@ -482,11 +523,13 @@ export default function App() {
       arrowOffset
     };
 
+    const lookupLang = /[a-zA-Z]/.test(cleanWord) ? 'en' : state.activeLang;
+
     if (mode === 'hover') {
       clearTimeout(closeTimerRef.current);
       clearTimeout(hoverTimerRef.current);
       hoverTimerRef.current = setTimeout(() => {
-        setWordTooltip(pos);
+        openWordTooltip(pos, lookupLang);
       }, 100);
     } else if (mode === 'leave') {
       clearTimeout(hoverTimerRef.current);
@@ -498,7 +541,7 @@ export default function App() {
       // 点击直接打开
       clearTimeout(hoverTimerRef.current);
       clearTimeout(closeTimerRef.current);
-      setWordTooltip(pos);
+      openWordTooltip(pos, lookupLang);
     }
   };
 
@@ -620,18 +663,20 @@ export default function App() {
             onMouseLeave={handleLeaveTooltip}
           >
             <div className="word-tooltip-content">
-              <span className="tooltip-word-label">{wordTooltip.word}</span>
+              {wordTooltip.briefMeaning ? (
+                <span className="tooltip-word-label tooltip-brief-meaning">{wordTooltip.briefMeaning}</span>
+              ) : wordTooltip.briefLoading ? (
+                <span className="tooltip-word-label tooltip-brief-loading">查词中…</span>
+              ) : null}
               <button
                 className="tooltip-btn tooltip-btn-speak"
                 onClick={() => playWordAudioWithYoudao(wordTooltip.word, state.activeLang)}
-                title="微软神经语音朗读"
               >
                 <span>🔊 读音</span>
               </button>
               <button
                 className="tooltip-btn tooltip-btn-translate"
                 onClick={() => handleWordTranslate(wordTooltip.word)}
-                title="用 AI 深度解析该单词"
               >
                 <svg viewBox="0 0 24 24" style={{ width: '13px', height: '13px', fill: 'currentColor' }}>
                   <path d="M19 12l2.5-2.5L19 7l-2.5 2.5L19 12zm-8-3L8.5 3 6 9 0 11.5 6 14l2.5 6 2.5-6 6-2.5-6-2.5z" />

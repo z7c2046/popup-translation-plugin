@@ -29,7 +29,7 @@
     }
 
     const brandUrl = 'data:image/png;base64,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';
-    GM_addStyle("/* Theme variables also inherit into the translator's shadow roots. */\r\n:root[data-skin=\"mono\"], body[data-skin=\"mono\"], html[data-lexipro-skin=\"mono\"] {\r\n  --pt-bg: #FFFFFF;\r\n  --pt-window: #FFFFFF;\r\n  --pt-sidebar: #F8F8F8;\r\n  --pt-card: #FFFFFF;\r\n  --pt-control: #EEEEEE;\r\n  --pt-hover: #E4E4E4;\r\n  --pt-selected: #FFFFFF;\r\n  --pt-text: #161616;\r\n  --pt-secondary: #4C4C4C;\r\n  --pt-muted: #696969;\r\n  --pt-edge: #DCDCDC;\r\n  --pt-line: #EAEAEA;\r\n  --pt-lip: #CFCFCF;\r\n  --pt-strong: #181818;\r\n  --pt-strong-lip: #000000;\r\n  --pt-on-strong: #FFFFFF;\r\n  --pt-accent: var(--pt-secondary);\r\n  --pt-accent-ink: var(--pt-text);\r\n  --pt-tint: var(--pt-control);\r\n  --pt-float: var(--pt-card);\r\n  --pt-live: #1D63ED;\r\n  --pt-error: #991B1B;\r\n  --pt-error-bg: #FEE2E2;\r\n  --pt-success: #166534;\r\n  --pt-success-bg: #DCFCE7;\r\n  --pt-shadow: 0 5px 0 #D8D8D8, 0 14px 28px rgba(0, 0, 0, 0.08);\r\n}\r\n\r\n:root[data-skin=\"mono\"][data-theme=\"dark\"], body[data-skin=\"mono\"][data-theme=\"dark\"],\r\nhtml[data-lexipro-skin=\"mono\"][data-lexipro-theme=\"dark\"] {\r\n  --pt-bg: #202020;\r\n  --pt-window: #202020;\r\n  --pt-sidebar: #252525;\r\n  --pt-card: #202020;\r\n  --pt-control: #333333;\r\n  --pt-hover: #444444;\r\n  --pt-selected: #505050;\r\n  --pt-text: #F1F1F1;\r\n  --pt-secondary: #CACACA;\r\n  --pt-muted: #AAAAAA;\r\n  --pt-edge: #505050;\r\n  --pt-line: #333333;\r\n  --pt-lip: #0E0E0E;\r\n  --pt-strong: #ECECEC;\r\n  --pt-strong-lip: #9E9E9E;\r\n  --pt-on-strong: #171717;\r\n  --pt-live: #60A5FA;\r\n  --pt-error: #FCA5A5;\r\n  --pt-error-bg: rgba(239, 68, 68, 0.18);\r\n  --pt-success: #86EFAC;\r\n  --pt-success-bg: rgba(34, 197, 94, 0.18);\r\n  --pt-shadow: 0 5px 0 #0B0B0B, 0 16px 34px rgba(0, 0, 0, 0.5);\r\n}\r\n");
+    GM_addStyle("/* Theme variables also inherit into the translator's shadow roots. */\n:root[data-skin=\"mono\"], body[data-skin=\"mono\"], html[data-lexipro-skin=\"mono\"] {\n  --pt-bg: #FFFFFF;\n  --pt-window: #FFFFFF;\n  --pt-sidebar: #F8F8F8;\n  --pt-card: #FFFFFF;\n  --pt-control: #EEEEEE;\n  --pt-hover: #E4E4E4;\n  --pt-selected: #FFFFFF;\n  --pt-text: #161616;\n  --pt-secondary: #4C4C4C;\n  --pt-muted: #696969;\n  --pt-edge: #DCDCDC;\n  --pt-line: #EAEAEA;\n  --pt-lip: #CFCFCF;\n  --pt-strong: #181818;\n  --pt-strong-lip: #000000;\n  --pt-on-strong: #FFFFFF;\n  --pt-accent: var(--pt-secondary);\n  --pt-accent-ink: var(--pt-text);\n  --pt-tint: var(--pt-control);\n  --pt-float: var(--pt-card);\n  --pt-live: #1D63ED;\n  --pt-error: #991B1B;\n  --pt-error-bg: #FEE2E2;\n  --pt-success: #166534;\n  --pt-success-bg: #DCFCE7;\n  --pt-shadow: 0 5px 0 #D8D8D8, 0 14px 28px rgba(0, 0, 0, 0.08);\n}\n\n:root[data-skin=\"mono\"][data-theme=\"dark\"], body[data-skin=\"mono\"][data-theme=\"dark\"],\nhtml[data-lexipro-skin=\"mono\"][data-lexipro-theme=\"dark\"] {\n  --pt-bg: #202020;\n  --pt-window: #202020;\n  --pt-sidebar: #252525;\n  --pt-card: #202020;\n  --pt-control: #333333;\n  --pt-hover: #444444;\n  --pt-selected: #505050;\n  --pt-text: #F1F1F1;\n  --pt-secondary: #CACACA;\n  --pt-muted: #AAAAAA;\n  --pt-edge: #505050;\n  --pt-line: #333333;\n  --pt-lip: #0E0E0E;\n  --pt-strong: #ECECEC;\n  --pt-strong-lip: #9E9E9E;\n  --pt-on-strong: #171717;\n  --pt-live: #60A5FA;\n  --pt-error: #FCA5A5;\n  --pt-error-bg: rgba(239, 68, 68, 0.18);\n  --pt-success: #86EFAC;\n  --pt-success-bg: rgba(34, 197, 94, 0.18);\n  --pt-shadow: 0 5px 0 #0B0B0B, 0 16px 34px rgba(0, 0, 0, 0.5);\n}\n");
 
     // 迁移旧版服务商配置（若之前选了已被移除的智谱，自动重置为硅基流动）
     let initialProvider = GM_getValue('lexipro_llm_provider', 'siliconflow');
@@ -1293,6 +1293,29 @@
             font-size: .9em;
             font-weight: 800;
             margin-left: 6px;
+        }
+
+        .imt-etymology {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px 0 8px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(25, 200, 185, 0.12);
+            border: 1px solid rgba(25, 200, 185, 0.28);
+            color: var(--aiu-text-soft, #5a4a38);
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        .imt-etymology-label {
+            font-weight: 700;
+            opacity: 0.85;
+        }
+
+        .imt-etymology-text {
+            font-weight: 600;
         }
 
         .imt-speaker {
@@ -5568,6 +5591,7 @@ Return this JSON structure:
   "mode": "ja_word",
   "word": "日本語の単語",
   "phonetic": "ふりがな（仮名读音，例：こもれび）",
+  "etymology": "仅当为片假名外来语/舶来语时填写词源（格式：源自<语言> <原词>，如：源自法语 enquête / 源自英语 schedule / 源自葡萄牙语 pão / 源自西班牙语 ...）；非外来语留空字符串 \"\"",
   "entries": [
     {
       "pos": "词性（如 名詞 / 動詞 / 形容詞 / 副詞）",
@@ -5601,6 +5625,7 @@ Vocabulary rules for Mode 1, Mode 2 & Mode 3:
 - Do NOT include synonyms, antonyms, or related words.
 - Only provide part of speech (pos), core definitions/meanings, and example sentences with translations.
 - For every entry in "entries", the "examples" array MUST contain at least 2 diverse, natural bilingual example sentences (up to 3 for common core senses) — never return only 1 example sentence.
+- For Mode 2 (ja_word): if the word is a katakana loanword (片假名外来语/舶来语, e.g. from English, French, Spanish, Portuguese, German, Dutch, etc.), ALWAYS populate "etymology" with the source language and original word (e.g. "源自法语 enquête", "源自英语 personal computer") to aid memorization; otherwise set "etymology" to "".
 
 For Mode 4: Phrase or Sentence
 Return this JSON structure:
@@ -5717,7 +5742,11 @@ Formatting requirements: Output valid JSON only.`;
 
         if (data.mode === "ja_word") {
             const readingText = data.phonetic || data.kana || '';
+            const etymologyText = String(data.etymology || '').trim();
             let html = `<div class="imt-word-title">${escapeHtml(data.word || originalText)}${readingText ? `<span class="imt-phonetic">${escapeHtml(readingText)}</span>` : ''}<span class="imt-speaker" data-text="${escapeHtml(data.word || originalText)}" data-lang="ja" title="点击朗读日语单词">${IMT_ICONS.speaker}</span></div>`;
+            if (etymologyText) {
+                html += `<div class="imt-etymology"><span class="imt-etymology-label">词源</span><span class="imt-etymology-text">${escapeHtml(etymologyText)}</span></div>`;
+            }
             (data.entries || []).forEach(entry => {
                 html += `<div class="imt-section"><div><span class="imt-pos">${escapeHtml(entry.pos || '')}</span><span class="imt-meaning">${escapeHtml(entry.meaning || '')}</span></div></div>`;
                 if (entry.examples && entry.examples.length > 0) {

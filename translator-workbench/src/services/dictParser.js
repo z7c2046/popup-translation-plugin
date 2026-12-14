@@ -1,3 +1,11 @@
+function stripWrappingBrackets(text) {
+  const s = String(text || '').trim();
+  if (s.length >= 2 && s.startsWith('[') && s.endsWith(']')) {
+    return s.slice(1, -1).trim();
+  }
+  return s;
+}
+
 export function tryParseDictionary(md, fallbackWord = '') {
   if (!md) return null;
   if (!md.includes('### ') && !md.includes('#### ')) return null;
@@ -6,10 +14,9 @@ export function tryParseDictionary(md, fallbackWord = '') {
   let word = '';
   let pronunciation = '';
   let pronunciationLabel = '音标';
+  let etymology = '';
   let meanings = [];
   let examples = [];
-  let synonyms = '';
-  let antonyms = '';
   let isDictionary = false;
   let currentSection = '';
   let exampleIndex = -1;
@@ -22,15 +29,26 @@ export function tryParseDictionary(md, fallbackWord = '') {
 
     // Word Title (### Word)
     if (line.startsWith('### ')) {
-      word = line.substring(4).replace(/`/g, '').trim();
+      word = stripWrappingBrackets(line.substring(4).replace(/`/g, '').trim());
       isDictionary = true;
+      currentSection = '';
       continue;
     }
 
-    // Pronunciation
-    if (cleanLine.includes('音标') || cleanLine.includes('读音') || cleanLine.includes('音標')) {
+    // Etymology (词源)
+    if (currentSection !== 'examples' && /^词源\s*[：:]/.test(cleanLine)) {
       isDictionary = true;
-      const valMatch = cleanLine.match(/(?:音标|读音|音標)\s*[：:]\s*(.*)/i);
+      const valMatch = cleanLine.match(/^词源\s*[：:]\s*(.*)/i);
+      if (valMatch && valMatch[1]) {
+        etymology = stripWrappingBrackets(valMatch[1].replace(/`/g, '').trim());
+      }
+      continue;
+    }
+
+    // Pronunciation (top-level only; inside examples "读音：..." is an example subline)
+    if (currentSection !== 'examples' && /^(?:音标|读音|音標)\s*[：:]/.test(cleanLine)) {
+      isDictionary = true;
+      const valMatch = cleanLine.match(/^(?:音标|读音|音標)\s*[：:]\s*(.*)/i);
       if (valMatch && valMatch[1]) {
         pronunciation = valMatch[1].replace(/`/g, '').trim();
         const labelMatch = cleanLine.match(/(音标|读音|音標)/);
@@ -39,9 +57,20 @@ export function tryParseDictionary(md, fallbackWord = '') {
       continue;
     }
 
-    // Meanings
+    // Meanings (#### pos meaning or Japanese POS line like 名詞：...)
     if (line.startsWith('#### ')) {
-      meanings.push(line.substring(5).replace(/\*\*/g, '').replace(/`/g, '').trim());
+      const m = stripWrappingBrackets(line.substring(5).replace(/\*\*/g, '').replace(/`/g, '').trim());
+      if (m) meanings.push(m);
+      isDictionary = true;
+      currentSection = '';
+      continue;
+    }
+
+    if (
+      currentSection !== 'examples' &&
+      /^(?:名詞|動詞|い形容詞|な形容詞|形容詞|副詞|助詞|接続詞|感動詞|助動詞|連体詞)\s*[：:]/.test(cleanLine)
+    ) {
+      meanings.push(stripWrappingBrackets(cleanLine.replace(/`/g, '').trim()));
       isDictionary = true;
       continue;
     }
@@ -52,31 +81,24 @@ export function tryParseDictionary(md, fallbackWord = '') {
       continue;
     }
 
-    // Synonyms
-    if (cleanLine.includes('同义词') || cleanLine.includes('近义词') || cleanLine.includes('相关词汇')) {
-      currentSection = 'synonyms';
-      const valMatch = cleanLine.match(/(?:同义词|近义词|相关词汇)\s*[：:]\s*(.*)/i);
-      if (valMatch && valMatch[1]) {
-        synonyms = valMatch[1].replace(/`/g, '').trim();
-      }
+    // Ignore synonyms / antonyms / related words sections if a model still outputs them
+    if (
+      cleanLine.includes('同义词') ||
+      cleanLine.includes('近义词') ||
+      cleanLine.includes('反义词') ||
+      cleanLine.includes('相关词汇')
+    ) {
+      currentSection = 'ignored';
       continue;
     }
 
-    // Antonyms
-    if (cleanLine.includes('反义词')) {
-      currentSection = 'antonyms';
-      const valMatch = cleanLine.match(/(?:反义词)\s*[：:]\s*(.*)/i);
-      if (valMatch && valMatch[1]) {
-        antonyms = valMatch[1].replace(/`/g, '').trim();
-      }
+    if (currentSection === 'ignored') {
       continue;
     }
 
     // Parsing inside examples
     if (currentSection === 'examples') {
-      if (line.startsWith('*') || line.startsWith('-') || 
-          cleanLine.includes('同义词') || cleanLine.includes('反义词') || 
-          cleanLine.includes('近义词') || cleanLine.includes('相关词汇')) {
+      if (line.startsWith('*') || line.startsWith('-')) {
         currentSection = '';
         i--;
         continue;
@@ -84,13 +106,13 @@ export function tryParseDictionary(md, fallbackWord = '') {
 
       const numMatch = cleanLine.match(/^(\d+)\.\s*(.*)/);
       if (numMatch) {
-        exampleIndex = parseInt(numMatch[1], 10) - 1;
-        examples[exampleIndex] = {
-          original: numMatch[2].replace(/`/g, '').trim(),
+        exampleIndex = examples.length;
+        examples.push({
+          original: stripWrappingBrackets(numMatch[2].replace(/`/g, '').trim()),
           lines: []
-        };
+        });
       } else if (exampleIndex >= 0 && examples[exampleIndex]) {
-        const val = cleanLine.replace(/`/g, '').trim();
+        const val = stripWrappingBrackets(cleanLine.replace(/`/g, '').trim());
         if (val) examples[exampleIndex].lines.push(val);
       }
     }
@@ -102,10 +124,9 @@ export function tryParseDictionary(md, fallbackWord = '') {
     word: word || fallbackWord.trim(),
     pronunciation,
     pronunciationLabel,
+    etymology,
     meanings: meanings.join(' / '),
-    examples: examples.filter(Boolean),
-    synonyms,
-    antonyms
+    examples: examples.filter(Boolean)
   };
 }
 
