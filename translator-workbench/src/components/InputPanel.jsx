@@ -125,7 +125,7 @@ export default function InputPanel({
           <button
             type="button"
             className="btn-translate"
-            onClick={onTranslate}
+            onClick={() => onTranslate?.()}
           >
             <span>智能翻译</span>
             <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', stroke: 'currentColor', fill: 'none', strokeWidth: 2.5 }} aria-hidden="true">
