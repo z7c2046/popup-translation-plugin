@@ -164,6 +164,66 @@
             <option value="animal_island">动森经典</option>
           </select>
         </div>
+
+        <div class="setting-row" id="quick-color-mode-row">
+          <div class="setting-left">
+            <svg class="setting-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2"/>
+              <path d="M12 20v2"/>
+              <path d="m4.93 4.93 1.41 1.41"/>
+              <path d="m17.66 17.66 1.41 1.41"/>
+              <path d="M2 12h2"/>
+              <path d="M20 12h2"/>
+              <path d="m6.34 17.66-1.41 1.41"/>
+              <path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+            <span class="setting-title">色彩外观</span>
+          </div>
+          <select id="quick-color-mode-select" class="select-input">
+            <option value="auto">跟随系统</option>
+            <option value="light">浅色模式</option>
+            <option value="dark">深色模式</option>
+          </select>
+        </div>
+
+        <div class="setting-row" id="quick-animal-color-row" style="display: none;">
+          <div class="setting-left">
+            <svg class="setting-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+            <span class="setting-title">岛屿昼夜氛围</span>
+          </div>
+          <select id="quick-animal-color-select" class="select-input">
+            <option value="light">晴空昼色</option>
+            <option value="dark">露营星夜</option>
+            <option value="auto">跟随系统</option>
+          </select>
+        </div>
+
+        <div class="setting-row setting-row-stack" id="quick-highlight-color-row">
+          <div class="setting-row-top">
+            <div class="setting-left">
+              <svg class="setting-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 11-6 6v3h9l3-3"/>
+                <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+              </svg>
+              <span class="setting-title">生词高亮颜色</span>
+            </div>
+            <span class="hl-color-badge" id="quick-highlight-color-badge">跟随皮肤</span>
+          </div>
+          <div class="hl-swatch-row" id="quick-highlight-color-swatches" role="radiogroup" aria-label="生词高亮颜色">
+            <button type="button" class="hl-swatch-btn hl-swatch-theme is-selected" role="radio" aria-checked="true" data-color="theme" title="跟随皮肤">跟随皮肤</button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#F59E0B" title="琥珀黄" style="background:#F59E0B;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#3B82F6" title="晴空蓝" style="background:#3B82F6;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#10B981" title="翡翠绿" style="background:#10B981;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#EC4899" title="樱花粉" style="background:#EC4899;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#8B5CF6" title="薰衣草紫" style="background:#8B5CF6;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#F97316" title="暖橘橙" style="background:#F97316;"></button>
+            <button type="button" class="hl-swatch-btn" role="radio" aria-checked="false" data-color="#06B6D4" title="湖水青" style="background:#06B6D4;"></button>
+            <input type="color" class="hl-color-picker" id="quick-highlight-color-picker" value="#F59E0B" title="自定义生词高亮颜色" aria-label="自定义生词高亮颜色">
+          </div>
+        </div>
       </div>
     </section>
   </div>

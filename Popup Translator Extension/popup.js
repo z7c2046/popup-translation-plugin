@@ -16,6 +16,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const btnSiteTranslateText = document.getElementById('btn-site-translate-text');
   const btnOpenOptions = document.getElementById('btn-open-options');
   const quickThemeSelect = document.getElementById('quick-theme-select');
+  const quickColorModeRow = document.getElementById('quick-color-mode-row');
+  const quickColorModeSelect = document.getElementById('quick-color-mode-select');
+  const quickAnimalColorRow = document.getElementById('quick-animal-color-row');
+  const quickAnimalColorSelect = document.getElementById('quick-animal-color-select');
+  const quickHighlightColorBadge = document.getElementById('quick-highlight-color-badge');
+  const quickHighlightColorSwatches = document.getElementById('quick-highlight-color-swatches');
+  const quickHighlightColorPicker = document.getElementById('quick-highlight-color-picker');
   const quickStyleSelect = document.getElementById('quick-style-select');
   const quickAutoCheck = document.getElementById('quick-auto-check');
   const quickExcludeCheck = document.getElementById('quick-exclude-check');
@@ -58,6 +65,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     return 'auto';
   }
 
+  const VOCAB_HIGHLIGHT_PRESETS = [
+    { id: 'theme', label: '跟随皮肤' },
+    { id: '#F59E0B', label: '琥珀黄' },
+    { id: '#3B82F6', label: '晴空蓝' },
+    { id: '#10B981', label: '翡翠绿' },
+    { id: '#EC4899', label: '樱花粉' },
+    { id: '#8B5CF6', label: '薰衣草紫' },
+    { id: '#F97316', label: '暖橘橙' },
+    { id: '#06B6D4', label: '湖水青' }
+  ];
+
+  function normalizeVocabHighlightColor(val) {
+    if (typeof val !== 'string') return 'theme';
+    const trimmed = val.trim();
+    if (!trimmed || trimmed === 'theme' || trimmed === 'default') return 'theme';
+    const cleaned = trimmed.startsWith('#') ? trimmed : '#' + trimmed;
+    if (/^#[0-9a-fA-F]{3}$/.test(cleaned)) {
+      return ('#' + cleaned[1] + cleaned[1] + cleaned[2] + cleaned[2] + cleaned[3] + cleaned[3]).toUpperCase();
+    }
+    if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
+      return cleaned.toUpperCase();
+    }
+    return 'theme';
+  }
+
   const colorMediaQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function resolveTheme(mode) {
     if (mode === 'dark') return 'dark';
@@ -72,6 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     lexipro_modern_color_mode: 'auto',
     lexipro_animal_color_mode: 'light',
     lexipro_animal_background: 'default',
+    lexipro_vocab_highlight_color: 'theme',
     lexipro_site_translation_style: 'replace',
     lexipro_site_auto_translate: false,
     lexipro_auto_translate_sites: [],
@@ -107,6 +140,34 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentColorMode = normalizeColorMode(storedConfig.lexipro_modern_color_mode);
   let currentAnimalColorMode = normalizeColorMode(storedConfig.lexipro_animal_color_mode || 'light');
   let currentAnimalBg = storedConfig.lexipro_animal_background || 'default';
+  let currentVocabHighlightColor = normalizeVocabHighlightColor(storedConfig.lexipro_vocab_highlight_color);
+
+  function syncAppearanceControls() {
+    const isAnimal = currentSkin === 'animal_island';
+    if (quickColorModeRow) quickColorModeRow.style.display = isAnimal ? 'none' : '';
+    if (quickAnimalColorRow) quickAnimalColorRow.style.display = isAnimal ? '' : 'none';
+    if (quickColorModeSelect) quickColorModeSelect.value = currentColorMode;
+    if (quickAnimalColorSelect) quickAnimalColorSelect.value = currentAnimalColorMode;
+  }
+
+  function syncHighlightColorUI(colorVal) {
+    const normalized = normalizeVocabHighlightColor(colorVal);
+    currentVocabHighlightColor = normalized;
+    const preset = VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === normalized);
+    if (quickHighlightColorBadge) {
+      quickHighlightColorBadge.textContent = preset ? preset.label : normalized;
+    }
+    if (quickHighlightColorPicker) {
+      quickHighlightColorPicker.value = normalized === 'theme' ? '#F59E0B' : normalized;
+    }
+    if (quickHighlightColorSwatches) {
+      quickHighlightColorSwatches.querySelectorAll('.hl-swatch-btn').forEach((btn) => {
+        const selected = btn.dataset.color === normalized;
+        btn.classList.toggle('is-selected', selected);
+        btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+      });
+    }
+  }
 
   function applyPopupSkin() {
     const resolvedTheme = currentSkin !== 'animal_island'
@@ -119,6 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
       document.body.removeAttribute('data-animal-bg');
     }
+    syncAppearanceControls();
   }
 
   function savePopupPatch(patch) {
@@ -155,6 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   applyPopupSkin();
+  syncHighlightColorUI(currentVocabHighlightColor);
 
   colorMediaQuery?.addEventListener?.('change', () => {
     if (
@@ -177,6 +240,44 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   }
+
+  if (quickColorModeSelect) {
+    quickColorModeSelect.value = currentColorMode;
+    quickColorModeSelect.addEventListener('change', async (e) => {
+      const val = normalizeColorMode(e.target.value);
+      currentColorMode = val;
+      applyPopupSkin();
+      await savePopupPatch({ lexipro_modern_color_mode: val });
+    });
+  }
+
+  if (quickAnimalColorSelect) {
+    quickAnimalColorSelect.value = currentAnimalColorMode;
+    quickAnimalColorSelect.addEventListener('change', async (e) => {
+      const val = normalizeColorMode(e.target.value);
+      currentAnimalColorMode = val;
+      applyPopupSkin();
+      await savePopupPatch({ lexipro_animal_color_mode: val });
+    });
+  }
+
+  quickHighlightColorSwatches?.querySelectorAll('.hl-swatch-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const val = normalizeVocabHighlightColor(btn.dataset.color);
+      syncHighlightColorUI(val);
+      await savePopupPatch({ lexipro_vocab_highlight_color: val });
+    });
+  });
+
+  quickHighlightColorPicker?.addEventListener('input', (e) => {
+    syncHighlightColorUI(e.target.value);
+  });
+
+  quickHighlightColorPicker?.addEventListener('change', async (e) => {
+    const val = normalizeVocabHighlightColor(e.target.value);
+    syncHighlightColorUI(val);
+    await savePopupPatch({ lexipro_vocab_highlight_color: val });
+  });
 
   if (quickStyleSelect) {
     quickStyleSelect.value = storedConfig.lexipro_site_translation_style || 'replace';
@@ -212,6 +313,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (changes.lexipro_animal_background) {
         currentAnimalBg = changes.lexipro_animal_background.newValue || 'default';
         dirty = true;
+      }
+      if (changes.lexipro_vocab_highlight_color) {
+        syncHighlightColorUI(changes.lexipro_vocab_highlight_color.newValue);
       }
       if (dirty) applyPopupSkin();
     });

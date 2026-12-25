@@ -276,9 +276,17 @@ body[data-skin="mono"] #vocab-highlight-color-group .hl-color-badge {
   background-color: var(--pt-control);
   color: var(--pt-text);
 }
-body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn.is-selected {
+body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn.is-selected,
+body[data-skin="mono"] #quick-highlight-color-row .hl-swatch-btn.is-selected {
   border-color: var(--pt-strong);
   box-shadow: 0 0 0 2px var(--pt-tint);
+}
+body[data-skin="mono"] #quick-highlight-color-row .hl-swatch-btn.hl-swatch-theme,
+body[data-skin="mono"] #quick-highlight-color-row .hl-color-picker,
+body[data-skin="mono"] #quick-highlight-color-row .hl-color-badge {
+  border-color: var(--pt-edge);
+  background-color: var(--pt-control);
+  color: var(--pt-text);
 }
 body[data-skin="mono"] #modern-color-mode-group {
   display: grid !important;
