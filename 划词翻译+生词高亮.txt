@@ -841,8 +841,8 @@
             border: 2px solid var(--aiu-border);
             border-radius: var(--aiu-radius);
             box-shadow:
-                0 7px 0 #bdae9d,
-                0 16px 34px var(--aiu-shadow);
+                0 3px 0 #bdae9d,
+                0 14px 30px var(--aiu-shadow);
             color: var(--aiu-text);
             font-family: var(--aiu-font);
             pointer-events: auto;
@@ -917,8 +917,8 @@
         #imt-tooltip.imt-fixed-mode {
             position: fixed !important;
             box-shadow:
-                0 8px 0 #9f8d78,
-                0 22px 46px rgba(114, 93, 66, .3);
+                0 3px 0 #9f8d78,
+                0 20px 42px rgba(114, 93, 66, .28);
         }
 
         #imt-quick-tooltip {
@@ -978,7 +978,7 @@
         #imt-header {
             justify-content: space-between;
             padding: 10px 12px 10px 40px;
-            border-radius: 22px 22px 0 0;
+            border-radius: 0;
             cursor: move;
         }
 
@@ -2181,7 +2181,7 @@
                 linear-gradient(180deg, #312a22, #262019);
             background-size: 16px 16px, auto;
             border-color: #4a3f32;
-            box-shadow: 0 7px 0 #16130f, 0 18px 40px rgba(0, 0, 0, .52);
+            box-shadow: 0 3px 0 #16130f, 0 16px 36px rgba(0, 0, 0, .52);
         }
 
         :host([data-skin="animal_island"][data-theme="dark"]) #imt-header {
@@ -2355,8 +2355,8 @@
             border: 2px solid var(--aiu-border);
             border-radius: var(--aiu-radius);
             box-shadow:
-                0 7px 0 var(--modern-lip),
-                0 16px 34px var(--aiu-shadow);
+                0 2px 0 var(--modern-lip),
+                0 14px 30px var(--aiu-shadow);
             color: var(--aiu-text);
             font-family: var(--aiu-font);
         }
@@ -2370,8 +2370,8 @@
 
         :host([data-skin="modern"]) #imt-tooltip.imt-fixed-mode {
             box-shadow:
-                0 8px 0 var(--modern-lip),
-                0 22px 46px var(--aiu-shadow);
+                0 2px 0 var(--modern-lip),
+                0 20px 42px var(--aiu-shadow);
         }
 
         :host([data-skin="modern"]) #imt-tooltip::before,
@@ -2946,10 +2946,10 @@
             background: var(--pt-float);
             color: var(--pt-text);
             border: 2px solid var(--pt-edge);
-            box-shadow: 0 6px 0 var(--pt-lip), 0 16px 32px rgba(0, 0, 0, 0.14);
+            box-shadow: 0 2px 0 var(--pt-lip), 0 14px 30px rgba(0, 0, 0, 0.14);
         }
         :host([data-skin="mono"][data-theme="dark"]) :is(#imt-tooltip, #imt-font-popover, .imt-word-action-capsule, #imt-input-loading) {
-            box-shadow: 0 6px 0 var(--pt-lip), 0 16px 34px rgba(0, 0, 0, 0.48);
+            box-shadow: 0 2px 0 var(--pt-lip), 0 14px 32px rgba(0, 0, 0, 0.48);
         }
         :host([data-skin="mono"]) #imt-tooltip::before { display: none; }
         :host([data-skin="mono"]) #imt-tooltip::after,
@@ -4466,7 +4466,6 @@
     function renderSettingsUI() {
         const isExtensionEnv = isChromeExtensionRuntime();
         const isKimi = CONFIG.llmProvider === 'kimi_free';
-        const hlColor = typeof currentVocabHighlightColor !== 'undefined' ? currentVocabHighlightColor : 'theme';
         const legacyCredentialSectionsHtml = isExtensionEnv ? '' : `
                 <div class="imt-settings-group" id="kimi-settings-group" style="display: ${isKimi ? 'block' : 'none'};">
                     <div class="imt-settings-group" style="margin-bottom: 6px;">
@@ -4527,44 +4526,6 @@
         settingsBox.innerHTML = `
             <div class="imt-settings-panel">
                 <div class="imt-settings-title">选项设置</div>
-                <div class="imt-settings-group">
-                    <label for="imt-skin-select">界面视觉皮肤</label>
-                    <select class="form-input" id="imt-skin-select">
-                        <option value="modern" ${currentUiSkin === 'modern' ? 'selected' : ''}>现代极简 (深浅自适应)</option>
-                        <option value="mono" ${currentUiSkin === 'mono' ? 'selected' : ''}>黑白极简</option>
-                        <option value="animal_island" ${currentUiSkin === 'animal_island' ? 'selected' : ''}>动森经典</option>
-                    </select>
-                </div>
-
-                <div class="imt-settings-group" id="imt-color-mode-group" style="display: ${currentUiSkin !== 'animal_island' ? 'block' : 'none'};">
-                    <label for="imt-color-mode-select">色彩外观</label>
-                    <select class="form-input" id="imt-color-mode-select">
-                        <option value="auto" ${currentModernColorMode === 'auto' ? 'selected' : ''}>跟随系统</option>
-                        <option value="light" ${currentModernColorMode === 'light' ? 'selected' : ''}>浅色模式</option>
-                        <option value="dark" ${currentModernColorMode === 'dark' ? 'selected' : ''}>深色模式</option>
-                    </select>
-                </div>
-
-                <div class="imt-settings-group" id="imt-animal-color-group" style="display: ${currentUiSkin === 'animal_island' ? 'block' : 'none'};">
-                    <label for="imt-animal-color-select">岛屿昼夜氛围</label>
-                    <select class="form-input" id="imt-animal-color-select">
-                        <option value="light" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'light' ? 'selected' : ''}>晴空昼色</option>
-                        <option value="dark" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'dark' ? 'selected' : ''}>露营星夜 (护眼暗色)</option>
-                        <option value="auto" ${(typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light') === 'auto' ? 'selected' : ''}>跟随系统</option>
-                    </select>
-                </div>
-
-                <div class="imt-settings-group" id="imt-highlight-color-group">
-                    <div class="imt-hl-color-header">
-                        <label for="imt-highlight-color-picker">生词高亮颜色</label>
-                        <span class="imt-hl-color-badge" id="imt-highlight-color-badge">${escapeHtml((VOCAB_HIGHLIGHT_PRESETS.find(p => p.id === hlColor)?.label) || hlColor)}</span>
-                    </div>
-                    <div class="imt-hl-color-row" id="imt-highlight-color-swatches" role="radiogroup" aria-label="生词高亮颜色">
-                        ${VOCAB_HIGHLIGHT_PRESETS.map(p => `<button type="button" class="imt-hl-swatch ${hlColor === p.id ? 'is-selected' : ''}" role="radio" aria-checked="${hlColor === p.id ? 'true' : 'false'}" data-color="${p.id}" title="${escapeHtml(p.label)}" ${p.id !== 'theme' ? `style="background:${p.id};"` : ''}>${p.id === 'theme' ? '跟随皮肤' : ''}</button>`).join('')}
-                        <input type="color" class="imt-hl-picker" id="imt-highlight-color-picker" value="${hlColor === 'theme' ? '#F59E0B' : hlColor}" title="自定义生词高亮颜色" aria-label="自定义生词高亮颜色" />
-                    </div>
-                </div>
-
                 <div class="imt-settings-group">
                     <label for="imt-provider-select">AI 服务商</label>
                     <select class="form-input" id="imt-provider-select">
@@ -4631,42 +4592,6 @@
 ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}${userscriptControlFooterHtml}
             </div>
         `;
-
-        const skinSelect = settingsBox.querySelector('#imt-skin-select');
-        const colorModeSelect = settingsBox.querySelector('#imt-color-mode-select');
-        const animalColorSelect = settingsBox.querySelector('#imt-animal-color-select');
-        skinSelect?.addEventListener('change', () => {
-            const val = normalizeUiSkin(skinSelect.value);
-            GM_setValue('lexipro_ui_theme', val);
-            applyUISkin(val, undefined);
-        });
-        colorModeSelect?.addEventListener('change', () => {
-            const val = normalizeColorMode(colorModeSelect.value);
-            GM_setValue('lexipro_modern_color_mode', val);
-            applyUISkin(undefined, val);
-        });
-        animalColorSelect?.addEventListener('change', () => {
-            const val = typeof normalizeAnimalColorMode === 'function' ? normalizeAnimalColorMode(animalColorSelect.value) : animalColorSelect.value;
-            GM_setValue('lexipro_animal_color_mode', val);
-            applyUISkin(undefined, undefined, val);
-        });
-        settingsBox.querySelectorAll('.imt-hl-swatch').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const val = normalizeVocabHighlightColor(btn.dataset.color);
-                GM_setValue('lexipro_vocab_highlight_color', val);
-                if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
-            });
-        });
-        const highlightPicker = settingsBox.querySelector('#imt-highlight-color-picker');
-        highlightPicker?.addEventListener('input', () => {
-            const val = normalizeVocabHighlightColor(highlightPicker.value);
-            if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
-        });
-        highlightPicker?.addEventListener('change', () => {
-            const val = normalizeVocabHighlightColor(highlightPicker.value);
-            GM_setValue('lexipro_vocab_highlight_color', val);
-            if (typeof applyVocabHighlightColor === 'function') applyVocabHighlightColor(val);
-        });
 
         const providerSelect = settingsBox.querySelector('#imt-provider-select');
         const sfModelGroup = settingsBox.querySelector('#sf-model-group');
