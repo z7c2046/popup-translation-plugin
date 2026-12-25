@@ -51,8 +51,16 @@ export default function InputPanel({
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
-        onChangeQuery(text);
-        if (onToast) onToast('已粘贴剪贴板内容');
+        const nextText = text.slice(0, 2000);
+        onChangeQuery(nextText);
+        if (nextText.trim()) {
+          if (onToast) onToast('已粘贴并开始翻译');
+          onTranslate?.(nextText);
+        } else if (onToast) {
+          onToast('剪贴板仅包含空白字符');
+        }
+      } else if (onToast) {
+        onToast('剪贴板为空');
       }
     } catch (err) {
       if (onToast) onToast('浏览器权限不足，请手动粘贴', 'error');

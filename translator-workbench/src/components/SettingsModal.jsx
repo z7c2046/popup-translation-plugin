@@ -165,38 +165,6 @@ export default function SettingsModal({
             />
           </div>
 
-          {/* Thinking Mode Switch */}
-          <div
-            className="settings-group"
-            style={{
-              background: 'var(--input-bg)',
-              padding: '14px 18px',
-              borderRadius: '14px',
-              border: '1px solid var(--card-border)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px'
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)' }}>
-                快速响应模式
-              </div>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>
-                {draft.disableThinking !== false
-                  ? '已开启快速响应：跳过思维链推理，优先保证低延迟查词与翻译'
-                  : '已开启深度思考：模型会先进行多步语义推导，解析更详尽'}
-              </span>
-            </div>
-            <Switch
-              checked={draft.disableThinking !== false}
-              onChange={(val) => setDraft({ ...draft, disableThinking: val })}
-              checkedChildren="快速"
-              unCheckedChildren="思考"
-            />
-          </div>
-
           {/* SiliconFlow Details */}
           {draft.provider === 'siliconflow' && (
             <div className="settings-group" style={{ background: 'var(--input-bg)', padding: '14px', borderRadius: '14px', border: '1px solid var(--card-border)' }}>
@@ -320,104 +288,21 @@ export default function SettingsModal({
             </div>
           )}
 
-          {/* Notion Vocabulary Notebooks Section */}
-          <div className="settings-group">
-            <div className="settings-group-title">
-              <span>Notion 生词本同步</span>
+          {/* Compact Thinking Mode Switch (placed below provider & model) */}
+          <div className="thinking-toggle-row">
+            <div className="thinking-toggle-copy">
+              <span className="thinking-toggle-title">关闭深度思考</span>
+              <span className="thinking-toggle-desc">
+                {draft.disableThinking !== false ? '已开启快速响应（极速直出）' : '已开启深度推理'}
+              </span>
             </div>
-
-            {/* English Notebook */}
-            <div className="notion-config-card" style={{ background: 'var(--input-bg)', padding: '14px', borderRadius: '14px', border: '1px solid var(--card-border)', marginBottom: '10px' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                英语生词本 (Notion Database)
-              </div>
-              <div className="form-field" style={{ marginBottom: '8px' }}>
-                <label htmlFor="wb-notion-en-db">Database ID：</label>
-                <input
-                  id="wb-notion-en-db"
-                  type="text"
-                  className="form-input"
-                  style={{ fontSize: '0.82rem', fontFamily: 'monospace' }}
-                  value={draft.notion?.en?.databaseId || ''}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      notion: {
-                        ...draft.notion,
-                        en: { ...(draft.notion?.en || {}), databaseId: e.target.value }
-                      }
-                    })
-                  }
-                  placeholder="363ef321b7b88074830cd1a63504069c"
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="wb-notion-en-token">Notion Token：</label>
-                <input
-                  id="wb-notion-en-token"
-                  type="password"
-                  className="form-input"
-                  style={{ fontSize: '0.82rem', fontFamily: 'monospace' }}
-                  value={draft.notion?.en?.token || ''}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      notion: {
-                        ...draft.notion,
-                        en: { ...(draft.notion?.en || {}), token: e.target.value }
-                      }
-                    })
-                  }
-                  placeholder="ntn_..."
-                />
-              </div>
-            </div>
-
-            {/* Japanese Notebook */}
-            <div className="notion-config-card" style={{ background: 'var(--input-bg)', padding: '14px', borderRadius: '14px', border: '1px solid var(--card-border)' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '8px', color: 'var(--text-primary)' }}>
-                日语生词本 (Notion Database)
-              </div>
-              <div className="form-field" style={{ marginBottom: '8px' }}>
-                <label htmlFor="wb-notion-ja-db">Database ID：</label>
-                <input
-                  id="wb-notion-ja-db"
-                  type="text"
-                  className="form-input"
-                  style={{ fontSize: '0.82rem', fontFamily: 'monospace' }}
-                  value={draft.notion?.ja?.databaseId || ''}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      notion: {
-                        ...draft.notion,
-                        ja: { ...(draft.notion?.ja || {}), databaseId: e.target.value }
-                      }
-                    })
-                  }
-                  placeholder="3f3ef321b7b88023913cf79735c61388"
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="wb-notion-ja-token">Notion Token：</label>
-                <input
-                  id="wb-notion-ja-token"
-                  type="password"
-                  className="form-input"
-                  style={{ fontSize: '0.82rem', fontFamily: 'monospace' }}
-                  value={draft.notion?.ja?.token || ''}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      notion: {
-                        ...draft.notion,
-                        ja: { ...(draft.notion?.ja || {}), token: e.target.value }
-                      }
-                    })
-                  }
-                  placeholder="ntn_..."
-                />
-              </div>
+            <div className="thinking-toggle-control">
+              <Switch
+                checked={draft.disableThinking !== false}
+                onChange={(val) => setDraft({ ...draft, disableThinking: val })}
+                checkedChildren="快速"
+                unCheckedChildren="思考"
+              />
             </div>
           </div>
 

@@ -73,21 +73,34 @@ body {
 }
 
 @media (min-width: 769px) {
+    html,
+    body {
+        height: 100vh;
+        overflow: hidden;
+    }
+
     body {
         align-items: center;
-        padding: 24px 16px;
+        justify-content: center;
+        padding: 14px 16px;
+    }
+
+    #root,
+    .animal-cursor {
+        height: 100%;
+        min-height: 0;
     }
 
     .app-container {
-        max-width: 1240px;
-        width: 95%;
-        height: auto;
-        min-height: 86vh;
+        max-width: 1120px;
+        width: 94%;
+        height: min(640px, calc(100vh - 32px));
+        min-height: 460px;
         border-radius: var(--card-radius);
         border: 1px solid var(--card-border);
         box-shadow: var(--shadow-main);
         background: var(--card-bg);
-        overflow: visible;
+        overflow: hidden;
         margin: 0 auto;
         box-sizing: border-box;
     }
@@ -115,11 +128,12 @@ header {
     align-items: center;
     z-index: 10;
     border-bottom: 1px solid var(--divider-color);
+    flex-shrink: 0;
 }
 
 @media (min-width: 769px) {
     header {
-        padding: 22px 32px 18px;
+        padding: 14px 26px 12px;
     }
 }
 
@@ -244,12 +258,14 @@ main::-webkit-scrollbar {
 
 @media (min-width: 769px) {
     main {
+        flex: 1;
+        min-height: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 28px;
-        padding: 28px 32px 36px;
-        align-items: start;
-        overflow-y: visible;
+        gap: 22px;
+        padding: 18px 26px 20px;
+        align-items: stretch;
+        overflow: hidden;
         width: 100%;
         box-sizing: border-box;
     }
@@ -257,23 +273,43 @@ main::-webkit-scrollbar {
     .left-column {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
         min-width: 0;
+        min-height: 0;
+        height: 100%;
         width: 100%;
         box-sizing: border-box;
+    }
+
+    .left-column .input-card {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .left-column .textarea-wrapper {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+    }
+
+    .left-column .textarea-wrapper textarea {
+        height: 100%;
+        min-height: 180px;
+        flex: 1;
     }
 
     .right-column {
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        position: sticky;
-        top: 24px;
+        gap: 14px;
+        position: static;
         min-width: 0;
+        min-height: 0;
         width: 100%;
         box-sizing: border-box;
-        height: var(--left-column-height, 620px);
-        max-height: var(--left-column-height, 620px);
+        height: 100%;
+        max-height: 100%;
+        overflow: hidden;
     }
 }
 
@@ -450,6 +486,23 @@ textarea {
     line-height: 1.6;
     resize: none;
     font-family: inherit;
+}
+
+.input-card .textarea-wrapper {
+    padding: 4px 2px;
+}
+
+.input-card .textarea-wrapper textarea {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.input-card .textarea-wrapper textarea:focus,
+.input-card .textarea-wrapper textarea:focus-visible {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
 }
 
 @media (min-width: 769px) {
@@ -770,13 +823,15 @@ textarea::placeholder {
 @media (min-width: 769px) {
     .result-card {
         height: 100%;
-        max-height: var(--left-column-height, 620px);
+        max-height: 100%;
+        min-height: 0;
         overflow: hidden;
     }
 
     .desktop-empty-placeholder {
         height: 100%;
-        max-height: var(--left-column-height, 620px);
+        max-height: 100%;
+        min-height: 0;
     }
 }
 
@@ -1529,6 +1584,47 @@ textarea::placeholder {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.thinking-toggle-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--input-bg);
+    border: 1px solid var(--card-border);
+}
+
+.thinking-toggle-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.thinking-toggle-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+}
+
+.thinking-toggle-desc {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+.thinking-toggle-control {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    transform: scale(0.86);
+    transform-origin: right center;
 }
 
 .settings-group-title {

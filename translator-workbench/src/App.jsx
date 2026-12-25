@@ -4,7 +4,6 @@ import { Cursor } from 'animal-island-ui';
 import Header from './components/Header';
 import LangTabs from './components/LangTabs';
 import InputPanel from './components/InputPanel';
-import DesktopTips from './components/DesktopTips';
 import ResultPanel from './components/ResultPanel';
 import SettingsModal from './components/SettingsModal';
 import Toast from './components/Toast';
@@ -592,8 +591,6 @@ export default function App() {
             onCancelTranslate={handleCancelTranslate}
             onToast={showToast}
           />
-
-          <DesktopTips skin={state.skin} />
         </div>
 
         {/* Right Column: Result Card, dictionary view, copy & pronunciation */}
@@ -711,7 +708,7 @@ export default function App() {
       forceAll={false}
       style={{
         width: '100%',
-        minHeight: '100vh',
+        height: '100%',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
