@@ -127,6 +127,8 @@ test('Dual Skin Options UI: options.html and options.css implement Modern Light/
 
 test('Dual Skin Popup UI: popup.html, popup.css, and popup.js implement Modern Light/Dark + Animal Island + live sync', () => {
     assert.match(popupHtml, /id="quick-theme-select"[\s\S]*value="modern"[\s\S]*value="animal_island"/);
+    assert.match(popupHtml, /id="quick-color-mode-select"[\s\S]*value="auto"[\s\S]*value="light"[\s\S]*value="dark"/);
+    assert.match(popupHtml, /id="quick-animal-color-select"[\s\S]*value="light"[\s\S]*value="dark"[\s\S]*value="auto"/);
     assert.doesNotMatch(popupHtml, /value="market_desk"/);
 
     assert.match(popupCss, /body\[data-skin="modern"\]\[data-theme="light"\]/);
@@ -173,9 +175,10 @@ test('Dual Skin Content & Userscript: runtime theme resolution, Shadow DOM skins
         assert.ok(source.includes('html[data-lexipro-skin="modern"][data-lexipro-theme="dark"]'), `${name} must style page elements for modern dark`);
         assert.ok(source.includes('html[data-lexipro-skin="animal_island"]'), `${name} must style page elements for animal_island`);
 
-        // Tooltip in-page settings controls (#imt-skin-select + #imt-color-mode-select)
-        assert.ok(source.includes('id="imt-skin-select"'), `${name} tooltip settings must allow switching skin`);
-        assert.ok(source.includes('id="imt-color-mode-select"'), `${name} tooltip settings must allow switching auto/light/dark mode`);
+        // Tooltip in-page settings kept minimal (appearance controls live in toolbar popup & options page)
+        assert.ok(!source.includes('id="imt-skin-select"'), `${name} tooltip settings must omit skin selector`);
+        assert.ok(!source.includes('id="imt-color-mode-select"'), `${name} tooltip settings must omit color mode selector`);
+        assert.match(source, /#imt-header\s*\{[\s\S]*?border-radius:\s*0;/, `${name} #imt-header must use border-radius: 0 so top corners align with #imt-tooltip`);
 
         // Synchronized storage & runtime hooks
         assert.ok(source.includes('applyUISkin'), `${name} must implement applyUISkin`);

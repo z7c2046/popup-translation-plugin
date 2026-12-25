@@ -9,9 +9,12 @@ const extDir = path.join(rootDir, 'Popup Translator Extension');
 
 const optionsHtml = fs.readFileSync(path.join(extDir, 'options.html'), 'utf8');
 const optionsCss = fs.readFileSync(path.join(extDir, 'options.css'), 'utf8');
+const popupHtml = fs.readFileSync(path.join(extDir, 'popup.html'), 'utf8');
+const popupJs = fs.readFileSync(path.join(extDir, 'popup.js'), 'utf8');
 const monoCss = fs.readFileSync(path.join(extDir, 'assets', 'mono.css'), 'utf8');
 const optionsJs = fs.readFileSync(path.join(extDir, 'options.js'), 'utf8');
 const contentJs = fs.readFileSync(path.join(extDir, 'content.js'), 'utf8');
+const inputPanelJsx = fs.readFileSync(path.join(rootDir, 'translator-workbench', 'src', 'components', 'InputPanel.jsx'), 'utf8');
 const controlCenterJs = fs.readFileSync(path.join(rootDir, 'userscript', 'control-center.js'), 'utf8');
 const userscript = fs.readFileSync(path.join(rootDir, '划词翻译+生词高亮.txt'), 'utf8');
 
@@ -112,7 +115,7 @@ test('Vocab Highlight Color Options UI: presets, native color picker, hex input,
     assert.match(optionsJs, /changes\.lexipro_vocab_highlight_color/);
 });
 
-test('Vocab Highlight Color Runtime & Userscript: CSS override, tooltip settings, control center & hot reload', () => {
+test('Vocab Highlight Color Runtime, Toolbar Popup & Userscript: CSS override, popup controls, control center & hot reload', () => {
     for (const [label, source] of [['content.js', contentJs], ['划词翻译+生词高亮.txt', userscript]]) {
         assert.match(
             source,
@@ -120,16 +123,24 @@ test('Vocab Highlight Color Runtime & Userscript: CSS override, tooltip settings
             `${label}: must apply custom highlight CSS variables with inset shadow and zero border`
         );
         assert.match(source, /function applyVocabHighlightColor\(/, `${label}: must define applyVocabHighlightColor`);
-        assert.match(source, /id="imt-highlight-color-picker"/, `${label}: tooltip settings must expose custom color picker`);
-        assert.match(source, /id="imt-highlight-color-swatches"/, `${label}: tooltip settings must expose color swatches`);
+        assert.doesNotMatch(source, /id="imt-highlight-color-picker"/, `${label}: inline tooltip settings must omit highlight color picker`);
+        assert.doesNotMatch(source, /id="imt-highlight-color-swatches"/, `${label}: inline tooltip settings must omit highlight color swatches`);
         assert.match(source, /key === 'lexipro_vocab_highlight_color'/, `${label}: must hot-reload lexipro_vocab_highlight_color`);
     }
+
+    assert.match(popupHtml, /id="quick-highlight-color-swatches"[^>]*role="radiogroup"/);
+    assert.match(popupHtml, /id="quick-highlight-color-picker"/);
+    assert.match(popupJs, /lexipro_vocab_highlight_color/);
 
     assert.match(controlCenterJs, /id="us-cc-highlight-picker"/);
     assert.match(controlCenterJs, /id="us-cc-highlight-hex"/);
     assert.match(controlCenterJs, /id="us-cc-highlight-preview"/);
     assert.match(controlCenterJs, /setStorageAndSync\('lexipro_vocab_highlight_color'/);
     assert.match(userscript, /id="us-cc-highlight-picker"/);
+});
+
+test('Workbench InputPanel: paste button updates query and immediately triggers translation', () => {
+    assert.match(inputPanelJsx, /const handlePaste = async \(\) => \{[\s\S]*?onChangeQuery\(nextText\);[\s\S]*?onTranslate\?\.\(nextText\);/);
 });
 
 test('Branding Guard: Highlight color files contain zero unauthorized legacy two-word branding', () => {

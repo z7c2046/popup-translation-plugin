@@ -432,8 +432,9 @@ test('Settings Separation in Tooltip UI: Chrome Extension hides Kimi/Notion cred
             assert.doesNotMatch(html, /id="imt-notion-db"/, `${label} extension tooltip must omit #imt-notion-db`);
 
             assert.match(html, /id="imt-open-ext-options-btn"/, `${label} extension tooltip must render Extension Options button`);
-            assert.match(html, /id="imt-skin-select"/);
-            assert.match(html, /id="imt-color-mode-select"/);
+            assert.doesNotMatch(html, /id="imt-skin-select"/);
+            assert.doesNotMatch(html, /id="imt-color-mode-select"/);
+            assert.doesNotMatch(html, /id="imt-highlight-color-group"/);
             assert.match(html, /id="imt-provider-select"/);
             assert.match(html, /id="imt-thinking-switch"/);
             assert.match(html, /id="imt-pronounce-switch"/);

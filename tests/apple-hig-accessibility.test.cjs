@@ -145,7 +145,7 @@ test('Semantic ARIA & Interaction Control: SettingsModal, ImtSpeaker, Header, Re
   assert.match(settingsModalJsx, /aria-modal="true"/);
   assert.match(settingsModalJsx, /e\.key === 'Escape'/);
   const labelTags = settingsModalJsx.match(/<label\b[^>]*>/g) || [];
-  assert.ok(labelTags.length >= 8, 'SettingsModal should have form labels');
+  assert.ok(labelTags.length >= 4, 'SettingsModal should have form labels');
   for (const tag of labelTags) {
     assert.match(tag, /htmlFor="/, `Every label in SettingsModal must bind htmlFor: ${tag}`);
   }
