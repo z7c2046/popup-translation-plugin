@@ -7,11 +7,21 @@ function isExtensionRuntime() {
 function getLocalCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Migrate legacy split { en: {}, ja: {} } cache into a single flat dictionary
+      if (parsed && (typeof parsed.en === 'object' || typeof parsed.ja === 'object') && !parsed.words) {
+        return {
+          ...(parsed.ja && typeof parsed.ja === 'object' ? parsed.ja : {}),
+          ...(parsed.en && typeof parsed.en === 'object' ? parsed.en : {})
+        };
+      }
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
   } catch (e) {
     console.warn('[Notion Cache] Read error:', e);
   }
-  return { en: {}, ja: {} };
+  return {};
 }
 
 function saveLocalCache(cache) {
@@ -61,14 +71,13 @@ function getNotionHeaders(token) {
 }
 
 /**
- * Check if a word is favorited in the local cache
+ * Check if a word is favorited in the unified local cache
  */
-export function getLocalFavoriteStatus(word, lang = 'en') {
+export function getLocalFavoriteStatus(word) {
   if (!word) return { isFav: false, pageId: null };
   const cache = getLocalCache();
-  const langCache = cache[lang] || {};
   const normalized = word.trim().toLowerCase();
-  const pageId = langCache[normalized];
+  const pageId = cache[normalized];
   return {
     isFav: Boolean(pageId),
     pageId: pageId || null
@@ -76,31 +85,30 @@ export function getLocalFavoriteStatus(word, lang = 'en') {
 }
 
 /**
- * Update local cache status
+ * Update unified local cache status
  */
-export function setLocalFavoriteStatus(word, lang = 'en', pageId = null, isFav = true) {
+export function setLocalFavoriteStatus(word, pageId = null, isFav = true) {
   if (!word) return;
   const cache = getLocalCache();
-  if (!cache[lang]) cache[lang] = {};
   const normalized = word.trim().toLowerCase();
   if (isFav && pageId) {
-    cache[lang][normalized] = pageId;
+    cache[normalized] = pageId;
   } else {
-    delete cache[lang][normalized];
+    delete cache[normalized];
   }
   saveLocalCache(cache);
 }
 
 /**
- * Check if a word exists in Notion database
+ * Check if a word exists in the unified Notion database
  */
-export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
+export async function checkWordInNotion(word, credentials = {}) {
   if (!word || !word.trim()) {
     return { exists: false, pageId: null };
   }
 
   const cleanWord = word.trim();
-  const local = getLocalFavoriteStatus(cleanWord, lang);
+  const local = getLocalFavoriteStatus(cleanWord);
 
   if (isExtensionRuntime()) {
     const token = credentials?.token;
@@ -108,7 +116,7 @@ export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
     if (!token || !databaseId) {
       return { exists: local.isFav, pageId: local.pageId };
     }
-    const titleProp = lang === 'ja' ? '名称' : 'Words';
+    const titleProp = 'Words';
     try {
       const res = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
         method: 'POST',
@@ -122,7 +130,7 @@ export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
       const data = await res.json();
       const exists = Boolean(data.results?.length > 0);
       const foundPageId = exists ? data.results[0].id : null;
-      setLocalFavoriteStatus(cleanWord, lang, foundPageId, exists);
+      setLocalFavoriteStatus(cleanWord, foundPageId, exists);
       return { exists, pageId: foundPageId };
     } catch (e) {
       return { exists: local.isFav, pageId: local.pageId };
@@ -136,7 +144,6 @@ export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
       body: JSON.stringify({
         action: 'check',
         word: cleanWord,
-        lang,
         token: credentials.token,
         databaseId: credentials.databaseId
       })
@@ -147,7 +154,7 @@ export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
     }
 
     const data = await res.json();
-    setLocalFavoriteStatus(cleanWord, lang, data.pageId, data.exists);
+    setLocalFavoriteStatus(cleanWord, data.pageId, data.exists);
     return {
       exists: Boolean(data.exists),
       pageId: data.pageId || null
@@ -158,7 +165,7 @@ export async function checkWordInNotion(word, lang = 'en', credentials = {}) {
 }
 
 /**
- * Add a word to Notion database (and local extension vocab list)
+ * Add a word to the unified Notion database (and local extension vocab list)
  */
 export async function addWordToNotion(word, meaning = '', lang = 'en', credentials = {}) {
   if (!word || !word.trim()) {
@@ -170,7 +177,7 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
   if (isExtensionRuntime()) {
     const token = credentials?.token;
     const databaseId = credentials?.databaseId;
-    const titleProp = lang === 'ja' ? '名称' : 'Words';
+    const titleProp = 'Words';
     let pageId = `local_${Date.now()}`;
     let alreadyExisted = false;
 
@@ -196,23 +203,21 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
         const properties = {
           [titleProp]: { title: [{ text: { content: cleanWord } }] }
         };
-        if (lang === 'en') {
-          if (meaning) {
-            properties['Meaning'] = { rich_text: [{ text: { content: meaning.slice(0, 2000) } }] };
-          }
-          try {
-            const sortRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify({ sorts: [{ property: 'ID', direction: 'descending' }], page_size: 1 })
-            });
-            if (sortRes.ok) {
-              const sortData = await sortRes.json();
-              const maxId = sortData.results?.[0]?.properties?.ID?.number;
-              if (typeof maxId === 'number') properties['ID'] = { number: maxId + 1 };
-            }
-          } catch (e) {}
+        if (meaning) {
+          properties['Meaning'] = { rich_text: [{ text: { content: meaning.slice(0, 2000) } }] };
         }
+        try {
+          const sortRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ sorts: [{ property: 'ID', direction: 'descending' }], page_size: 1 })
+          });
+          if (sortRes.ok) {
+            const sortData = await sortRes.json();
+            const maxId = sortData.results?.[0]?.properties?.ID?.number;
+            if (typeof maxId === 'number') properties['ID'] = { number: maxId + 1 };
+          }
+        } catch (e) {}
 
         const createRes = await fetch('https://api.notion.com/v1/pages', {
           method: 'POST',
@@ -228,7 +233,7 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
       }
     }
 
-    setLocalFavoriteStatus(cleanWord, lang, pageId, true);
+    setLocalFavoriteStatus(cleanWord, pageId, true);
     await syncExtensionLocalVocab(cleanWord, meaning, lang, true, pageId);
     return { success: true, pageId, alreadyExisted };
   }
@@ -240,7 +245,6 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
       action: 'add',
       word: cleanWord,
       meaning: meaning.trim(),
-      lang,
       token: credentials.token,
       databaseId: credentials.databaseId
     })
@@ -252,7 +256,7 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
   }
 
   const pageId = data.pageId;
-  setLocalFavoriteStatus(cleanWord, lang, pageId, true);
+  setLocalFavoriteStatus(cleanWord, pageId, true);
 
   return {
     success: true,
@@ -262,15 +266,15 @@ export async function addWordToNotion(word, meaning = '', lang = 'en', credentia
 }
 
 /**
- * Remove (archive) a word from Notion database (and local extension vocab list)
+ * Remove (archive) a word from the unified Notion database (and local extension vocab list)
  */
-export async function removeWordFromNotion(pageId, word, lang = 'en', credentials = {}) {
+export async function removeWordFromNotion(pageId, word, credentials = {}) {
   const cleanWord = word ? word.trim() : '';
 
   if (isExtensionRuntime()) {
     const token = credentials?.token;
     const databaseId = credentials?.databaseId;
-    const titleProp = lang === 'ja' ? '名称' : 'Words';
+    const titleProp = 'Words';
     if (token && databaseId) {
       let targetPageId = pageId && !String(pageId).startsWith('local_') ? pageId : null;
       const headers = getNotionHeaders(token);
@@ -301,8 +305,8 @@ export async function removeWordFromNotion(pageId, word, lang = 'en', credential
       }
     }
     if (cleanWord) {
-      setLocalFavoriteStatus(cleanWord, lang, null, false);
-      await syncExtensionLocalVocab(cleanWord, '', lang, false, null);
+      setLocalFavoriteStatus(cleanWord, null, false);
+      await syncExtensionLocalVocab(cleanWord, '', 'en', false, null);
     }
     return { success: true };
   }
@@ -314,7 +318,6 @@ export async function removeWordFromNotion(pageId, word, lang = 'en', credential
       action: 'remove',
       pageId,
       word: cleanWord,
-      lang,
       token: credentials.token,
       databaseId: credentials.databaseId
     })
@@ -326,21 +329,21 @@ export async function removeWordFromNotion(pageId, word, lang = 'en', credential
   }
 
   if (cleanWord) {
-    setLocalFavoriteStatus(cleanWord, lang, null, false);
+    setLocalFavoriteStatus(cleanWord, null, false);
   }
 
   return { success: true };
 }
 
 /**
- * Preload recent vocabulary words into local cache for instantaneous lookup
+ * Preload recent vocabulary words into unified local cache for instantaneous lookup
  */
-export async function preloadNotionWords(lang = 'en', credentials = {}) {
+export async function preloadNotionWords(credentials = {}) {
   if (isExtensionRuntime()) {
     const token = credentials?.token;
     const databaseId = credentials?.databaseId;
     if (!token || !databaseId) return;
-    const titleProp = lang === 'ja' ? '名称' : 'Words';
+    const titleProp = 'Words';
     try {
       const listRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
         method: 'POST',
@@ -350,12 +353,11 @@ export async function preloadNotionWords(lang = 'en', credentials = {}) {
       if (!listRes.ok) return;
       const listData = await listRes.json();
       const cache = getLocalCache();
-      if (!cache[lang]) cache[lang] = {};
       (listData.results || []).forEach(r => {
         const titleArr = r.properties?.[titleProp]?.title || [];
         const wordText = titleArr.map(t => t.plain_text).join('').trim();
         if (wordText && r.id) {
-          cache[lang][wordText.toLowerCase()] = r.id;
+          cache[wordText.toLowerCase()] = r.id;
         }
       });
       saveLocalCache(cache);
@@ -369,7 +371,6 @@ export async function preloadNotionWords(lang = 'en', credentials = {}) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'list',
-        lang,
         token: credentials.token,
         databaseId: credentials.databaseId
       })
@@ -378,10 +379,9 @@ export async function preloadNotionWords(lang = 'en', credentials = {}) {
     const data = await res.json();
     if (data.words && Array.isArray(data.words)) {
       const cache = getLocalCache();
-      if (!cache[lang]) cache[lang] = {};
       data.words.forEach(item => {
         if (item.word && item.id) {
-          cache[lang][item.word.trim().toLowerCase()] = item.id;
+          cache[item.word.trim().toLowerCase()] = item.id;
         }
       });
       saveLocalCache(cache);

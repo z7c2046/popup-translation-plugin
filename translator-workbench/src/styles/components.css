@@ -39,23 +39,252 @@ body {
     box-sizing: border-box;
 }
 
-/* Animal Island Wallpaper Background */
-:root[data-skin="animal-island"][data-theme="light"] body {
-    background-color: #f8f8f0;
-    background-image:
-        radial-gradient(circle, rgba(121, 79, 39, 0.05) 1.5px, transparent 1.5px),
-        radial-gradient(circle, rgba(25, 200, 185, 0.08) 1.5px, transparent 1.5px);
-    background-size: 28px 28px, 56px 56px;
-    background-position: 0 0, 14px 14px;
+/* Animal Island Wallpaper Background (20 official wallpapers, starry-camp auto-applied in OS dark mode) */
+:root[data-skin="animal-island"] body {
+  background:
+    radial-gradient(circle, rgba(196, 184, 158, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(196, 184, 158, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f8f8f0;
 }
 
-:root[data-skin="animal-island"][data-theme="dark"] body {
-    background-color: #1a1c20;
+:root[data-skin="animal-island"][data-animal-bg="default"] body {
+  background:
+    radial-gradient(circle, rgba(196, 184, 158, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(196, 184, 158, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f8f8f0;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="grid"] body {
+  background-color: #f8f8f0;
+  background-image:
+    linear-gradient(#c4b89e 1px, transparent 1px),
+    linear-gradient(90deg, #c4b89e 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-dark-green"] body {
+  background:
+    radial-gradient(circle, rgba(90, 160, 90, 0.22) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(140, 200, 140, 0.15) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #bfe3bf;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="sprinkles"] body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='190' height='170'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(18 26) rotate(24)'%3E%3Crect width='17' height='4.6' rx='2.3' fill='%23f8a6b2'/%3E%3Crect width='17' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(120 32) rotate(-38)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%23f5d04a'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(72 76) rotate(76)'%3E%3Crect width='14' height='4.2' rx='2.1' fill='%238ecae6'/%3E%3Crect width='14' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(148 108) rotate(12)'%3E%3Crect width='18' height='4.8' rx='2.4' fill='%2395d5b2'/%3E%3Crect width='18' height='4.8' rx='2.4' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(30 128) rotate(-55)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%23f4a261'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(104 148) rotate(100)'%3E%3Crect width='13' height='4.2' rx='2.1' fill='%23c9a7f5'/%3E%3Crect width='13' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3C/svg%3E")
+      0 0 / 190px 170px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='230' height='195'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(26 30) rotate(-15)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%2395d5b2'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(142 22) rotate(52)'%3E%3Crect width='14' height='4.2' rx='2.1' fill='%23f8a6b2'/%3E%3Crect width='14' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(198 68) rotate(-70)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%23f5d04a'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(60 98) rotate(33)'%3E%3Crect width='17' height='4.6' rx='2.3' fill='%23c9a7f5'/%3E%3Crect width='17' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(168 128) rotate(-8)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%238ecae6'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(96 162) rotate(118)'%3E%3Crect width='14' height='4.2' rx='2.1' fill='%23f4a261'/%3E%3Crect width='14' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3C/svg%3E")
+      45px 30px / 230px 195px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='255' height='215'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.55'/%3E%3Cstop offset='.45' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23000' stop-opacity='.25'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(30 26) rotate(65)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%23f4a261'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(152 38) rotate(-30)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%23c9a7f5'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(222 88) rotate(15)'%3E%3Crect width='17' height='4.8' rx='2.4' fill='%23f8a6b2'/%3E%3Crect width='17' height='4.8' rx='2.4' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(82 118) rotate(-95)'%3E%3Crect width='14' height='4.2' rx='2.1' fill='%23f5d04a'/%3E%3Crect width='14' height='4.2' rx='2.1' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(186 158) rotate(48)'%3E%3Crect width='15' height='4.4' rx='2.2' fill='%2395d5b2'/%3E%3Crect width='15' height='4.4' rx='2.2' fill='url(%23s)'/%3E%3C/g%3E%3Cg transform='translate(42 184) rotate(10)'%3E%3Crect width='16' height='4.6' rx='2.3' fill='%238ecae6'/%3E%3Crect width='16' height='4.6' rx='2.3' fill='url(%23s)'/%3E%3C/g%3E%3C/svg%3E")
+      90px 60px / 255px 215px,
+    #fdf3e3;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="sweet-corner"] body {
+  background-color: #fdf3e3;
+  background-image: url("../assets/sweet-corner.svg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="coffee-break"] body {
+  background-color: #fdf3e3;
+  background-image: url("../assets/coffee-break.svg");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="starry-camp"] body {
+  background:
+    radial-gradient(circle, rgba(226, 232, 248, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(168, 185, 224, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #171c2b;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-pink"] body {
+  background:
+    radial-gradient(circle, rgba(248, 166, 178, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 200, 210, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #fde4e8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-purple"] body {
+  background:
+    radial-gradient(circle, rgba(183, 125, 238, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(220, 180, 255, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f0e8ff;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-blue"] body {
+  background:
+    radial-gradient(circle, rgba(136, 157, 240, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(180, 195, 255, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #e8edff;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-yellow"] body {
+  background:
+    radial-gradient(circle, rgba(247, 205, 103, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 230, 160, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #fff8e0;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-orange"] body {
+  background:
+    radial-gradient(circle, rgba(229, 146, 102, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 190, 150, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #fff0e8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-teal"] body {
+  background:
+    radial-gradient(circle, rgba(130, 213, 187, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(170, 235, 210, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #e8faf5;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-green"] body {
+  background:
+    radial-gradient(circle, rgba(138, 198, 138, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(180, 220, 180, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #e8f5e8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-red"] body {
+  background:
+    radial-gradient(circle, rgba(252, 115, 109, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 160, 155, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #ffe8e8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-lime-green"] body {
+  background:
+    radial-gradient(circle, rgba(209, 218, 73, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(230, 240, 130, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f5f8e0;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-yellow-green"] body {
+  background:
+    radial-gradient(circle, rgba(236, 223, 82, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 245, 140, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #fffde8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-brown"] body {
+  background:
+    radial-gradient(circle, rgba(154, 131, 90, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(190, 165, 120, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f5f0e0;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-warm-peach-pink"] body {
+  background:
+    radial-gradient(circle, rgba(225, 140, 111, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(255, 185, 160, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #fff0e8;
+}
+
+:root[data-skin="animal-island"][data-animal-bg="dots-gray"] body {
+  background:
+    radial-gradient(circle, rgba(140, 140, 140, 0.18) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(190, 190, 190, 0.12) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #ffffff;
+}
+
+/* Modern & Mono Minimalist Background Patterns (Light & Dark) */
+:root:is([data-skin="modern"], [data-skin="mono"])[data-theme="light"] {
+    --pt-pat-ink: rgba(15, 23, 42, 0.065);
+    --pt-pat-ink-strong: rgba(15, 23, 42, 0.14);
+    --pt-pat-soft: rgba(15, 23, 42, 0.032);
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-theme="dark"] {
+    --pt-pat-ink: rgba(255, 255, 255, 0.065);
+    --pt-pat-ink-strong: rgba(255, 255, 255, 0.135);
+    --pt-pat-soft: rgba(255, 255, 255, 0.032);
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="dots"] body {
+    background-image: radial-gradient(circle, var(--pt-pat-ink-strong) 1.2px, transparent 1.4px);
+    background-size: 16px 16px;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="grid"] body {
     background-image:
-        radial-gradient(circle, rgba(230, 218, 200, 0.04) 1.5px, transparent 1.5px),
-        radial-gradient(circle, rgba(25, 200, 185, 0.06) 1.5px, transparent 1.5px);
-    background-size: 28px 28px, 56px 56px;
-    background-position: 0 0, 14px 14px;
+        linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+    background-size: 18px 18px;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="blueprint"] body {
+    background-image:
+        linear-gradient(to right, var(--pt-pat-ink-strong) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pt-pat-ink-strong) 1px, transparent 1px),
+        linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+    background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="dot-grid"] body {
+    background-image:
+        radial-gradient(circle, var(--pt-pat-ink-strong) 1.35px, transparent 1.55px),
+        linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-position: -0.5px -0.5px, 0 0, 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="diagonal"] body {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--pt-pat-ink) 0 1px,
+        transparent 1px 12px
+    );
+    background-size: auto;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="diamond"] body {
+    background-image:
+        repeating-linear-gradient(45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px),
+        repeating-linear-gradient(-45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px);
+    background-size: auto;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="lined"] body {
+    background-image: linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+    background-size: 100% 24px;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="checkers"] body {
+    background-image: conic-gradient(
+        var(--pt-pat-soft) 90deg,
+        transparent 90deg 180deg,
+        var(--pt-pat-soft) 180deg 270deg,
+        transparent 270deg
+    );
+    background-size: 20px 20px;
+    background-position: 0 0;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="staggered"] body {
+    background-image:
+        radial-gradient(circle, var(--pt-pat-ink-strong) 1.15px, transparent 1.35px),
+        radial-gradient(circle, var(--pt-pat-ink) 1.15px, transparent 1.35px);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+}
+
+:root:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="solid"] body {
+    background-image: none;
 }
 
 /* Responsive Main Shell */
@@ -378,7 +607,7 @@ main::-webkit-scrollbar {
 
 :root[data-skin="animal-island"] .tab-btn.active {
     background: #0F766E;
-    color: #FFFDF7;
+    color: #FFFFFF;
     box-shadow: 0 3px 0 0 var(--animal-shadow-input);
     font-weight: 700;
 }
@@ -901,7 +1130,7 @@ textarea::placeholder {
 
 :root[data-skin="animal-island"] .typing-badge,
 :root[data-skin="animal-island"] .typing-skip-btn {
-    background: #fffae6;
+    background: #f8f8f0;
     color: #6E4518;
     border: 1.5px solid var(--animal-border);
     box-shadow: 0 2px 0 0 rgba(141, 91, 36, 0.15);
@@ -1131,9 +1360,9 @@ textarea::placeholder {
     min-width: 32px;
     min-height: 32px;
     border-radius: 50%;
-    border: 1px solid #dcd1ba;
-    border-bottom: 3px solid #c4b69b; /* 底部加厚边框，营造动森3D实体按键感 */
-    background: linear-gradient(180deg, #ffffff, #faf5ea);
+    border: 1px solid #dcd8d1;
+    border-bottom: 3px solid #c4b89e; /* 底部加厚边框，营造动森3D实体按键感 */
+    background: #ffffff;
     color: #927c62;
     cursor: pointer;
     display: inline-flex;
@@ -2177,8 +2406,8 @@ button[class*="animal-btn"] {
 /* 2. 动森皮肤：快捷功能胶囊按钮 (试一下 / 粘贴 / 清空) */
 :root[data-skin="animal-island"] .action-chip {
     border-radius: 50px !important;
-    border: 2px solid #c4b89e !important;
-    background: #fdfaf2 !important;
+    border: 2px solid #dcd8d1 !important;
+    background: #ffffff !important;
     box-shadow: 0 4px 0 0 #bdaea0 !important;
     color: #725d42 !important;
     font-weight: 700 !important;
@@ -2199,8 +2428,8 @@ button[class*="animal-btn"] {
 /* 3. 动森皮肤：顶部图标按钮 & 结果卡片操作按钮 */
 :root[data-skin="animal-island"] .icon-btn,
 :root[data-skin="animal-island"] .tool-btn {
-    border: 2px solid #c4b89e !important;
-    background: #fdfaf2 !important;
+    border: 2px solid #dcd8d1 !important;
+    background: #ffffff !important;
     box-shadow: 0 4px 0 0 #bdaea0 !important;
     color: #725d42 !important;
     transform: translateY(0) !important;
@@ -2221,7 +2450,7 @@ button[class*="animal-btn"] {
 /* 4. 动森皮肤：语言切换 Tab 选项卡 */
 :root[data-skin="animal-island"] .tab-btn.active {
     background: #0F766E !important;
-    color: #FFFDF7 !important;
+    color: #FFFFFF !important;
     box-shadow: 0 4px 0 0 #0B5C55 !important;
     transform: translateY(0) !important;
 }
@@ -2256,8 +2485,8 @@ button[class*="animal-btn"] {
 
 /* 6. 动森皮肤：设置弹窗取消按钮 */
 :root[data-skin="animal-island"] .sheet-btn.secondary {
-    border: 2px solid #c4b89e !important;
-    background: #fdfaf2 !important;
+    border: 2px solid #dcd8d1 !important;
+    background: #ffffff !important;
     border-radius: 50px !important;
     box-shadow: 0 4px 0 0 #bdaea0 !important;
     color: #725d42 !important;
@@ -2582,7 +2811,7 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 
 :root[data-skin="animal-island"] .word-tooltip-content {
-    background: #fffdf7;
+    background: #ffffff;
     border: 2px solid var(--animal-border);
     color: var(--animal-text-strong, #5a3d1e);
     box-shadow: 0 5px 0 0 rgba(74, 52, 29, 0.18);
@@ -2644,9 +2873,9 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 
 :root[data-skin="animal-island"] .tooltip-btn-speak {
-    background: #f1ebd8;
+    background: #f8f8f0;
     color: #61462a;
-    border: 1.5px solid #dcd4be;
+    border: 1.5px solid #dcd8d1;
     box-shadow: 0 2px 0 0 #c7bca1;
 }
 
@@ -2729,7 +2958,7 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 
 :root[data-skin="animal-island"] .placement-top .tooltip-arrow::after {
-    background: #fffdf7;
+    background: #ffffff;
     border-bottom: 2px solid var(--animal-border);
     border-right: 2px solid var(--animal-border);
 }
@@ -2778,7 +3007,7 @@ button[class*="animal-btn"]:active:not(:disabled) {
 }
 
 :root[data-skin="animal-island"] .placement-bottom .tooltip-arrow::after {
-    background: #fffdf7;
+    background: #ffffff;
     border-top: 2px solid var(--animal-border);
     border-left: 2px solid var(--animal-border);
 }

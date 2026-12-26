@@ -95,13 +95,13 @@
     --animal-text-disabled: #9C8E75;
 
     --animal-bg: #f8f8f0;
-    --animal-bg-content: rgb(247, 243, 223);
-    --animal-bg-content-alt: #fdfaf2;
+    --animal-bg-content: #ffffff;
+    --animal-bg-content-alt: #ffffff;
     --animal-bg-disabled: #f0ece2;
 
-    --animal-border: #c4b89e;
+    --animal-border: #dcd8d1;
     --animal-border-hover: #a89878;
-    --animal-border-strong: #9f927d;
+    --animal-border-strong: #c4b89e;
 
     --animal-success: #2F6F16;
     --animal-warning: #A16207;
@@ -115,8 +115,8 @@
 
     /* Common token mappings */
     --bg-gradient: #f8f8f0;
-    --card-bg: rgb(247, 243, 223);
-    --card-border: #c4b89e;
+    --card-bg: #ffffff;
+    --card-border: #dcd8d1;
     --text-primary: #794f27;
     --text-secondary: #6B5B47;
     --text-muted: #635747;
@@ -125,22 +125,22 @@
     --accent-gradient: linear-gradient(135deg, #0F766E, #115E59);
     --accent-glow: rgba(15, 118, 110, 0.25);
     --shadow-main: 0 12px 32px rgba(121, 79, 39, 0.08);
-    --input-bg: rgb(247, 243, 223);
-    --tab-bg: rgb(247, 243, 223);
+    --input-bg: #ffffff;
+    --tab-bg: #f8f8f0;
     --tab-active-bg: #0F766E;
-    --divider-color: #d4c9b4;
+    --divider-color: #e8e2d6;
     --success-bg: #DCFCE7;
     --success-text: #2F6F16;
     --error-bg: #FEE2E2;
     --error-text: #A92B2B;
     --sheet-handle: #c4b89e;
-    --copy-btn-fill: rgb(247, 243, 223);
+    --copy-btn-fill: #ffffff;
 
-    --dict-card-bg: rgb(247, 243, 223);
-    --dict-box-bg: #fbf7ec;
+    --dict-card-bg: #ffffff;
+    --dict-box-bg: #f8f8f0;
     --dict-accent-color: #B42350;
     --dict-badge-bg: #0F766E;
-    --dict-badge-color: #FFFDF7;
+    --dict-badge-color: #FFFFFF;
     --dict-bullet-color: #794f27;
     --font-family: 'Nunito', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
     --btn-radius: 50px;

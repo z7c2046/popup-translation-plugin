@@ -19,17 +19,19 @@ export default function FavoriteButton({
 
   // Local state initialized quickly from local cache
   const [isFavorite, setIsFavorite] = useState(() => {
-    return cleanWord ? getLocalFavoriteStatus(cleanWord, activeLang).isFav : false;
+    return cleanWord ? getLocalFavoriteStatus(cleanWord).isFav : false;
   });
   const [pageId, setPageId] = useState(() => {
-    return cleanWord ? getLocalFavoriteStatus(cleanWord, activeLang).pageId : null;
+    return cleanWord ? getLocalFavoriteStatus(cleanWord).pageId : null;
   });
   const [isChecking, setIsChecking] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isPopping, setIsPopping] = useState(false);
 
-  // Sync credentials based on current active language
-  const credentials = notionConfig?.[activeLang] || {};
+  // Unified single Notion vocabulary credentials
+  const credentials = notionConfig?.token || notionConfig?.databaseId
+    ? notionConfig
+    : (notionConfig?.en || {});
 
   // Check Notion whenever word or language changes
   useEffect(() => {
@@ -40,7 +42,7 @@ export default function FavoriteButton({
     }
 
     // 1. Immediately consult cache for instantaneous rendering
-    const local = getLocalFavoriteStatus(cleanWord, activeLang);
+    const local = getLocalFavoriteStatus(cleanWord);
     setIsFavorite(local.isFav);
     setPageId(local.pageId);
 
@@ -48,7 +50,7 @@ export default function FavoriteButton({
     let isCancelled = false;
     setIsChecking(true);
 
-    checkWordInNotion(cleanWord, activeLang, credentials)
+    checkWordInNotion(cleanWord, credentials)
       .then((res) => {
         if (!isCancelled) {
           setIsFavorite(res.exists);
@@ -67,15 +69,13 @@ export default function FavoriteButton({
     return () => {
       isCancelled = true;
     };
-  }, [cleanWord, activeLang, credentials.token, credentials.databaseId]);
+  }, [cleanWord, credentials.token, credentials.databaseId]);
 
   if (!cleanWord) return null;
 
   const handleToggle = async (e) => {
     e.stopPropagation();
     if (isSyncing) return;
-
-    const langName = activeLang === 'ja' ? '日语' : '英语';
 
     if (!isFavorite) {
       // Add to Notion
@@ -87,7 +87,7 @@ export default function FavoriteButton({
         const res = await addWordToNotion(cleanWord, meaning, activeLang, credentials);
         setIsFavorite(true);
         setPageId(res.pageId);
-        onToast(`⭐ 已将「${cleanWord}」加入${langName}生词本！`, 'success');
+        onToast(`⭐ 已将「${cleanWord}」加入生词本！`, 'success');
       } catch (err) {
         setIsFavorite(false);
         onToast(err.message || '收藏失败，请检查网络或 Notion 授权', 'error');
@@ -98,10 +98,10 @@ export default function FavoriteButton({
       // Remove from Notion
       setIsSyncing(true);
       try {
-        await removeWordFromNotion(pageId, cleanWord, activeLang, credentials);
+        await removeWordFromNotion(pageId, cleanWord, credentials);
         setIsFavorite(false);
         setPageId(null);
-        onToast(`已从${langName}生词本移除「${cleanWord}」`, 'info');
+        onToast(`已从生词本移除「${cleanWord}」`, 'info');
       } catch (err) {
         onToast(err.message || '取消收藏失败', 'error');
       } finally {
@@ -111,10 +111,10 @@ export default function FavoriteButton({
   };
 
   const tooltipText = isSyncing
-    ? '正在同步 Notion 生词本...'
+    ? '正在同步生词本...'
     : isFavorite
-    ? `已收藏至${activeLang === 'ja' ? '日语' : '英语'}生词本（点击取消）`
-    : `点击收藏至${activeLang === 'ja' ? '日语' : '英语'}生词本`;
+    ? '已收藏至生词本（点击取消）'
+    : '点击收藏至生词本';
 
   return (
     <button

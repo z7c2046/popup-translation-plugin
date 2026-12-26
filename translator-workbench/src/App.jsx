@@ -26,6 +26,9 @@ const STORAGE_KEY = 'ai_translator_state';
 const DEFAULT_STATE = {
   skin: 'animal-island',
   theme: 'auto',
+  modernBg: 'dots',
+  animalBg: 'default',
+  animalBgDarkOverride: false,
   activeLang: 'en',
   provider: 'siliconflow',
   apiMode: 'vercel',
@@ -40,14 +43,8 @@ const DEFAULT_STATE = {
     enableThinking: false
   },
   notion: {
-    ja: {
-      token: '',
-      databaseId: ''
-    },
-    en: {
-      token: '',
-      databaseId: ''
-    }
+    token: '',
+    databaseId: ''
   },
   prompts: {
     en: DEFAULT_PROMPT_EN,
@@ -56,12 +53,34 @@ const DEFAULT_STATE = {
   disableThinking: true
 };
 
+const VALID_ANIMAL_BGS = [
+  'default', 'grid', 'dots-dark-green', 'sprinkles', 'sweet-corner', 'coffee-break', 'starry-camp',
+  'dots-pink', 'dots-purple', 'dots-blue', 'dots-yellow', 'dots-orange', 'dots-teal', 'dots-green',
+  'dots-red', 'dots-lime-green', 'dots-yellow-green', 'dots-brown', 'dots-warm-peach-pink', 'dots-gray'
+];
+
 function extensionAppearance(config, previous) {
   const savedSkin = config.lexipro_ui_theme;
   const skins = { animal_island: 'animal-island', amber: 'mono', mono: 'mono', modern: 'modern', market_desk: 'modern' };
   const skin = Object.hasOwn(skins, savedSkin) ? skins[savedSkin] : previous.skin;
-  const mode = skin === 'animal-island' ? config.lexipro_animal_color_mode : config.lexipro_modern_color_mode;
-  return { skin, theme: ['auto', 'light', 'dark'].includes(mode) ? mode : previous.theme };
+  const mode = skin === 'animal-island' ? previous.theme : config.lexipro_modern_color_mode;
+  const validModernBgs = ['dots', 'grid', 'blueprint', 'dot-grid', 'diagonal', 'diamond', 'lined', 'checkers', 'staggered', 'solid'];
+  const modernBg = validModernBgs.includes(config.lexipro_modern_background)
+    ? config.lexipro_modern_background
+    : (previous.modernBg || 'dots');
+  const animalBg = VALID_ANIMAL_BGS.includes(config.lexipro_animal_background)
+    ? config.lexipro_animal_background
+    : (previous.animalBg || 'default');
+  const animalBgDarkOverride = typeof config.lexipro_animal_bg_dark_override === 'boolean'
+    ? config.lexipro_animal_bg_dark_override
+    : Boolean(previous.animalBgDarkOverride);
+  return {
+    skin,
+    theme: ['auto', 'light', 'dark'].includes(mode) ? mode : previous.theme,
+    modernBg,
+    animalBg,
+    animalBgDarkOverride
+  };
 }
 
 function loadInitialState() {
@@ -94,8 +113,8 @@ function loadInitialState() {
         },
         kimi_free: { ...DEFAULT_STATE.kimi_free, ...(parsed.kimi_free || {}) },
         notion: {
-          ja: { ...DEFAULT_STATE.notion.ja, ...(parsed.notion?.ja || {}) },
-          en: { ...DEFAULT_STATE.notion.en, ...(parsed.notion?.en || {}) }
+          token: parsed.notion?.token || parsed.notion?.en?.token || parsed.notion?.ja?.token || '',
+          databaseId: parsed.notion?.databaseId || parsed.notion?.en?.databaseId || parsed.notion?.ja?.databaseId || ''
         },
         prompts: {
           en: isLegacyEn ? DEFAULT_PROMPT_EN : parsed.prompts.en,
@@ -128,7 +147,9 @@ export default function App() {
     chrome.storage.local.get({
       lexipro_ui_theme: '',
       lexipro_modern_color_mode: '',
-      lexipro_animal_color_mode: '',
+      lexipro_modern_background: '',
+      lexipro_animal_background: '',
+      lexipro_animal_bg_dark_override: false,
       lexipro_llm_provider: '',
       lexipro_sf_model: '',
       lexipro_sf_api_key: '',
@@ -158,11 +179,8 @@ export default function App() {
             accessToken: extCfg.lexipro_kimi_access_token || prev.kimi_free?.accessToken
           },
           notion: {
-            ...prev.notion,
-            en: {
-              token: extCfg.lexipro_notion_token || prev.notion?.en?.token || '',
-              databaseId: extCfg.lexipro_notion_database_id || prev.notion?.en?.databaseId || ''
-            }
+            token: extCfg.lexipro_notion_token || prev.notion?.token || '',
+            databaseId: extCfg.lexipro_notion_database_id || prev.notion?.databaseId || ''
           }
         };
       });
@@ -171,7 +189,7 @@ export default function App() {
 
   useEffect(() => {
     if (typeof chrome === 'undefined' || !chrome.storage?.onChanged) return;
-    const appearanceKeys = { lexipro_ui_theme: 'modern', lexipro_modern_color_mode: 'auto', lexipro_animal_color_mode: 'light' };
+    const appearanceKeys = { lexipro_ui_theme: 'modern', lexipro_modern_color_mode: 'auto', lexipro_modern_background: 'dots', lexipro_animal_background: 'default', lexipro_animal_bg_dark_override: false };
     let revision = 0;
     const onChanged = async (changes, area) => {
       if (area !== 'local' || !Object.keys(appearanceKeys).some(key => key in changes)) return;
@@ -236,30 +254,45 @@ export default function App() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
 
-    // Apply skin
+    // Apply skin & minimalist pattern
     document.documentElement.setAttribute('data-skin', state.skin);
+    document.documentElement.setAttribute('data-modern-bg', state.modernBg || 'dots');
 
-    // Apply theme
-    const activeTheme =
-      state.theme === 'auto'
-        ? window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
-        : state.theme;
-    document.documentElement.setAttribute('data-theme', activeTheme);
+    // Apply theme & Animal Island background wallpaper
+    const isSystemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (state.skin === 'animal-island') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      const effectiveAnimalBg = !state.animalBgDarkOverride
+        ? (isSystemDark ? 'starry-camp' : 'dots-gray')
+        : (state.animalBg || 'dots-gray');
+      document.documentElement.setAttribute('data-animal-bg', effectiveAnimalBg);
+    } else {
+      document.documentElement.removeAttribute('data-animal-bg');
+      const activeTheme = state.theme === 'auto' ? (isSystemDark ? 'dark' : 'light') : state.theme;
+      document.documentElement.setAttribute('data-theme', activeTheme);
+    }
   }, [state]);
 
-  // Handle system color-scheme change when theme === 'auto'
+  // Handle system color-scheme change (auto dark theme for Modern/Mono; starry-camp/dots-gray wallpaper for Animal Island)
   useEffect(() => {
-    if (state.theme !== 'auto') return;
+    if (state.skin !== 'animal-island' && state.theme !== 'auto') return;
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = (e) => {
-      document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      if (state.skin === 'animal-island') {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.documentElement.setAttribute('data-animal-bg', e.matches ? 'starry-camp' : 'dots-gray');
+        setState((prev) => (prev.animalBgDarkOverride ? { ...prev, animalBgDarkOverride: false } : prev));
+        if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+          chrome.storage.local.set({ lexipro_animal_bg_dark_override: false }).catch(() => {});
+        }
+      } else {
+        document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
+      }
     };
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [state.theme]);
+  }, [state.skin, state.theme, state.animalBg]);
 
   // Proactive Kimi Token Check on boot (auto-renew if < 3 days remaining)
   useEffect(() => {
@@ -295,11 +328,10 @@ export default function App() {
     checkAndRenewTokens();
   }, [state.provider, state.kimi_free?.refreshToken, showToast]);
 
-  // Preload Notion vocabulary cache on startup and when active language changes
+  // Preload unified Notion vocabulary cache on startup
   useEffect(() => {
-    const creds = state.notion?.[state.activeLang];
-    preloadNotionWords(state.activeLang, creds);
-  }, [state.activeLang, state.notion]);
+    preloadNotionWords(state.notion);
+  }, [state.notion]);
 
   // Manual Kimi Token Renewal
   const handleRenewKimi = async () => {
@@ -408,8 +440,6 @@ export default function App() {
     const patch = { lexipro_ui_theme: mappedSkin };
     if (mappedSkin !== 'animal_island') {
       patch.lexipro_modern_color_mode = theme || 'auto';
-    } else {
-      patch.lexipro_animal_color_mode = theme || 'light';
     }
     chrome.storage.local.set(patch).catch(() => {});
   }, []);
@@ -632,13 +662,11 @@ export default function App() {
               lexipro_sf_api_key: updatedConfig.siliconflow?.key || '',
               lexipro_kimi_refresh_token: updatedConfig.kimi_free?.refreshToken || '',
               lexipro_kimi_access_token: updatedConfig.kimi_free?.accessToken || '',
-              lexipro_notion_token: updatedConfig.notion?.en?.token || '',
-              lexipro_notion_database_id: updatedConfig.notion?.en?.databaseId || ''
+              lexipro_notion_token: updatedConfig.notion?.token || '',
+              lexipro_notion_database_id: updatedConfig.notion?.databaseId || ''
             };
             if (mappedSkin !== 'animal_island') {
               patch.lexipro_modern_color_mode = updatedConfig.theme || 'auto';
-            } else {
-              patch.lexipro_animal_color_mode = updatedConfig.theme || 'light';
             }
             chrome.storage.local.set(patch).catch(() => {});
           }

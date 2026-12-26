@@ -127,26 +127,28 @@ export default function SettingsModal({
             />
           </div>
 
-          {/* Theme Switcher */}
-          <div className="settings-group">
-            <div className="settings-group-title">
-              <span>{isAnimal ? '🌓 色彩外观' : '色彩外观'}</span>
+          {/* Theme Switcher (Modern & Mono only; Animal Island stays light with starry-camp night wallpaper) */}
+          {!isAnimal && (
+            <div className="settings-group">
+              <div className="settings-group-title">
+                <span>色彩外观</span>
+              </div>
+              <SegmentedControl
+                ariaLabel="色彩外观模式"
+                options={[
+                  { value: 'auto', label: '跟随系统' },
+                  { value: 'light', label: '浅色模式' },
+                  { value: 'dark', label: '深色模式' }
+                ]}
+                value={draft.theme}
+                onChange={(val) => {
+                  setDraft((prev) => ({ ...prev, theme: val }));
+                  onPreviewAppearance?.({ skin: draft.skin, theme: val });
+                }}
+                variant="modern"
+              />
             </div>
-            <SegmentedControl
-              ariaLabel="色彩外观模式"
-              options={[
-                { value: 'auto', label: '跟随系统' },
-                { value: 'light', label: '浅色模式' },
-                { value: 'dark', label: '深色模式' }
-              ]}
-              value={draft.theme}
-              onChange={(val) => {
-                setDraft((prev) => ({ ...prev, theme: val }));
-                onPreviewAppearance?.({ skin: draft.skin, theme: val });
-              }}
-              variant={isAnimal ? 'gold' : 'modern'}
-            />
-          </div>
+          )}
 
           {/* Translation Provider Switcher */}
           <div className="settings-group">

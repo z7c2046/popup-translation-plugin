@@ -16,29 +16,14 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: { message: 'Method Not Allowed' } });
     }
 
-    // Credentials must come from request body or server environment variables
-    const DEFAULTS = {
-        ja: {
-            token: '',
-            databaseId: '',
-            titleProp: '名称'
-        },
-        en: {
-            token: '',
-            databaseId: '',
-            titleProp: 'Words'
-        }
-    };
-
     try {
-        const { action, lang = 'en', word, meaning, pageId, token: clientToken, databaseId: clientDbId } = req.body;
-        const config = DEFAULTS[lang] || DEFAULTS.en;
-        const token = clientToken || process.env[`NOTION_TOKEN_${lang.toUpperCase()}`] || config.token;
-        const databaseId = clientDbId || process.env[`NOTION_DB_${lang.toUpperCase()}`] || config.databaseId;
-        const titleProp = config.titleProp || (lang === 'ja' ? '名称' : 'Words');
+        const { action, word, meaning, pageId, token: clientToken, databaseId: clientDbId } = req.body;
+        const token = clientToken || process.env.NOTION_TOKEN || process.env.NOTION_TOKEN_EN || '';
+        const databaseId = clientDbId || process.env.NOTION_DB || process.env.NOTION_DB_EN || '';
+        const titleProp = 'Words';
 
         if (!token || !databaseId) {
-            return res.status(400).json({ error: { message: `未配置 Notion ${lang === 'ja' ? '日语' : '英语'}生词本的 Token 或 Database ID` } });
+            return res.status(400).json({ error: { message: '未配置 Notion 生词本的 Token 或 Database ID' } });
         }
 
         const notionHeaders = {
@@ -115,34 +100,31 @@ export default async function handler(req, res) {
                 }
             };
 
-            // English database specific: ID and Meaning properties
-            if (lang === 'en') {
-                if (meaning) {
-                    properties['Meaning'] = {
-                        rich_text: [{ text: { content: meaning.slice(0, 2000) } }]
-                    };
-                }
+            // Unified vocabulary book: Meaning and auto-increment ID properties
+            if (meaning) {
+                properties['Meaning'] = {
+                    rich_text: [{ text: { content: meaning.slice(0, 2000) } }]
+                };
+            }
 
-                // Query max ID for auto-increment
-                try {
-                    const sortRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
-                        method: 'POST',
-                        headers: notionHeaders,
-                        body: JSON.stringify({
-                            sorts: [{ property: 'ID', direction: 'descending' }],
-                            page_size: 1
-                        })
-                    });
-                    if (sortRes.ok) {
-                        const sortData = await sortRes.json();
-                        const maxId = sortData.results?.[0]?.properties?.ID?.number;
-                        if (typeof maxId === 'number') {
-                            properties['ID'] = { number: maxId + 1 };
-                        }
+            try {
+                const sortRes = await fetch(`https://api.notion.com/v1/databases/${databaseId}/query`, {
+                    method: 'POST',
+                    headers: notionHeaders,
+                    body: JSON.stringify({
+                        sorts: [{ property: 'ID', direction: 'descending' }],
+                        page_size: 1
+                    })
+                });
+                if (sortRes.ok) {
+                    const sortData = await sortRes.json();
+                    const maxId = sortData.results?.[0]?.properties?.ID?.number;
+                    if (typeof maxId === 'number') {
+                        properties['ID'] = { number: maxId + 1 };
                     }
-                } catch (e) {
-                    console.warn('[Notion] Failed to calculate next ID:', e.message);
                 }
+            } catch (e) {
+                console.warn('[Notion] Failed to calculate next ID:', e.message);
             }
 
             const createRes = await fetch('https://api.notion.com/v1/pages', {
