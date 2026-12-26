@@ -132,20 +132,15 @@ body {
 }
 
 .nav-item.is-active {
-  background: var(--lp-primary-soft);
-  color: var(--lp-primary);
+  background: #FFFFFF;
+  color: var(--lp-text);
   font-weight: 600;
+  border: 1.5px solid #D4D4D8;
+  box-shadow: 0 2px 0 #D4D4D8;
 }
 
 .nav-item.is-active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--lp-primary);
+  display: none;
 }
 
 .nav-icon {
@@ -897,17 +892,17 @@ body[data-skin="modern"][data-theme="dark"] .nav-item:hover {
 }
 
 body[data-skin="modern"][data-theme="light"] .nav-item.is-active {
-  background: #EEF5FF;
-  border-color: #95B6F9;
-  color: #1D4ED8;
-  box-shadow: 0 3px 0 #4384EC;
+  background: #FFFFFF;
+  border-color: #D4D4D8;
+  color: #111827;
+  box-shadow: 0 2px 0 #D4D4D8;
 }
 
 body[data-skin="modern"][data-theme="dark"] .nav-item.is-active {
-  background: rgba(67, 132, 236, 0.22);
-  border-color: #4384EC;
-  color: #A8CEF5;
-  box-shadow: 0 3px 0 #174789;
+  background: #27272A;
+  border-color: #3F3F46;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #18181B;
 }
 
 body[data-skin="modern"] .nav-item:active {
@@ -915,7 +910,7 @@ body[data-skin="modern"] .nav-item:active {
 }
 
 body[data-skin="modern"] .nav-item.is-active::before {
-  background: var(--accent-primary);
+  display: none;
 }
 
 body[data-skin="modern"] .sidebar-footer {
@@ -1203,36 +1198,36 @@ body[data-skin="modern"][data-theme="dark"] .segmented-tab-btn.selected {
 body[data-skin="animal_island"] {
   --animal-primary-color: #19c8b9;
   --animal-primary-color-hover: #3dd4c6;
-  --animal-primary-color-active: #12a99d;
-  --animal-primary-color-bg: #e8faf5;
+  --animal-primary-color-active: #50b9ab;
+  --animal-primary-color-bg: #e6f9f6;
   --animal-warning-color: #f5c31c;
   --animal-success-color: #6fba2c;
   --animal-error-color: #e05a5a;
   --animal-text-color: #794f27;
   --animal-text-secondary: #725d42;
-  --animal-text-muted: #9b8567;
-  --animal-border-color: #d8c8ab;
-  --animal-border-soft: #e8dcc8;
-  --animal-card-bg: rgb(247, 243, 223);
-  --animal-surface-soft: #fffdf7;
+  --animal-text-muted: #9f927d;
+  --animal-border-color: #dcd8d1;
+  --animal-border-soft: #e8e2d6;
+  --animal-card-bg: #ffffff;
+  --animal-surface-soft: #ffffff;
   --animal-font: "Nunito", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   font-family: var(--animal-font);
   color: var(--animal-text-color);
-  background-color: rgb(247, 243, 223);
+  background-color: #f8f8f0;
 }
 
 /* 动森 19 种官方壁纸定义（同时作用于 .page-backdrop 与背景缩略图 .aiu-bg-tile） */
 .aiu-bg-default,
 body[data-skin="animal_island"] .page-backdrop[data-animal-bg="default"] {
   background:
-    radial-gradient(circle, rgba(196, 184, 158, 0.15) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
-    radial-gradient(circle, rgba(196, 184, 158, 0.1) 1px, transparent 1px) 7px 7px / 14px 14px,
-    rgb(247, 243, 223);
+    radial-gradient(circle, rgba(196, 184, 158, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(196, 184, 158, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f8f8f0;
 }
 
 .aiu-bg-grid,
 body[data-skin="animal_island"] .page-backdrop[data-animal-bg="grid"] {
-  background-color: rgb(247, 243, 223);
+  background-color: #f8f8f0;
   background-image:
     linear-gradient(#c4b89e 1px, transparent 1px),
     linear-gradient(90deg, #c4b89e 1px, transparent 1px);
@@ -1275,6 +1270,18 @@ body[data-skin="animal_island"] .page-backdrop[data-animal-bg="coffee-break"] {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
+}
+
+.aiu-bg-starry-camp,
+body[data-skin="animal_island"] .page-backdrop[data-animal-bg="starry-camp"] {
+  background:
+    radial-gradient(circle, rgba(226, 232, 248, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(168, 185, 224, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #171c2b;
+}
+
+.aiu-bg-tile.aiu-bg-starry-camp {
+  border-color: rgba(226, 232, 248, 0.22);
 }
 
 .aiu-bg-dots-pink,
@@ -1385,19 +1392,19 @@ body[data-skin="animal_island"] .page-backdrop {
   background-attachment: fixed;
 }
 
-/* 动森主体容器与控件复刻 */
+/* 动森主体容器与控件（对齐 guokaigdg/animal-island-ui 官方清爽象牙白 token） */
 body[data-skin="animal_island"] .admin-shell {
-  background: rgba(255, 253, 247, 0.96);
-  border: 2.5px solid #d8c8ab;
+  background: #ffffff;
+  border: 2px solid #e8e2d6;
   border-radius: 24px;
   box-shadow:
-    0 8px 0 #bdae9d,
-    0 20px 44px rgba(114, 93, 66, 0.24);
+    0 6px 0 #dcd8d1,
+    0 18px 40px rgba(61, 52, 40, 0.12);
 }
 
 body[data-skin="animal_island"] .sidebar {
-  background: rgb(247, 243, 223);
-  border-right: 2px dashed #e2d5bd;
+  background: #f8f8f0;
+  border-right: 2px dashed #e8e2d6;
 }
 
 
@@ -1423,57 +1430,57 @@ body[data-skin="animal_island"] .nav-item {
 }
 
 body[data-skin="animal_island"] .nav-item:hover {
-  background: rgba(255, 248, 228, 0.85);
-  border-color: #e8dcc8;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: #e8e2d6;
   color: #794f27;
 }
 
 body[data-skin="animal_island"] .nav-item.is-active {
-  background: linear-gradient(180deg, #effdf8, #e8faf5);
-  border-color: #82d5bb;
-  color: #096D67;
-  box-shadow: 0 3px 0 #60bba5;
+  background: #ffffff;
+  border-color: #dcd8d1;
+  color: #794f27;
+  box-shadow: 0 2px 0 #dcd8d1;
 }
 
 body[data-skin="animal_island"] .nav-item.is-active::before {
-  background: #19c8b9;
+  display: none;
 }
 
 body[data-skin="animal_island"] .sidebar-footer {
-  border-top: 2px dashed #e2d5bd;
+  border-top: 2px dashed #e8e2d6;
 }
 
 body[data-skin="animal_island"] .version-pill {
-  background: #f5f0e6;
-  border: 1.5px solid #d4c4a8;
+  background: #f8f8f0;
+  border: 1.5px solid #dcd8d1;
   color: #6B5B47;
   border-radius: 999px;
   padding: 2px 10px;
 }
 
 body[data-skin="animal_island"] .workspace {
-  background: #fffdf7;
+  background: #ffffff;
 }
 
 body[data-skin="animal_island"] .workspace-topbar {
-  border-bottom: 2px dashed #e2d5bd;
+  border-bottom: 2px dashed #e8e2d6;
 }
 
 body[data-skin="animal_island"] .card {
-  background: rgb(247, 243, 223);
-  border: 2px solid #d8c8ab;
+  background: #ffffff;
+  border: 2px solid #e8e2d6;
   border-radius: 20px;
-  box-shadow: 0 4px 0 rgba(196, 184, 158, 0.35);
+  box-shadow: 0 3px 0 rgba(220, 216, 209, 0.55);
 }
 
 body[data-skin="animal_island"] .card-divider {
   background: transparent;
-  border-top: 2px dashed #dfd1b8;
+  border-top: 2px dashed #e8e2d6;
   height: 0;
 }
 
 body[data-skin="animal_island"] .form-control {
-  background: #fffdf7;
+  background: #ffffff;
   border: 2px solid #dcd8d1;
   border-radius: 16px;
   color: #794f27;
@@ -1497,13 +1504,13 @@ body[data-skin="animal_island"] .form-control:focus {
 }
 
 body[data-skin="animal_island"] .preview-box {
-  background: #fffdf7;
-  border: 2px dashed #d8c8ab;
+  background: #ffffff;
+  border: 2px dashed #dcd8d1;
   border-radius: 16px;
 }
 
 body[data-skin="animal_island"] .btn-toggle-eye {
-  background: #fffdf7;
+  background: #ffffff;
   border: 2px solid #dcd8d1;
   border-radius: 50px;
   color: #725d42;
@@ -1535,7 +1542,7 @@ body[data-skin="animal_island"] .slider:before {
   top: 50%;
   bottom: auto;
   transform: translateY(-50%);
-  background: rgb(247, 243, 223);
+  background: #ffffff;
   border: 2px solid #c4b89e;
   box-shadow: none;
 }
@@ -2058,8 +2065,8 @@ body[data-skin="modern"][data-theme="dark"] .vocab-row-word {
 
 /* 动森分段控制器与生词列表 */
 body[data-skin="animal_island"] .segmented-control-track {
-  background: #fffdf7;
-  border: 2px solid #d8c8ab;
+  background: #f8f8f0;
+  border: 2px solid #dcd8d1;
   border-radius: 999px;
   box-shadow: inset 0 2px 3px rgba(114, 93, 66, 0.08);
 }
@@ -2079,7 +2086,7 @@ body[data-skin="animal_island"] .segmented-tab-btn.selected {
 }
 
 body[data-skin="animal_island"] .onboarding-banner {
-  background: #fffdf3;
+  background: #ffffff;
   border: 2px dashed #e6ba4a;
   border-radius: 16px;
   color: #794f27;
@@ -2096,14 +2103,14 @@ body[data-skin="animal_island"] .vocab-empty-state {
 }
 
 body[data-skin="animal_island"] .vocab-list-box {
-  background: #fffdf7;
-  border: 2px solid #d8c8ab;
+  background: #ffffff;
+  border: 2px solid #dcd8d1;
   border-radius: 16px;
 }
 
 body[data-skin="animal_island"] .vocab-row-item {
   background: transparent;
-  border-bottom: 1.5px dashed #e2d5bd;
+  border-bottom: 1.5px dashed #e8e2d6;
 }
 
 /* ==================== 动森经典 · 露营星夜护眼模式 ==================== */
@@ -2166,10 +2173,10 @@ body[data-skin="animal_island"][data-theme="dark"] .nav-item:hover {
 }
 
 body[data-skin="animal_island"][data-theme="dark"] .nav-item.is-active {
-  background: rgba(25, 200, 185, 0.16);
-  border-color: rgba(45, 212, 191, 0.42);
-  color: #5eead4;
-  box-shadow: 0 3px 0 rgba(14, 143, 133, 0.55);
+  background: #2a2e35;
+  border-color: #4a453e;
+  color: #f5ead8;
+  box-shadow: 0 2px 0 #181a1f;
 }
 
 body[data-skin="animal_island"][data-theme="dark"] .card {

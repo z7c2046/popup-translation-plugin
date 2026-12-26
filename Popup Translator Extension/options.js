@@ -6,8 +6,10 @@
 const DEFAULT_CONFIG = {
   lexipro_ui_theme: 'modern',
   lexipro_modern_color_mode: 'auto',
+  lexipro_modern_background: 'dots',
   lexipro_animal_color_mode: 'light',
   lexipro_animal_background: 'default',
+  lexipro_animal_bg_dark_override: false,
   lexipro_vocab_highlight_color: 'theme',
   lexipro_selection_trigger_mode: 'click',
   lexipro_chinese_selection_mode: 'word_only',
@@ -39,6 +41,7 @@ const ANIMAL_BACKGROUNDS = [
   { id: 'sprinkles', cn: '彩色针糖', color: '#725d42', wide: true },
   { id: 'sweet-corner', cn: '甜点街角', color: '#725d42', wide: true },
   { id: 'coffee-break', cn: '咖啡时光', color: '#725d42', wide: true },
+  { id: 'starry-camp', cn: '暗夜波点', color: '#e2e8f8', wide: false },
   { id: 'dots-pink', cn: '应用粉', color: '#a85565', wide: false },
   { id: 'dots-purple', cn: '紫色', color: '#6a3a9a', wide: false },
   { id: 'dots-blue', cn: '应用蓝', color: '#4a5a8a', wide: false },
@@ -51,7 +54,7 @@ const ANIMAL_BACKGROUNDS = [
   { id: 'dots-yellow-green', cn: '黄绿色', color: '#6a5a28', wide: false },
   { id: 'dots-brown', cn: '棕色', color: '#5a4a2a', wide: false },
   { id: 'dots-warm-peach-pink', cn: '暖桃粉', color: '#8a4a2a', wide: false },
-  { id: 'dots-gray', cn: '浅灰波点', color: '#5a5a5a', wide: false }
+  { id: 'dots-gray', cn: '白色波点', color: '#5a5a5a', wide: false }
 ];
 
 function normalizeUiSkin(val) {
@@ -73,6 +76,23 @@ function normalizeAnimalColorMode(val) {
 
 function normalizeAnimalBg(val) {
   return ANIMAL_BACKGROUNDS.some(bg => bg.id === val) ? val : 'default';
+}
+
+const MODERN_BACKGROUNDS = [
+  { id: 'dots', cn: '极简圆点' },
+  { id: 'grid', cn: '细线方格' },
+  { id: 'blueprint', cn: '工程双网格' },
+  { id: 'dot-grid', cn: '交点网格' },
+  { id: 'diagonal', cn: '极细斜纹' },
+  { id: 'diamond', cn: '菱形交叉网' },
+  { id: 'lined', cn: '手账横线' },
+  { id: 'checkers', cn: '微格棋盘' },
+  { id: 'staggered', cn: '错位星点' },
+  { id: 'solid', cn: '纯净留白' }
+];
+
+function normalizeModernBg(val) {
+  return MODERN_BACKGROUNDS.some(bg => bg.id === val) ? val : 'dots';
 }
 
 function normalizeLlmProvider(val) {
@@ -225,6 +245,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const modernColorModeGroup = document.getElementById('modern-color-mode-group');
   const modernColorIndicator = document.getElementById('modern-color-indicator');
   const modernColorButtons = Array.from(document.querySelectorAll('#modern-color-mode-control .segmented-tab-btn'));
+  const modernBgGroup = document.getElementById('modern-bg-group');
+  const modernBgGrid = document.getElementById('modern-bg-grid');
+  const modernBgCurrentBadge = document.getElementById('modern-bg-current-badge');
   const animalBgGroup = document.getElementById('animal-bg-group');
   const animalColorIndicator = document.getElementById('animal-color-indicator');
   const animalColorButtons = Array.from(document.querySelectorAll('#animal-color-mode-control .segmented-tab-btn'));
@@ -251,8 +274,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const localVocabListEl = document.getElementById('local-vocab-list');
 
   let currentColorMode = 'auto';
+  let currentModernBg = 'dots';
   let currentAnimalColorMode = 'light';
   let currentAnimalBg = 'default';
+  let currentAnimalBgDarkOverride = false;
   let currentVocabHighlightColor = 'theme';
   let hasUnsavedTextEdits = false;
   let saveMsgTimer = null;
@@ -292,9 +317,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     return Promise.resolve();
   }
 
+  function getEffectiveAnimalBg() {
+    const isSystemDark = typeof resolveModernTheme === 'function' && resolveModernTheme('auto') === 'dark';
+    const hasOverride = typeof currentAnimalBgDarkOverride !== 'undefined' && Boolean(currentAnimalBgDarkOverride);
+    if (!hasOverride) return isSystemDark ? 'starry-camp' : 'dots-gray';
+    return normalizeAnimalBg(currentAnimalBg);
+  }
+
   function renderAnimalBgPicker() {
     if (!animalBgGrid) return;
     animalBgGrid.innerHTML = '';
+    const effectiveBg = getEffectiveAnimalBg();
     ANIMAL_BACKGROUNDS.forEach((bg) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -302,8 +335,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.dataset.bg = bg.id;
       btn.style.color = bg.color;
       btn.setAttribute('role', 'radio');
-      btn.setAttribute('aria-checked', bg.id === currentAnimalBg ? 'true' : 'false');
-      if (bg.id === currentAnimalBg) {
+      btn.setAttribute('aria-checked', bg.id === effectiveBg ? 'true' : 'false');
+      if (bg.id === effectiveBg) {
         btn.classList.add('is-selected');
       }
       btn.innerHTML = `
@@ -313,10 +346,43 @@ document.addEventListener('DOMContentLoaded', async () => {
       `;
       btn.addEventListener('click', async () => {
         currentAnimalBg = normalizeAnimalBg(bg.id);
+        if (typeof currentAnimalBgDarkOverride !== 'undefined') {
+          currentAnimalBgDarkOverride = true;
+        }
         applySkinToDocument();
-        await saveStoragePatch({ lexipro_animal_background: currentAnimalBg });
+        await saveStoragePatch({
+          lexipro_animal_background: currentAnimalBg,
+          lexipro_animal_bg_dark_override: true
+        });
       });
       animalBgGrid.appendChild(btn);
+    });
+  }
+
+  function renderModernBgPicker() {
+    if (!modernBgGrid) return;
+    modernBgGrid.innerHTML = '';
+    MODERN_BACKGROUNDS.forEach((bg) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pt-mbg-tile';
+      btn.dataset.modernBg = bg.id;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', bg.id === currentModernBg ? 'true' : 'false');
+      if (bg.id === currentModernBg) {
+        btn.classList.add('selected');
+      }
+      btn.innerHTML = `
+        <span class="pt-mbg-swatch" data-modern-bg="${bg.id}" aria-hidden="true"></span>
+        <span class="pt-mbg-label">${bg.cn}</span>
+      `;
+      btn.addEventListener('click', async () => {
+        currentModernBg = normalizeModernBg(bg.id);
+        applySkinToDocument();
+        await saveStoragePatch({ lexipro_modern_background: currentModernBg });
+        showSaveFeedback('● 已自动保存');
+      });
+      modernBgGrid.appendChild(btn);
     });
   }
 
@@ -348,41 +414,63 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function applySkinToDocument() {
     const skin = normalizeUiSkin(themeSelect ? themeSelect.value : 'modern');
-    const effAnimalMode = typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light';
+    // 动森经典保持清爽浅色卡片，系统深色模式仅自动切换背景壁纸为露营星夜（用户可随时手动更改）
     const resolvedTheme = skin !== 'animal_island'
       ? resolveModernTheme(currentColorMode)
-      : resolveModernTheme(effAnimalMode);
+      : 'light';
+    const effectiveAnimalBg = getEffectiveAnimalBg();
 
     document.body.setAttribute('data-skin', skin);
     document.body.setAttribute('data-theme', resolvedTheme);
 
     if (pageBackdrop) {
-      if (skin === 'animal_island' && resolvedTheme !== 'dark') {
-        pageBackdrop.setAttribute('data-animal-bg', currentAnimalBg);
+      if (skin === 'animal_island') {
+        pageBackdrop.setAttribute('data-animal-bg', effectiveAnimalBg);
       } else {
         pageBackdrop.removeAttribute('data-animal-bg');
+      }
+      if (skin !== 'animal_island') {
+        pageBackdrop.setAttribute('data-modern-bg', typeof currentModernBg !== 'undefined' ? currentModernBg : 'dots');
+      } else {
+        pageBackdrop.removeAttribute('data-modern-bg');
       }
     }
 
     if (modernColorModeGroup) {
       modernColorModeGroup.style.display = skin !== 'animal_island' ? 'block' : 'none';
     }
+    if (typeof modernBgGroup !== 'undefined' && modernBgGroup) {
+      modernBgGroup.style.display = skin !== 'animal_island' ? 'block' : 'none';
+    }
     if (animalBgGroup) {
       animalBgGroup.style.display = skin === 'animal_island' ? 'block' : 'none';
     }
     if (typeof animalWallpaperSubbox !== 'undefined' && animalWallpaperSubbox) {
-      animalWallpaperSubbox.style.opacity = resolvedTheme === 'dark' ? '0.55' : '1';
+      animalWallpaperSubbox.style.opacity = '1';
     }
 
     syncSegmentedControl();
 
+    if (typeof modernBgGrid !== 'undefined' && modernBgGrid) {
+      const effModernBg = typeof currentModernBg !== 'undefined' ? currentModernBg : 'dots';
+      const mMeta = MODERN_BACKGROUNDS.find(b => b.id === effModernBg) || MODERN_BACKGROUNDS[0];
+      if (typeof modernBgCurrentBadge !== 'undefined' && modernBgCurrentBadge) {
+        modernBgCurrentBadge.textContent = mMeta.cn;
+      }
+      modernBgGrid.querySelectorAll('.pt-mbg-tile').forEach((tile) => {
+        const isSel = tile.dataset.modernBg === effModernBg;
+        tile.classList.toggle('selected', isSel);
+        tile.setAttribute('aria-checked', isSel ? 'true' : 'false');
+      });
+    }
+
     if (animalBgGrid) {
-      const bgMeta = ANIMAL_BACKGROUNDS.find(b => b.id === currentAnimalBg) || ANIMAL_BACKGROUNDS[0];
+      const bgMeta = ANIMAL_BACKGROUNDS.find(b => b.id === effectiveAnimalBg) || ANIMAL_BACKGROUNDS[0];
       if (animalBgCurrentBadge) {
         animalBgCurrentBadge.textContent = bgMeta.cn;
       }
       animalBgGrid.querySelectorAll('.aiu-bg-tile').forEach((tile) => {
-        const isSel = tile.dataset.bg === currentAnimalBg;
+        const isSel = tile.dataset.bg === effectiveAnimalBg;
         tile.classList.toggle('is-selected', isSel);
         tile.setAttribute('aria-checked', isSel ? 'true' : 'false');
       });
@@ -680,6 +768,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   loadLocalVocabFromRaw(stored.lexipro_notion_data_v5);
+  renderModernBgPicker();
   renderAnimalBgPicker();
   renderVocabHighlightColorPicker();
   fillForm(stored);
@@ -839,8 +928,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const style = siteStyleSelect.value || 'replace';
     const skin = normalizeUiSkin(themeSelect ? themeSelect.value : 'modern');
     const isAnimal = skin === 'animal_island';
-    const isAnimalDark = isAnimal && resolveModernTheme(currentAnimalColorMode) === 'dark';
-    const isDark = isAnimal ? isAnimalDark : (resolveModernTheme(currentColorMode) === 'dark');
+    const isAnimalDark = false;
+    const isDark = isAnimal ? false : (resolveModernTheme(currentColorMode) === 'dark');
 
     const origColor = skin === 'mono' ? 'var(--pt-secondary)' : isAnimal
       ? (isAnimalDark ? '#b8a489' : '#9b8567')
@@ -1011,7 +1100,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   colorMediaQuery?.addEventListener?.('change', () => {
     const skin = normalizeUiSkin(themeSelect?.value);
-    if ((skin !== 'animal_island' && currentColorMode === 'auto') || (skin === 'animal_island' && currentAnimalColorMode === 'auto')) {
+    if (skin !== 'animal_island' && currentColorMode === 'auto') {
+      applySkinToDocument();
+      updatePreview();
+    } else if (skin === 'animal_island') {
+      currentAnimalBgDarkOverride = false;
+      saveStoragePatch({ lexipro_animal_bg_dark_override: false });
       applySkinToDocument();
       updatePreview();
     }
@@ -1032,12 +1126,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentColorMode = normalizeColorMode(changes.lexipro_modern_color_mode.newValue);
         skinDirty = true;
       }
+      if (changes.lexipro_modern_background) {
+        currentModernBg = normalizeModernBg(changes.lexipro_modern_background.newValue);
+        skinDirty = true;
+      }
       if (changes.lexipro_animal_color_mode) {
         currentAnimalColorMode = normalizeAnimalColorMode(changes.lexipro_animal_color_mode.newValue);
         skinDirty = true;
       }
       if (changes.lexipro_animal_background) {
         currentAnimalBg = normalizeAnimalBg(changes.lexipro_animal_background.newValue);
+        skinDirty = true;
+      }
+      if (changes.lexipro_animal_bg_dark_override) {
+        currentAnimalBgDarkOverride = Boolean(changes.lexipro_animal_bg_dark_override.newValue);
         skinDirty = true;
       }
       if (changes.lexipro_vocab_highlight_color) {
@@ -1596,8 +1698,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const toSave = {
       lexipro_ui_theme: normalizeUiSkin(themeSelect ? themeSelect.value : 'modern'),
       lexipro_modern_color_mode: currentColorMode,
-      lexipro_animal_color_mode: currentAnimalColorMode,
+      lexipro_modern_background: currentModernBg,
+      lexipro_animal_color_mode: 'light',
       lexipro_animal_background: currentAnimalBg,
+      lexipro_animal_bg_dark_override: currentAnimalBgDarkOverride,
       lexipro_vocab_highlight_color: normalizeVocabHighlightColor(currentVocabHighlightColor),
       lexipro_selection_trigger_mode: normalizeSelectionTriggerMode(selectionTriggerSelect?.value),
       lexipro_chinese_selection_mode: normalizeChineseSelectionMode(chineseSelectionSelect?.value),
@@ -1645,8 +1749,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function fillForm(cfg) {
     if (themeSelect) themeSelect.value = normalizeUiSkin(cfg.lexipro_ui_theme);
     currentColorMode = normalizeColorMode(cfg.lexipro_modern_color_mode);
-    currentAnimalColorMode = normalizeAnimalColorMode(cfg.lexipro_animal_color_mode);
+    currentModernBg = normalizeModernBg(cfg.lexipro_modern_background);
+    currentAnimalColorMode = 'light';
     currentAnimalBg = normalizeAnimalBg(cfg.lexipro_animal_background);
+    currentAnimalBgDarkOverride = Boolean(cfg.lexipro_animal_bg_dark_override);
     currentVocabHighlightColor = normalizeVocabHighlightColor(cfg.lexipro_vocab_highlight_color);
     syncVocabHighlightColorUI();
     if (selectionTriggerSelect) selectionTriggerSelect.value = normalizeSelectionTriggerMode(cfg.lexipro_selection_trigger_mode);

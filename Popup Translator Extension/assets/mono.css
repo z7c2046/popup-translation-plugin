@@ -235,37 +235,6 @@ body[data-skin="mono"] .segmented-control-track {
 }
 body[data-skin="mono"] .sidebar-monogram { width: 42px; height: 40px; }
 body[data-skin="mono"] .brand-info h1 { font-size: 14px; font-weight: 600; }
-body[data-skin="mono"] #panel-reading > .card { display: contents; }
-body[data-skin="mono"] #panel-reading .card-divider { display: none; }
-body[data-skin="mono"] #panel-reading .card-section { margin-bottom: 26px; }
-body[data-skin="mono"] #panel-reading .card-title { margin-bottom: 9px; font-weight: 600; }
-body[data-skin="mono"] #panel-reading .reading-rows,
-body[data-skin="mono"] #panel-reading .preview-box {
-  display: block;
-  padding: 0 16px;
-  border: 1.5px solid var(--pt-edge);
-  border-radius: 14px;
-  background: var(--pt-card);
-  box-shadow: 0 3px 0 var(--pt-lip);
-}
-body[data-skin="mono"] #panel-reading .preview-box { padding: 16px; }
-body[data-skin="mono"] .reading-rows .form-grid-2 { display: contents; }
-body[data-skin="mono"] .reading-rows .form-group,
-body[data-skin="mono"] #modern-color-mode-group {
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(0, max-content);
-  align-items: center;
-  gap: 12px;
-  padding: 11px 0;
-  margin: 0;
-}
-body[data-skin="mono"] .reading-rows .form-group + .form-group,
-body[data-skin="mono"] #modern-color-mode-group,
-body[data-skin="mono"] #vocab-highlight-color-group { border-top: 1px solid var(--pt-line); }
-body[data-skin="mono"] #vocab-highlight-color-group {
-  margin-top: 0 !important;
-  padding: 12px 0;
-}
 body[data-skin="mono"] #vocab-highlight-color-group .hl-swatch-btn {
   border-color: var(--pt-edge);
 }
@@ -288,15 +257,9 @@ body[data-skin="mono"] #quick-highlight-color-row .hl-color-badge {
   background-color: var(--pt-control);
   color: var(--pt-text);
 }
-body[data-skin="mono"] #modern-color-mode-group {
-  display: grid !important;
-  margin-top: 0 !important;
-}
-body[data-skin="mono"] .reading-rows :is(label, .label-between) { margin-bottom: 0 !important; }
 body[data-skin="mono"] .reading-rows .field-hint {
-  margin: 0; padding: 10px 0 12px; border-top: 1px solid var(--pt-line); color: var(--pt-muted);
+  color: var(--pt-muted);
 }
-body[data-skin="mono"] .reading-rows select { width: auto; justify-self: end; max-width: 100%; }
 body[data-skin="mono"] .field-hint code { color: var(--pt-secondary); background: var(--pt-control); border-color: var(--pt-line); }
 body[data-skin="mono"] #quick-exclude-check:checked + .slider { background: #DF4F46; border-color: #E4551A; }
 body[data-skin="mono"] input:checked + .slider:before { background: #FFFFFF; }
@@ -319,7 +282,7 @@ body[data-skin="mono"] :is(.vocab-row-btn, .btn-reset-link, .btn-secondary):hove
 }
 
 @media (min-width: 901px) {
-  body[data-skin="mono"] .page-backdrop { background: var(--pt-sidebar); }
+  body[data-skin="mono"] .page-backdrop { background-color: var(--pt-sidebar); }
   body[data-skin="mono"] .admin-shell {
     padding: 9px;
     background: var(--pt-window); border: 1.5px solid var(--pt-edge); border-radius: 18px; box-shadow: var(--pt-shadow);
@@ -333,18 +296,5 @@ body[data-skin="mono"] :is(.vocab-row-btn, .btn-reset-link, .btn-secondary):hove
   body[data-skin="mono"] .workspace-body { padding-top: 2px; }
 }
 @media (max-width: 640px) {
-  body[data-skin="mono"] .reading-rows .form-group,
-  body[data-skin="mono"] #modern-color-mode-group,
-  body[data-skin="mono"] #vocab-highlight-color-group { grid-template-columns: minmax(0,1fr); gap: 6px; }
-  body[data-skin="mono"] .reading-rows select { width: 100%; }
-  body[data-skin="mono"] .reading-rows .segmented-control-track { max-width: none; }
   body[data-skin="mono"] .onboarding-banner { flex-wrap: wrap; }
-}
-
-@media (min-width: 641px) {
-  body[data-skin="mono"] #panel-speech .form-group:has(> label + select) {
-    display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, max-content);
-    align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--pt-line);
-  }
-  body[data-skin="mono"] #panel-speech .form-group > label:has(+ select) { margin: 0; }
 }

@@ -6,6 +6,7 @@
   <title>Popup Translation - 选项页</title>
   <link rel="stylesheet" href="options.css">
   <link rel="stylesheet" href="assets/mono.css">
+  <link rel="stylesheet" href="assets/modern-patterns.css">
   <link rel="icon" href="icons/icon128.png">
 </head>
 <body>
@@ -175,9 +176,9 @@
                     <div class="form-group">
                       <label for="ui-theme-select">界面视觉皮肤</label>
                       <select id="ui-theme-select" class="form-control">
-                        <option value="modern">现代极简 (扁平微边框)</option>
+                        <option value="animal_island">动森经典</option>
+                        <option value="modern">现代极简</option>
                         <option value="mono">黑白极简</option>
-                        <option value="animal_island">动森经典 (3D 触感按键)</option>
                       </select>
                     </div>
                   </div>
@@ -195,20 +196,17 @@
                     </div>
                   </div>
 
-                  <!-- 动森昼夜模式开关与背景壁纸选择器（仅 animal_island 皮肤显示） -->
-                  <div class="skin-subpanel" id="animal-bg-group" style="display: none; margin-top: 18px;">
-                    <div class="form-group" style="margin-bottom: 16px;">
-                      <div class="label-between" style="margin-bottom: 8px;">
-                        <label>岛屿昼夜氛围</label>
-                      </div>
-                      <div class="segmented-control-track" id="animal-color-mode-control" role="radiogroup" aria-label="动森昼夜色彩模式">
-                        <div class="segmented-indicator" id="animal-color-indicator"></div>
-                        <button type="button" class="segmented-tab-btn selected" role="radio" aria-checked="true" data-animal-mode="light">晴空昼色</button>
-                        <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="dark">露营星夜</button>
-                        <button type="button" class="segmented-tab-btn" role="radio" aria-checked="false" data-animal-mode="auto">跟随系统</button>
-                      </div>
+                  <!-- 极简背景纹理选择器（现代极简与黑白极简共用，不影响动森经典壁纸） -->
+                  <div class="skin-subpanel" id="modern-bg-group" style="margin-top: 16px;">
+                    <div class="label-between" style="margin-bottom: 10px;">
+                      <label>极简背景纹理</label>
+                      <span id="modern-bg-current-badge" class="aiu-bg-current-badge">极简圆点</span>
                     </div>
+                    <div class="pt-modern-bg-grid" id="modern-bg-grid" role="radiogroup" aria-label="极简背景纹理"></div>
+                  </div>
 
+                  <!-- 动森背景壁纸选择器（仅 animal_island 皮肤显示；系统深色模式自动切换星夜壁纸，支持手动更改） -->
+                  <div class="skin-subpanel" id="animal-bg-group" style="display: none; margin-top: 18px;">
                     <div id="animal-wallpaper-subbox">
                       <div class="label-between" style="margin-bottom: 10px;">
                         <label>背景壁纸</label>

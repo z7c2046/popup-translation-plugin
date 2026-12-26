@@ -1,0 +1,259 @@
+/* 现代极简 & 黑白极简 共享纯 CSS 背景纹理库（仅用于选项页背景预览与选卡缩略图，不作用于工具栏小弹窗，不干预动森壁纸） */
+
+/* 1. 纹理配色 Token（随 data-skin 与 data-theme 自动切换） */
+:root[data-skin="modern"][data-theme="light"],
+:root[data-skin="mono"][data-theme="light"],
+body[data-skin="modern"][data-theme="light"],
+body[data-skin="mono"][data-theme="light"],
+.page-backdrop[data-modern-bg] {
+  --pt-pat-ink: rgba(15, 23, 42, 0.065);
+  --pt-pat-ink-strong: rgba(15, 23, 42, 0.14);
+  --pt-pat-soft: rgba(15, 23, 42, 0.032);
+}
+
+:root[data-skin="modern"][data-theme="dark"],
+:root[data-skin="mono"][data-theme="dark"],
+body[data-skin="modern"][data-theme="dark"],
+body[data-skin="mono"][data-theme="dark"],
+body[data-theme="dark"] .page-backdrop[data-modern-bg] {
+  --pt-pat-ink: rgba(255, 255, 255, 0.065);
+  --pt-pat-ink-strong: rgba(255, 255, 255, 0.135);
+  --pt-pat-soft: rgba(255, 255, 255, 0.032);
+}
+
+/* 2. 10 款极简手账/网格纹理（适用于 options 背景层与选卡缩略图） */
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="dots"] {
+  background-image: radial-gradient(circle, var(--pt-pat-ink-strong) 1.2px, transparent 1.4px);
+  background-size: 16px 16px;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="grid"] {
+  background-image:
+    linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="blueprint"] {
+  background-image:
+    linear-gradient(to right, var(--pt-pat-ink-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pt-pat-ink-strong) 1px, transparent 1px),
+    linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+  background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="dot-grid"] {
+  background-image:
+    radial-gradient(circle, var(--pt-pat-ink-strong) 1.35px, transparent 1.55px),
+    linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -0.5px -0.5px, 0 0, 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="diagonal"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--pt-pat-ink) 0 1px,
+    transparent 1px 12px
+  );
+  background-size: auto;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="diamond"] {
+  background-image:
+    repeating-linear-gradient(45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(-45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px);
+  background-size: auto;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="lined"] {
+  background-image: linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+  background-size: 100% 24px;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="checkers"] {
+  background-image: conic-gradient(
+    var(--pt-pat-soft) 90deg,
+    transparent 90deg 180deg,
+    var(--pt-pat-soft) 180deg 270deg,
+    transparent 270deg
+  );
+  background-size: 20px 20px;
+  background-position: 0 0;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="staggered"] {
+  background-image:
+    radial-gradient(circle, var(--pt-pat-ink-strong) 1.15px, transparent 1.35px),
+    radial-gradient(circle, var(--pt-pat-ink) 1.15px, transparent 1.35px);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+
+:is(
+  body[data-skin="modern"] .page-backdrop,
+  body[data-skin="mono"] .page-backdrop,
+  .pt-mbg-swatch
+)[data-modern-bg="solid"] {
+  background-image: none;
+}
+
+/* 3. 选项页极简背景选卡网格样式 */
+.pt-modern-bg-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 680px) {
+  .pt-modern-bg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pt-mbg-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--lp-border, #e2e8f0);
+  background: var(--lp-surface, #ffffff);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  text-align: left;
+  font-family: inherit;
+  color: var(--lp-text, #0f172a);
+}
+
+.pt-mbg-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--lp-primary, #2976ff);
+}
+
+.pt-mbg-tile.selected {
+  border-color: var(--lp-primary, #2976ff);
+  box-shadow: 0 0 0 2px rgba(41, 118, 255, 0.25);
+}
+
+body[data-theme="dark"] .pt-mbg-tile {
+  background: var(--lp-surface, #16181d);
+  border-color: var(--lp-border, #2d2d2d);
+  color: var(--lp-text, #f3f4f6);
+}
+
+body[data-skin="mono"] .pt-mbg-tile {
+  border-radius: 8px;
+  border: 1.5px solid var(--pt-edge, #d4d4d8);
+  background: var(--pt-card, #ffffff);
+  color: var(--pt-text, #18181b);
+}
+
+body[data-skin="mono"] .pt-mbg-tile:hover {
+  border-color: var(--pt-strong, #18181b);
+  transform: none;
+}
+
+body[data-skin="mono"] .pt-mbg-tile.selected {
+  border-color: var(--pt-strong, #18181b);
+  box-shadow: 0 0 0 1.5px var(--pt-strong, #18181b);
+}
+
+/* 缩略图内略微提高纹理对比度，确保小尺寸卡片在浅色/深色模式下均清晰可辨 */
+.pt-mbg-swatch {
+  height: 46px;
+  width: 100%;
+  --pt-pat-ink: rgba(15, 23, 42, 0.14);
+  --pt-pat-ink-strong: rgba(15, 23, 42, 0.28);
+  --pt-pat-soft: rgba(15, 23, 42, 0.08);
+  background-color: var(--lp-bg, #f9f9f9);
+  border-bottom: 1px solid var(--lp-border, rgba(15, 23, 42, 0.08));
+}
+
+body[data-theme="dark"] .pt-mbg-swatch {
+  --pt-pat-ink: rgba(255, 255, 255, 0.18);
+  --pt-pat-ink-strong: rgba(255, 255, 255, 0.34);
+  --pt-pat-soft: rgba(255, 255, 255, 0.10);
+  background-color: #14161a;
+  border-bottom-color: rgba(255, 255, 255, 0.10);
+}
+
+body[data-skin="mono"][data-theme="light"] .pt-mbg-swatch {
+  background-color: var(--pt-bg, #f7f7f7);
+  border-bottom-color: var(--pt-line, #e4e4e7);
+}
+
+body[data-skin="mono"][data-theme="dark"] .pt-mbg-swatch {
+  --pt-pat-ink: rgba(255, 255, 255, 0.20);
+  --pt-pat-ink-strong: rgba(255, 255, 255, 0.36);
+  --pt-pat-soft: rgba(255, 255, 255, 0.11);
+  background-color: var(--pt-bg, #111113);
+  border-bottom-color: var(--pt-line, #27272a);
+}
+
+.pt-mbg-label {
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--lp-text, #0f172a);
+}
+
+body[data-theme="dark"] .pt-mbg-label {
+  color: var(--lp-text, #e5e7eb);
+}
+
+body[data-skin="mono"] .pt-mbg-label {
+  color: var(--pt-text, #18181b);
+}
