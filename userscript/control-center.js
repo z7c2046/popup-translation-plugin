@@ -47,9 +47,10 @@
 
         function getResolvedCenterThemeAttr() {
             const skin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', currentUiSkin || 'modern'));
-            const mode = skin !== 'animal_island'
-                ? normalizeColorMode(GM_getValue('lexipro_modern_color_mode', currentModernColorMode || 'auto'))
-                : normalizeColorMode(GM_getValue('lexipro_animal_color_mode', (typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light')));
+            if (skin === 'animal_island') {
+                return { skin, mode: 'light', resolved: 'light' };
+            }
+            const mode = normalizeColorMode(GM_getValue('lexipro_modern_color_mode', currentModernColorMode || 'auto'));
             const resolved = mode === 'auto'
                 ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                 : mode;
@@ -160,6 +161,7 @@
             const isImmersion = Boolean(CONFIG.isSessionImmersionEnabled || isCurrentSiteImmersionEnabled());
             const displayStyle = GM_getValue('lexipro_site_translation_style', 'replace');
             const { skin, mode, resolved } = getResolvedCenterThemeAttr();
+            const modernBg = normalizeModernBg(GM_getValue('lexipro_modern_background', currentModernBg || 'dots'));
             const vocabHighlightColor = normalizeVocabHighlightColor(GM_getValue('lexipro_vocab_highlight_color', currentVocabHighlightColor || 'theme'));
             const vocabHighlightMeta = VOCAB_HIGHLIGHT_PRESETS.find((p) => p.id === vocabHighlightColor);
             const customHlPalette = buildVocabHighlightPalette(vocabHighlightColor, resolved === 'dark');
@@ -229,13 +231,13 @@
                         --us-red: #FCA5A5;
                     }
                     :host([data-skin="animal_island"]) {
-                        --us-bg: rgb(247, 243, 223);
-                        --us-panel: #FFFDF5;
-                        --us-card: #FAF4E4;
-                        --us-input: #FFFFFF;
-                        --us-border: #D8C8AB;
-                        --us-lip: #C4B497;
-                        --us-text: #725D42;
+                        --us-bg: #f8f8f0;
+                        --us-panel: #ffffff;
+                        --us-card: #ffffff;
+                        --us-input: #ffffff;
+                        --us-border: #dcd8d1;
+                        --us-lip: #c4b89e;
+                        --us-text: #794f27;
                         --us-muted: #635747;
                         --us-primary: #0F766E;
                         --us-primary-lip: #0B5C55;
@@ -499,11 +501,12 @@
                                         <div class="us-field">
                                             <label class="us-label" for="us-cc-skin">界面视觉皮肤</label>
                                             <select class="us-select" id="us-cc-skin">
+                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                                                 <option value="modern" ${skin === 'modern' ? 'selected' : ''}>现代极简</option>
                                                 <option value="mono" ${skin === 'mono' ? 'selected' : ''}>黑白极简</option>
-                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                                             </select>
                                         </div>
+                                        ${skin !== 'animal_island' ? `
                                         <div class="us-field">
                                             <label class="us-label" for="us-cc-color-mode">色彩外观主题</label>
                                             <select class="us-select" id="us-cc-color-mode">
@@ -512,6 +515,24 @@
                                                 <option value="dark" ${mode === 'dark' ? 'selected' : ''}>深色模式</option>
                                             </select>
                                         </div>
+                                        ` : ''}
+                                        ${skin !== 'animal_island' ? `
+                                        <div class="us-field">
+                                            <label class="us-label" for="us-cc-modern-bg">极简背景纹理</label>
+                                            <select class="us-select" id="us-cc-modern-bg">
+                                                <option value="dots" ${modernBg === 'dots' ? 'selected' : ''}>极简圆点</option>
+                                                <option value="grid" ${modernBg === 'grid' ? 'selected' : ''}>细线方格</option>
+                                                <option value="blueprint" ${modernBg === 'blueprint' ? 'selected' : ''}>工程双网格</option>
+                                                <option value="dot-grid" ${modernBg === 'dot-grid' ? 'selected' : ''}>交点网格</option>
+                                                <option value="diagonal" ${modernBg === 'diagonal' ? 'selected' : ''}>极细斜纹</option>
+                                                <option value="diamond" ${modernBg === 'diamond' ? 'selected' : ''}>菱形交叉网</option>
+                                                <option value="lined" ${modernBg === 'lined' ? 'selected' : ''}>手账横线</option>
+                                                <option value="checkers" ${modernBg === 'checkers' ? 'selected' : ''}>微格棋盘</option>
+                                                <option value="staggered" ${modernBg === 'staggered' ? 'selected' : ''}>错位星点</option>
+                                                <option value="solid" ${modernBg === 'solid' ? 'selected' : ''}>纯净留白</option>
+                                            </select>
+                                        </div>
+                                        ` : ''}
                                     </div>
                                     <div class="us-field" style="margin-top: 6px;">
                                         <div class="us-row">
@@ -757,12 +778,12 @@
             });
             centerShadow.getElementById('us-cc-color-mode')?.addEventListener('change', (e) => {
                 const nextMode = normalizeColorMode(e.target.value);
-                if (skin !== 'animal_island') {
-                    setStorageAndSync('lexipro_modern_color_mode', nextMode);
-                } else {
-                    setStorageAndSync('lexipro_animal_color_mode', nextMode);
-                }
+                setStorageAndSync('lexipro_modern_color_mode', nextMode);
                 renderControlCenter();
+            });
+            centerShadow.getElementById('us-cc-modern-bg')?.addEventListener('change', (e) => {
+                setStorageAndSync('lexipro_modern_background', normalizeModernBg(e.target.value));
+                setStatus('已更新极简背景纹理');
             });
             centerShadow.querySelectorAll('.us-hl-swatch').forEach((btn) => {
                 btn.addEventListener('click', () => {

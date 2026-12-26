@@ -501,8 +501,13 @@
         };
     }
 
+    const MODERN_BG_IDS = ['dots', 'grid', 'blueprint', 'dot-grid', 'diagonal', 'diamond', 'lined', 'checkers', 'staggered', 'solid'];
+    function normalizeModernBg(val) {
+        return MODERN_BG_IDS.includes(val) ? val : 'dots';
+    }
     let currentUiSkin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', 'modern'));
     let currentModernColorMode = normalizeColorMode(GM_getValue('lexipro_modern_color_mode', 'auto'));
+    let currentModernBg = normalizeModernBg(GM_getValue('lexipro_modern_background', 'dots'));
     let currentAnimalColorMode = normalizeAnimalColorMode(GM_getValue('lexipro_animal_color_mode', 'light'));
     let currentVocabHighlightColor = normalizeVocabHighlightColor(GM_getValue('lexipro_vocab_highlight_color', 'theme'));
     const skinMediaQuery = (typeof window !== 'undefined' && window.matchMedia)
@@ -626,24 +631,27 @@
     document.body.appendChild(host);
     const shadow = host.attachShadow({ mode: 'closed' });
 
-    function applyUISkin(skinOverride, colorModeOverride, animalColorOverride) {
+    function applyUISkin(skinOverride, colorModeOverride, animalColorOverride, modernBgOverride) {
         if (skinOverride !== undefined) currentUiSkin = normalizeUiSkin(skinOverride);
         if (colorModeOverride !== undefined) currentModernColorMode = normalizeColorMode(colorModeOverride);
         if (animalColorOverride !== undefined) currentAnimalColorMode = normalizeAnimalColorMode(animalColorOverride);
+        if (modernBgOverride !== undefined) currentModernBg = normalizeModernBg(modernBgOverride);
         const resolvedTheme = currentUiSkin !== 'animal_island'
             ? resolveUiColorTheme(currentModernColorMode)
-            : resolveUiColorTheme(currentAnimalColorMode);
+            : 'light';
         host.setAttribute('data-skin', currentUiSkin);
         host.setAttribute('data-theme', resolvedTheme);
+        host.setAttribute('data-modern-bg', currentModernBg);
         if (document.documentElement) {
             document.documentElement.setAttribute('data-lexipro-skin', currentUiSkin);
             document.documentElement.setAttribute('data-lexipro-theme', resolvedTheme);
+            document.documentElement.setAttribute('data-lexipro-modern-bg', currentModernBg);
         }
         const islandShapePath = shadow.querySelector('#imt-quick-tooltip .imt-island-shape path');
         if (islandShapePath) {
             if (currentUiSkin === 'animal_island') {
-                islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#2b251e' : 'rgb(247,243,223)');
-                islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#4a3f32' : '#c4b89e');
+                islandShapePath.setAttribute('fill', resolvedTheme === 'dark' ? '#2b251e' : '#ffffff');
+                islandShapePath.setAttribute('stroke', resolvedTheme === 'dark' ? '#4a3f32' : '#dcd8d1');
             } else if (currentUiSkin === 'mono') {
                 islandShapePath.setAttribute('fill', 'var(--pt-float)');
                 islandShapePath.setAttribute('stroke', 'var(--pt-edge)');
@@ -657,11 +665,15 @@
         const colorGroup = shadow.querySelector('#imt-color-mode-group');
         if (colorGroup) colorGroup.style.display = currentUiSkin !== 'animal_island' ? 'block' : 'none';
         const animalColorGroup = shadow.querySelector('#imt-animal-color-group');
-        if (animalColorGroup) animalColorGroup.style.display = currentUiSkin === 'animal_island' ? 'block' : 'none';
+        if (animalColorGroup) animalColorGroup.style.display = 'none';
         const colorSel = shadow.querySelector('#imt-color-mode-select');
         if (colorSel && colorSel.value !== currentModernColorMode) colorSel.value = currentModernColorMode;
         const animalColorSel = shadow.querySelector('#imt-animal-color-select');
         if (animalColorSel && animalColorSel.value !== currentAnimalColorMode) animalColorSel.value = currentAnimalColorMode;
+        const modernBgGroup = shadow.querySelector('#imt-modern-bg-group');
+        if (modernBgGroup) modernBgGroup.style.display = currentUiSkin !== 'animal_island' ? 'block' : 'none';
+        const modernBgSel = shadow.querySelector('#imt-modern-bg-select');
+        if (modernBgSel && modernBgSel.value !== currentModernBg) modernBgSel.value = currentModernBg;
         if (typeof window !== 'undefined' && typeof window.__lexipro_sync_site_theme === 'function') {
             window.__lexipro_sync_site_theme(currentUiSkin);
         }
@@ -675,7 +687,7 @@
         const resolvedTheme = resolvedThemeOverride || (
             currentUiSkin !== 'animal_island'
                 ? resolveUiColorTheme(currentModernColorMode)
-                : resolveUiColorTheme(currentAnimalColorMode)
+                : 'light'
         );
         const rootEl = document.documentElement;
         if (rootEl) {
@@ -715,10 +727,7 @@
 
     applyUISkin();
     skinMediaQuery?.addEventListener?.('change', () => {
-        if (
-            (currentUiSkin !== 'animal_island' && currentModernColorMode === 'auto') ||
-            (currentUiSkin === 'animal_island' && currentAnimalColorMode === 'auto')
-        ) {
+        if (currentUiSkin !== 'animal_island' && currentModernColorMode === 'auto') {
             applyUISkin();
         }
     });
@@ -728,17 +737,17 @@
     style.textContent = `
         /* Animal Island UI inspired styling: https://github.com/guokaigdg/animal-island-ui */
         :host {
-            --aiu-bg: #f7f0dc;
-            --aiu-card: #fff8e4;
-            --aiu-card-soft: #fffdf3;
-            --aiu-text: #725d42;
+            --aiu-bg: #f8f8f0;
+            --aiu-card: #ffffff;
+            --aiu-card-soft: #ffffff;
+            --aiu-text: #794f27;
             --aiu-text-soft: #6B5B47;
             --aiu-primary: #0F766E;
             --aiu-primary-dark: #0B5C55;
             --aiu-primary-soft: #e8faf5;
             --aiu-yellow: #f7cd67;
             --aiu-yellow-dark: #d6a943;
-            --aiu-border: #d8c8ab;
+            --aiu-border: #dcd8d1;
             --aiu-shadow: rgba(114, 93, 66, .23);
             --aiu-green: #6fba2c;
             --aiu-red: #ef746f;
@@ -759,7 +768,7 @@
             background:
                 radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .9) 0 3px, transparent 4px),
                 linear-gradient(180deg, #26d9c6, var(--aiu-primary));
-            border: 3px solid #fff8e4;
+            border: 3px solid #ffffff;
             border-radius: 50%;
             box-shadow:
                 0 4px 0 var(--aiu-primary-dark),
@@ -931,13 +940,7 @@
 
         #imt-tooltip::before,
         #imt-quick-tooltip::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background:
-                linear-gradient(135deg, rgba(255, 255, 255, .42), transparent 38%),
-                radial-gradient(circle at 20% 0%, rgba(247, 205, 103, .22), transparent 35%);
-            pointer-events: none;
+            display: none;
         }
 
         #imt-tooltip::after {
@@ -966,11 +969,8 @@
         #imt-quick-header {
             display: flex;
             align-items: center;
-            background:
-                radial-gradient(circle, rgba(255, 248, 228, .42) 1.2px, transparent 1.4px),
-                linear-gradient(180deg, #ffe18d, var(--aiu-yellow));
-            background-size: 14px 14px, auto;
-            border-bottom: 2px solid var(--aiu-yellow-dark);
+            background: #f8f8f0;
+            border-bottom: 1.5px solid #e8e2d6;
             color: var(--aiu-text);
             user-select: none;
         }
@@ -1031,7 +1031,7 @@
             border: 1px solid var(--aiu-border);
             border-bottom-width: 3px;
             border-radius: 999px;
-            background: linear-gradient(180deg, #fffdf3, #fff1c8);
+            background: #ffffff;
             box-shadow: 0 2px 0 rgba(114, 93, 66, .16);
             color: var(--aiu-text);
             cursor: pointer;
@@ -1122,7 +1122,7 @@
             border: 1px solid var(--aiu-border);
             border-bottom-width: 3px;
             border-radius: 999px;
-            background: linear-gradient(180deg, #fffdf3, #fff1c8);
+            background: #ffffff;
             box-shadow: 0 2px 0 rgba(114, 93, 66, .16);
             color: var(--aiu-text);
             cursor: pointer;
@@ -1415,13 +1415,10 @@
         .imt-example {
             margin-top: 10px;
             padding: 10px 12px;
-            border: 2px dashed rgba(216, 200, 171, .92);
+            border: 2px dashed #dcd8d1;
             border-radius: 17px;
-            background:
-                radial-gradient(circle, rgba(216, 200, 171, .24) 1.2px, transparent 1.4px),
-                rgba(255, 253, 243, .86);
-            background-size: 14px 14px, auto;
-            box-shadow: inset 0 0 0 2px rgba(255, 248, 228, .86);
+            background: #f8f8f0;
+            box-shadow: none;
             font-size: .93em;
             font-weight: 500;
         }
@@ -1581,7 +1578,7 @@
         #imt-content::-webkit-scrollbar-track,
         #imt-settings::-webkit-scrollbar-track,
         #imt-quick-tooltip .imt-quick-content::-webkit-scrollbar-track {
-            background: rgba(255, 248, 228, .7);
+            background: rgba(248, 248, 240, .8);
             border-radius: 999px;
         }
 
@@ -1589,14 +1586,14 @@
         #imt-settings::-webkit-scrollbar-thumb,
         #imt-quick-tooltip .imt-quick-content::-webkit-scrollbar-thumb {
             background: #d7c7aa;
-            border: 2px solid #fff8e4;
+            border: 2px solid #ffffff;
             border-radius: 999px;
         }
 
         #imt-input-loading {
             position: absolute;
             padding: 7px 13px 8px;
-            border: 2px solid #fff8e4;
+            border: 2px solid #ffffff;
             border-bottom: 4px solid var(--aiu-primary-dark);
             border-radius: 999px;
             background:
@@ -1657,8 +1654,8 @@
         }
 
         #imt-quick-tooltip .imt-island-shape path {
-            fill: rgb(247, 243, 223);
-            stroke: #c4b89e;
+            fill: #ffffff;
+            stroke: #dcd8d1;
         }
 
         .imt-island-content {
@@ -1684,7 +1681,7 @@
             position: absolute !important;
             width: 10px;
             height: 10px;
-            background: rgb(247, 243, 223);
+            background: #ffffff;
             border-radius: 2px;
             z-index: 2 !important;
             pointer-events: none;
@@ -1694,16 +1691,16 @@
             top: -5px;
             left: 28px;
             transform: rotate(45deg);
-            border-top: 2px solid #c4b89e;
-            border-left: 2px solid #c4b89e;
+            border-top: 2px solid #dcd8d1;
+            border-left: 2px solid #dcd8d1;
         }
 
         #imt-quick-tooltip.imt-flip-up .imt-island-arrow {
             bottom: -5px;
             left: 28px;
             transform: rotate(45deg);
-            border-right: 2px solid #c4b89e;
-            border-bottom: 2px solid #c4b89e;
+            border-right: 2px solid #dcd8d1;
+            border-bottom: 2px solid #dcd8d1;
         }
 
         /* ===== Settings Panel styles ===== */
@@ -1917,7 +1914,7 @@
             width: 21px;
             height: 21px;
             transform: translateY(-50%);
-            background: rgb(247, 243, 223);
+            background: #ffffff;
             border: 2.5px solid #c4b89e;
             border-radius: 50%;
             transition: all .25s cubic-bezier(.4, 0, .2, 1);
@@ -2117,22 +2114,22 @@
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule {
-            background: linear-gradient(180deg, #fffdf3, #fff8e4);
+            background: #ffffff;
             color: #794f27;
-            border: 2px solid #c4b89e;
-            box-shadow: 0 4px 0 #bdae9d, 0 10px 22px rgba(114, 93, 66, .24);
+            border: 2px solid #dcd8d1;
+            box-shadow: 0 4px 0 #bdae9d, 0 10px 22px rgba(114, 93, 66, .18);
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule .imt-capsule-arrow {
             top: -7px;
-            border-bottom: 5px solid #c4b89e;
+            border-bottom: 5px solid #dcd8d1;
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule.imt-flip-up .imt-capsule-arrow {
             top: auto;
             bottom: -7px;
             border-bottom: none;
-            border-top: 5px solid #c4b89e;
+            border-top: 5px solid #dcd8d1;
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule .imt-capsule-word {
@@ -2140,9 +2137,9 @@
         }
 
         :host([data-skin="animal_island"]) .imt-word-action-capsule .imt-capsule-btn-audio {
-            background: #fffdf3;
+            background: #ffffff;
             color: #725d42;
-            border: 1px solid #d8c8ab;
+            border: 1px solid #dcd8d1;
             border-bottom: 2px solid #c4b89e;
         }
 
@@ -2348,7 +2345,8 @@
         }
 
         :host([data-skin="modern"]) #imt-tooltip {
-            background:
+            background-color: var(--aiu-card, #FFFFFF);
+            background-image:
                 radial-gradient(circle, rgba(206, 206, 206, .35) 1.2px, transparent 1.4px),
                 linear-gradient(180deg, var(--aiu-card-soft), var(--aiu-card));
             background-size: 16px 16px, auto;
@@ -2362,7 +2360,8 @@
         }
 
         :host([data-skin="modern"][data-theme="dark"]) #imt-tooltip {
-            background:
+            background-color: #101010;
+            background-image:
                 radial-gradient(circle, rgba(175, 175, 175, .14) 1.2px, transparent 1.4px),
                 linear-gradient(180deg, #101010, #101010);
             background-size: 16px 16px, auto;
@@ -3130,6 +3129,93 @@
         :host([data-skin="mono"]) .imt-word-action-capsule .imt-capsule-btn:hover { background: var(--pt-hover); color: var(--pt-text); box-shadow: 0 3px 0 var(--pt-lip); }
         :host([data-skin="mono"]) :focus-visible { outline-color: var(--pt-accent-ink); }
 
+        /* 现代极简 & 黑白极简 共享 10 款纯 CSS 背景纹理（亮色/暗色自适应） */
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-theme="light"]) {
+            --pt-pat-ink: rgba(15, 23, 42, 0.065);
+            --pt-pat-ink-strong: rgba(15, 23, 42, 0.14);
+            --pt-pat-soft: rgba(15, 23, 42, 0.032);
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-theme="dark"]) {
+            --pt-pat-ink: rgba(255, 255, 255, 0.065);
+            --pt-pat-ink-strong: rgba(255, 255, 255, 0.135);
+            --pt-pat-soft: rgba(255, 255, 255, 0.032);
+        }
+        :host([data-skin="modern"][data-theme="light"]) #imt-tooltip {
+            background-color: var(--aiu-card, #FFFFFF);
+        }
+        :host([data-skin="modern"][data-theme="dark"]) #imt-tooltip {
+            background-color: #101010;
+        }
+        :host([data-skin="mono"]) #imt-tooltip {
+            background-color: var(--pt-float);
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="dots"]) #imt-tooltip {
+            background-image: radial-gradient(circle, var(--pt-pat-ink-strong) 1.2px, transparent 1.4px);
+            background-size: 16px 16px;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="grid"]) #imt-tooltip {
+            background-image:
+                linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+            background-size: 18px 18px;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="blueprint"]) #imt-tooltip {
+            background-image:
+                linear-gradient(to right, var(--pt-pat-ink-strong) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--pt-pat-ink-strong) 1px, transparent 1px),
+                linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+            background-size: 72px 72px, 72px 72px, 18px 18px, 18px 18px;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="dot-grid"]) #imt-tooltip {
+            background-image:
+                radial-gradient(circle, var(--pt-pat-ink-strong) 1.35px, transparent 1.55px),
+                linear-gradient(to right, var(--pt-pat-ink) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+            background-size: 24px 24px;
+            background-position: -0.5px -0.5px, 0 0, 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="diagonal"]) #imt-tooltip {
+            background-image: repeating-linear-gradient(-45deg, var(--pt-pat-ink) 0 1px, transparent 1px 12px);
+            background-size: auto;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="diamond"]) #imt-tooltip {
+            background-image:
+                repeating-linear-gradient(45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px),
+                repeating-linear-gradient(-45deg, var(--pt-pat-ink) 0 1px, transparent 1px 16px);
+            background-size: auto;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="lined"]) #imt-tooltip {
+            background-image: linear-gradient(to bottom, var(--pt-pat-ink) 1px, transparent 1px);
+            background-size: 100% 24px;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="checkers"]) #imt-tooltip {
+            background-image: conic-gradient(
+                var(--pt-pat-soft) 90deg,
+                transparent 90deg 180deg,
+                var(--pt-pat-soft) 180deg 270deg,
+                transparent 270deg
+            );
+            background-size: 20px 20px;
+            background-position: 0 0;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="staggered"]) #imt-tooltip {
+            background-image:
+                radial-gradient(circle, var(--pt-pat-ink-strong) 1.15px, transparent 1.35px),
+                radial-gradient(circle, var(--pt-pat-ink) 1.15px, transparent 1.35px);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+        :host(:is([data-skin="modern"], [data-skin="mono"])[data-modern-bg="solid"]) #imt-tooltip {
+            background-image: none;
+        }
+
         :host button:focus-visible,
         :host select:focus-visible,
         :host input:focus-visible {
@@ -3221,7 +3307,7 @@
     // island 有机气泡：背后 SVG 沿不规则轮廓 fill+stroke，前景为内容，末尾为指向箭头
     quickTooltip.innerHTML = `
         <svg class="imt-island-shape" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
-            <path d="${ISLAND_CLIP_PATH}" fill="rgb(247,243,223)" stroke="#c4b89e" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></path>
+            <path d="${ISLAND_CLIP_PATH}" fill="#ffffff" stroke="#dcd8d1" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></path>
         </svg>
         <div class="imt-island-content">
             <div id="imt-quick-header">
@@ -4523,9 +4609,27 @@
                 </div>
         ` : '';
 
+        const activeUiSkin = typeof currentUiSkin !== 'undefined' ? currentUiSkin : 'modern';
+        const activeModernBg = typeof currentModernBg !== 'undefined' ? currentModernBg : 'dots';
+
         settingsBox.innerHTML = `
             <div class="imt-settings-panel">
                 <div class="imt-settings-title">选项设置</div>
+                <div class="imt-settings-group" id="imt-modern-bg-group" style="display: ${activeUiSkin !== 'animal_island' ? 'block' : 'none'};">
+                    <label for="imt-modern-bg-select">背景纹理</label>
+                    <select class="form-input" id="imt-modern-bg-select">
+                        <option value="dots" ${activeModernBg === 'dots' ? 'selected' : ''}>极简圆点</option>
+                        <option value="grid" ${activeModernBg === 'grid' ? 'selected' : ''}>细线方格</option>
+                        <option value="blueprint" ${activeModernBg === 'blueprint' ? 'selected' : ''}>工程双网格</option>
+                        <option value="dot-grid" ${activeModernBg === 'dot-grid' ? 'selected' : ''}>交点网格</option>
+                        <option value="diagonal" ${activeModernBg === 'diagonal' ? 'selected' : ''}>极细斜纹</option>
+                        <option value="diamond" ${activeModernBg === 'diamond' ? 'selected' : ''}>菱形交叉网</option>
+                        <option value="lined" ${activeModernBg === 'lined' ? 'selected' : ''}>手账横线</option>
+                        <option value="checkers" ${activeModernBg === 'checkers' ? 'selected' : ''}>微格棋盘</option>
+                        <option value="staggered" ${activeModernBg === 'staggered' ? 'selected' : ''}>错位星点</option>
+                        <option value="solid" ${activeModernBg === 'solid' ? 'selected' : ''}>纯净留白</option>
+                    </select>
+                </div>
                 <div class="imt-settings-group">
                     <label for="imt-provider-select">AI 服务商</label>
                     <select class="form-input" id="imt-provider-select">
@@ -4593,6 +4697,14 @@ ${legacyCredentialSectionsHtml}${extensionOptionsFooterHtml}${userscriptControlF
             </div>
         `;
 
+        const modernBgSelect = settingsBox.querySelector('#imt-modern-bg-select');
+        if (modernBgSelect) {
+            modernBgSelect.onchange = (e) => {
+                const nextBg = normalizeModernBg(e.target.value);
+                GM_setValue('lexipro_modern_background', nextBg);
+                applyUISkin(undefined, undefined, undefined, nextBg);
+            };
+        }
         const providerSelect = settingsBox.querySelector('#imt-provider-select');
         const sfModelGroup = settingsBox.querySelector('#sf-model-group');
         const kimiSettingsGroup = settingsBox.querySelector('#kimi-settings-group');
@@ -7643,13 +7755,11 @@ CRITICAL RULES:
                 font-family: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-site-fab {
-                background:
-                    radial-gradient(circle, rgba(216, 200, 171, .35) 1.2px, transparent 1.4px) 0 0 / 14px 14px,
-                    linear-gradient(180deg, #fffdf3, #fff8e4);
+                background: #ffffff;
                 color: #794f27;
-                border: 2px solid #d8c8ab;
+                border: 2px solid #dcd8d1;
                 border-bottom: 5px solid #bdae9d;
-                box-shadow: 0 10px 24px rgba(114, 93, 66, 0.24);
+                box-shadow: 0 10px 24px rgba(114, 93, 66, 0.18);
                 backdrop-filter: none;
                 font-weight: 800;
             }
@@ -7680,12 +7790,12 @@ CRITICAL RULES:
             html[data-lexipro-skin="animal_island"] .lexipro-site-badge {
                 background: #19c8b9;
                 color: #ffffff;
-                border: 2px solid #fffdf3;
+                border: 2px solid #ffffff;
                 box-shadow: 0 2px 0 #12a99d;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-orig-toggle-btn {
-                background: linear-gradient(180deg, #fffdf3, #fff1c8);
-                border: 1px solid #d8c8ab;
+                background: #ffffff;
+                border: 1px solid #dcd8d1;
                 border-bottom: 2.5px solid #c4b89e;
                 border-radius: 999px;
                 color: #725d42;
@@ -7736,21 +7846,19 @@ CRITICAL RULES:
                 color: #5eead4;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-trans-card {
-                background:
-                    radial-gradient(circle, rgba(216, 200, 171, .28) 1.2px, transparent 1.4px) 0 0 / 14px 14px,
-                    #fffdf3;
-                border: 2px solid #d8c8ab;
+                background: #ffffff;
+                border: 2px solid #dcd8d1;
                 border-left: 4px solid #19c8b9;
                 border-radius: 16px;
                 color: #725d42;
-                box-shadow: 0 3px 0 rgba(196, 184, 158, 0.48);
+                box-shadow: 0 3px 0 rgba(196, 184, 158, 0.42);
             }
             html[data-lexipro-skin="animal_island"] .lexipro-trans-card-badge {
                 color: #0b8079;
             }
             html[data-lexipro-skin="animal_island"] .lexipro-trans-card-btn {
-                background: #fff8e4;
-                border: 1px solid #d8c8ab;
+                background: #ffffff;
+                border: 1px solid #dcd8d1;
                 border-bottom: 2px solid #c4b89e;
                 border-radius: 999px;
                 color: #725d42;
@@ -7762,7 +7870,7 @@ CRITICAL RULES:
             }
             html[data-lexipro-skin="animal_island"] .lexipro-site-toast {
                 background: linear-gradient(180deg, #26d9c6, #19c8b9);
-                border: 2px solid #fff8e4;
+                border: 2px solid #ffffff;
                 border-bottom: 4px solid #12a99d;
                 color: #ffffff;
                 font-weight: 800;
@@ -7770,11 +7878,9 @@ CRITICAL RULES:
             }
             html[data-lexipro-skin="animal_island"] .fr-translation-progress {
                 font-family: "Nunito", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-                border: 2px solid #d8c8ab;
-                background:
-                    radial-gradient(circle, rgba(216, 200, 171, .28) 1.2px, transparent 1.4px) 0 0 / 14px 14px,
-                    rgba(255, 253, 243, 0.96);
-                box-shadow: 0 6px 0 #c4b89e, 0 12px 26px rgba(114, 93, 66, 0.22);
+                border: 2px solid #dcd8d1;
+                background: #ffffff;
+                box-shadow: 0 6px 0 #c4b89e, 0 12px 26px rgba(114, 93, 66, 0.18);
                 color: #725d42;
             }
             html[data-lexipro-skin="animal_island"] .fr-progress-indicator {
@@ -7793,8 +7899,8 @@ CRITICAL RULES:
             }
             html[data-lexipro-skin="animal_island"] .fr-progress-action,
             html[data-lexipro-skin="animal_island"] .fr-progress-dismiss {
-                background: linear-gradient(180deg, #fffdf3, #fff1c8);
-                border-color: #d8c8ab;
+                background: #ffffff;
+                border-color: #dcd8d1;
                 border-bottom-color: #c4b89e;
                 color: #725d42;
             }
@@ -7806,8 +7912,8 @@ CRITICAL RULES:
                 color: #0b8079;
             }
             html[data-lexipro-skin="animal_island"] .fluent-read-failure-action {
-                background: linear-gradient(180deg, #fffdf3, #fff1c8) !important;
-                border-color: #d8c8ab !important;
+                background: #ffffff !important;
+                border-color: #dcd8d1 !important;
                 border-bottom-color: #c4b89e !important;
                 color: #725d42 !important;
             }
@@ -10201,6 +10307,8 @@ CRITICAL RULES:
                 applyUISkin(value, undefined);
             } else if (key === 'lexipro_modern_color_mode') {
                 applyUISkin(undefined, value);
+            } else if (key === 'lexipro_modern_background') {
+                applyUISkin(undefined, undefined, undefined, value);
             } else if (key === 'lexipro_animal_color_mode') {
                 applyUISkin(undefined, undefined, value);
             } else if (key === 'lexipro_vocab_highlight_color') {
@@ -10342,9 +10450,10 @@ CRITICAL RULES:
 
         function getResolvedCenterThemeAttr() {
             const skin = normalizeUiSkin(GM_getValue('lexipro_ui_theme', currentUiSkin || 'modern'));
-            const mode = skin !== 'animal_island'
-                ? normalizeColorMode(GM_getValue('lexipro_modern_color_mode', currentModernColorMode || 'auto'))
-                : normalizeColorMode(GM_getValue('lexipro_animal_color_mode', (typeof currentAnimalColorMode !== 'undefined' ? currentAnimalColorMode : 'light')));
+            if (skin === 'animal_island') {
+                return { skin, mode: 'light', resolved: 'light' };
+            }
+            const mode = normalizeColorMode(GM_getValue('lexipro_modern_color_mode', currentModernColorMode || 'auto'));
             const resolved = mode === 'auto'
                 ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
                 : mode;
@@ -10455,6 +10564,7 @@ CRITICAL RULES:
             const isImmersion = Boolean(CONFIG.isSessionImmersionEnabled || isCurrentSiteImmersionEnabled());
             const displayStyle = GM_getValue('lexipro_site_translation_style', 'replace');
             const { skin, mode, resolved } = getResolvedCenterThemeAttr();
+            const modernBg = normalizeModernBg(GM_getValue('lexipro_modern_background', currentModernBg || 'dots'));
             const vocabHighlightColor = normalizeVocabHighlightColor(GM_getValue('lexipro_vocab_highlight_color', currentVocabHighlightColor || 'theme'));
             const vocabHighlightMeta = VOCAB_HIGHLIGHT_PRESETS.find((p) => p.id === vocabHighlightColor);
             const customHlPalette = buildVocabHighlightPalette(vocabHighlightColor, resolved === 'dark');
@@ -10524,13 +10634,13 @@ CRITICAL RULES:
                         --us-red: #FCA5A5;
                     }
                     :host([data-skin="animal_island"]) {
-                        --us-bg: rgb(247, 243, 223);
-                        --us-panel: #FFFDF5;
-                        --us-card: #FAF4E4;
-                        --us-input: #FFFFFF;
-                        --us-border: #D8C8AB;
-                        --us-lip: #C4B497;
-                        --us-text: #725D42;
+                        --us-bg: #f8f8f0;
+                        --us-panel: #ffffff;
+                        --us-card: #ffffff;
+                        --us-input: #ffffff;
+                        --us-border: #dcd8d1;
+                        --us-lip: #c4b89e;
+                        --us-text: #794f27;
                         --us-muted: #635747;
                         --us-primary: #0F766E;
                         --us-primary-lip: #0B5C55;
@@ -10794,11 +10904,12 @@ CRITICAL RULES:
                                         <div class="us-field">
                                             <label class="us-label" for="us-cc-skin">界面视觉皮肤</label>
                                             <select class="us-select" id="us-cc-skin">
+                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                                                 <option value="modern" ${skin === 'modern' ? 'selected' : ''}>现代极简</option>
                                                 <option value="mono" ${skin === 'mono' ? 'selected' : ''}>黑白极简</option>
-                                                <option value="animal_island" ${skin === 'animal_island' ? 'selected' : ''}>动森经典</option>
                                             </select>
                                         </div>
+                                        ${skin !== 'animal_island' ? `
                                         <div class="us-field">
                                             <label class="us-label" for="us-cc-color-mode">色彩外观主题</label>
                                             <select class="us-select" id="us-cc-color-mode">
@@ -10807,6 +10918,24 @@ CRITICAL RULES:
                                                 <option value="dark" ${mode === 'dark' ? 'selected' : ''}>深色模式</option>
                                             </select>
                                         </div>
+                                        ` : ''}
+                                        ${skin !== 'animal_island' ? `
+                                        <div class="us-field">
+                                            <label class="us-label" for="us-cc-modern-bg">极简背景纹理</label>
+                                            <select class="us-select" id="us-cc-modern-bg">
+                                                <option value="dots" ${modernBg === 'dots' ? 'selected' : ''}>极简圆点</option>
+                                                <option value="grid" ${modernBg === 'grid' ? 'selected' : ''}>细线方格</option>
+                                                <option value="blueprint" ${modernBg === 'blueprint' ? 'selected' : ''}>工程双网格</option>
+                                                <option value="dot-grid" ${modernBg === 'dot-grid' ? 'selected' : ''}>交点网格</option>
+                                                <option value="diagonal" ${modernBg === 'diagonal' ? 'selected' : ''}>极细斜纹</option>
+                                                <option value="diamond" ${modernBg === 'diamond' ? 'selected' : ''}>菱形交叉网</option>
+                                                <option value="lined" ${modernBg === 'lined' ? 'selected' : ''}>手账横线</option>
+                                                <option value="checkers" ${modernBg === 'checkers' ? 'selected' : ''}>微格棋盘</option>
+                                                <option value="staggered" ${modernBg === 'staggered' ? 'selected' : ''}>错位星点</option>
+                                                <option value="solid" ${modernBg === 'solid' ? 'selected' : ''}>纯净留白</option>
+                                            </select>
+                                        </div>
+                                        ` : ''}
                                     </div>
                                     <div class="us-field" style="margin-top: 6px;">
                                         <div class="us-row">
@@ -11052,12 +11181,12 @@ CRITICAL RULES:
             });
             centerShadow.getElementById('us-cc-color-mode')?.addEventListener('change', (e) => {
                 const nextMode = normalizeColorMode(e.target.value);
-                if (skin !== 'animal_island') {
-                    setStorageAndSync('lexipro_modern_color_mode', nextMode);
-                } else {
-                    setStorageAndSync('lexipro_animal_color_mode', nextMode);
-                }
+                setStorageAndSync('lexipro_modern_color_mode', nextMode);
                 renderControlCenter();
+            });
+            centerShadow.getElementById('us-cc-modern-bg')?.addEventListener('change', (e) => {
+                setStorageAndSync('lexipro_modern_background', normalizeModernBg(e.target.value));
+                setStatus('已更新极简背景纹理');
             });
             centerShadow.querySelectorAll('.us-hl-swatch').forEach((btn) => {
                 btn.addEventListener('click', () => {
