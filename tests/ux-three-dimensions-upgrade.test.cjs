@@ -189,7 +189,9 @@ test('Unified Microsoft Edge Neural TTS & Japanese Dictionary Support (Chrome MV
 });
 
 test('Dimension 3 (Color & Dual Skin): Host webpage luminance adaptation & Animal Island Starry Night dark mode', () => {
-    assert.match(optionsHtml, /id="animal-color-mode-control"/, 'options.html must include Animal Island day/night segmented control');
+    assert.doesNotMatch(optionsHtml, /id="animal-color-mode-control"/, 'options.html must not include separate Animal Island dark UI toggle');
+    assert.match(optionsCss, /\[data-animal-bg="starry-camp"\]/, 'options.css must style starry-camp night wallpaper');
+    assert.match(popupCss, /\[data-animal-bg="starry-camp"\]/, 'popup.css must style starry-camp night wallpaper');
     assert.match(optionsCss, /body\[data-skin="animal_island"\]\[data-theme="dark"\]/, 'options.css must implement Animal Island dark mode');
     assert.match(popupCss, /body\[data-skin="animal_island"\]\[data-theme="dark"\]/, 'popup.css must implement Animal Island dark mode');
     assert.match(popupCss, /:root\s*\{[\s\S]*?--lp-primary:\s*#2976FF;/i, 'popup.css Modern light primary must use Color Guide Blue #2976FF');

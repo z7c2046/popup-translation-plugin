@@ -23,6 +23,7 @@ const OFFICIAL_ANIMAL_BG_IDS = [
     'sprinkles',
     'sweet-corner',
     'coffee-break',
+    'starry-camp',
     'dots-pink',
     'dots-purple',
     'dots-blue',
@@ -46,7 +47,7 @@ function section(source, start, end) {
 }
 
 test('Dual Skin Assets: Animal Island scene SVG wallpapers exist and are valid', () => {
-    for (const fileName of ['sweet-corner.svg', 'coffee-break.svg']) {
+    for (const fileName of ['sweet-corner.svg', 'coffee-break.svg', 'starry-camp.svg']) {
         const filePath = path.join(extDir, 'assets', fileName);
         assert.ok(fs.existsSync(filePath), `assets/${fileName} must exist`);
         const svg = fs.readFileSync(filePath, 'utf8');
@@ -56,7 +57,7 @@ test('Dual Skin Assets: Animal Island scene SVG wallpapers exist and are valid',
     }
 });
 
-test('Dual Skin Logic: options.js normalizers, defaults, and 19 Animal Island wallpapers work accurately', () => {
+test('Dual Skin Logic: options.js normalizers, defaults, and 20 Animal Island wallpapers work accurately', () => {
     const snippet = section(optionsJs, 'const DEFAULT_CONFIG =', "document.addEventListener('DOMContentLoaded'");
     const ctx = vm.createContext({});
     vm.runInContext(
@@ -70,7 +71,7 @@ test('Dual Skin Logic: options.js normalizers, defaults, and 19 Animal Island wa
     assert.equal(DEFAULT_CONFIG.lexipro_modern_color_mode, 'auto');
     assert.equal(DEFAULT_CONFIG.lexipro_animal_background, 'default');
 
-    assert.equal(ANIMAL_BACKGROUNDS.length, 19, 'Must include all 19 official animal-island-ui backgrounds');
+    assert.equal(ANIMAL_BACKGROUNDS.length, 20, 'Must include all 20 official animal-island-ui backgrounds (including starry-camp)');
     assert.deepEqual(Array.from(ANIMAL_BACKGROUNDS, b => b.id), OFFICIAL_ANIMAL_BG_IDS);
     for (const bg of ANIMAL_BACKGROUNDS) {
         const expectedWide = ['sprinkles', 'sweet-corner', 'coffee-break'].includes(bg.id);
@@ -101,9 +102,9 @@ test('Dual Skin Logic: options.js normalizers, defaults, and 19 Animal Island wa
     assert.equal(normalizeAnimalBg(undefined), 'default');
 });
 
-test('Dual Skin Options UI: options.html and options.css implement Modern Light/Dark + Animal Island + 19 wallpapers', () => {
+test('Dual Skin Options UI: options.html and options.css implement Modern Light/Dark + Animal Island + 20 wallpapers', () => {
     // HTML controls
-    assert.match(optionsHtml, /id="ui-theme-select"[\s\S]*value="modern"[\s\S]*value="animal_island"/);
+    assert.match(optionsHtml, /id="ui-theme-select"[\s\S]*value="animal_island">动森经典<[\s\S]*value="modern">现代极简<[\s\S]*value="mono">黑白极简</);
     assert.doesNotMatch(optionsHtml, /value="market_desk"/, 'options.html should expose modern and animal_island instead of market_desk');
     assert.match(optionsHtml, /id="modern-color-mode-control"[\s\S]*data-mode="auto"[\s\S]*data-mode="light"[\s\S]*data-mode="dark"/);
     assert.match(optionsHtml, /id="animal-bg-group"/);
@@ -120,23 +121,24 @@ test('Dual Skin Options UI: options.html and options.css implement Modern Light/
     assert.match(optionsCss, /body\[data-skin="animal_island"\]/);
     assert.ok(optionsCss.includes('sweet-corner.svg'), 'options.css must reference assets/sweet-corner.svg');
     assert.ok(optionsCss.includes('coffee-break.svg'), 'options.css must reference assets/coffee-break.svg');
+    assert.ok(!optionsCss.includes('starry-camp.svg'), 'options.css must use pure-CSS dark polka dots instead of starry-camp.svg');
+    assert.match(optionsCss, /\.aiu-bg-starry-camp,[\s\S]*?radial-gradient\(/, 'options.css must define pure-CSS dark polka-dot background for starry-camp');
+    assert.doesNotMatch(optionsHtml, /id="animal-color-mode-control"/, 'options.html should not expose separate Animal Island dark UI toggle');
     for (const bgId of OFFICIAL_ANIMAL_BG_IDS) {
         assert.ok(optionsCss.includes(`.aiu-bg-${bgId}`), `options.css must style wallpaper class .aiu-bg-${bgId}`);
     }
 });
 
 test('Dual Skin Popup UI: popup.html, popup.css, and popup.js implement Modern Light/Dark + Animal Island + live sync', () => {
-    assert.match(popupHtml, /id="quick-theme-select"[\s\S]*value="modern"[\s\S]*value="animal_island"/);
+    assert.match(popupHtml, /id="quick-theme-select"[\s\S]*value="animal_island">动森经典<[\s\S]*value="modern">现代极简<[\s\S]*value="mono">黑白极简</);
     assert.match(popupHtml, /id="quick-color-mode-select"[\s\S]*value="auto"[\s\S]*value="light"[\s\S]*value="dark"/);
-    assert.match(popupHtml, /id="quick-animal-color-select"[\s\S]*value="light"[\s\S]*value="dark"[\s\S]*value="auto"/);
+    assert.doesNotMatch(popupHtml, /id="quick-animal-color-select"/, 'popup.html should not expose separate Animal Island dark UI toggle');
     assert.doesNotMatch(popupHtml, /value="market_desk"/);
 
     assert.match(popupCss, /body\[data-skin="modern"\]\[data-theme="light"\]/);
     assert.match(popupCss, /body\[data-skin="modern"\]\[data-theme="dark"\]/);
     assert.match(popupCss, /body\[data-skin="animal_island"\]/);
-    for (const bgId of OFFICIAL_ANIMAL_BG_IDS.filter(id => id !== 'default')) {
-        assert.ok(popupCss.includes(`[data-animal-bg="${bgId}"]`), `popup.css must support wallpaper [data-animal-bg="${bgId}"]`);
-    }
+    assert.ok(popupJs.includes("removeAttribute('data-animal-bg')"), 'popup.js must keep toolbar popup clean without scene/wallpaper overrides');
 
     assert.ok(popupJs.includes('normalizeUiSkin'), 'popup.js must normalize ui skin');
     assert.ok(popupJs.includes('normalizeColorMode'), 'popup.js must normalize color mode');
@@ -252,7 +254,7 @@ test('Unified Yellow Vocab Highlight: page highlight pills and star buttons use 
 
 test('Animal Island Wallpaper Picker: background only updates on tile click, never on mouse hover', async () => {
     const helperDefs = section(optionsJs, 'const DEFAULT_CONFIG =', "document.addEventListener('DOMContentLoaded'");
-    const pickerDefs = section(optionsJs, '  function renderAnimalBgPicker() {', '  // 侧边栏分栏导航切换');
+    const pickerDefs = section(optionsJs, '  function getEffectiveAnimalBg() {', '  // 侧边栏分栏导航切换');
 
     // Source-level guard against reintroducing hover-preview listeners on wallpaper tiles
     assert.doesNotMatch(
@@ -321,6 +323,7 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
     const themeSelect = { value: 'animal_island' };
     const savedPatches = [];
 
+    const colorMediaQuery = { matches: false };
     const ctx = vm.createContext({
         document: {
             body: bodyEl,
@@ -334,9 +337,11 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
         themeSelect,
         modernColorIndicator: null,
         modernColorButtons: [],
+        colorMediaQuery,
         currentColorMode: 'auto',
         currentAnimalBg: 'default',
-        resolveModernTheme: () => 'light',
+        currentAnimalBgDarkOverride: false,
+        resolveModernTheme: (mode) => (mode === 'dark' ? 'dark' : mode === 'light' ? 'light' : (colorMediaQuery.matches ? 'dark' : 'light')),
         saveStoragePatch: async (patch) => { savedPatches.push(patch); }
     });
 
@@ -346,8 +351,8 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
     );
 
     const tiles = ctx.__api.animalBgGrid.children;
-    assert.equal(tiles.length, 19);
-    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'default');
+    assert.equal(tiles.length, 20);
+    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'dots-gray');
 
     const sweetTile = tiles.find(t => t.dataset.bg === 'sweet-corner');
     assert.ok(sweetTile);
@@ -356,9 +361,9 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
     await sweetTile.dispatchEvent('mouseenter');
     await sweetTile.dispatchEvent('mouseover');
     await sweetTile.dispatchEvent('mouseleave');
-    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'default');
+    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'dots-gray');
     assert.equal(ctx.__api.getBg(), 'default');
-    assert.equal(ctx.__api.animalBgCurrentBadge.textContent, '奶油色波点');
+    assert.equal(ctx.__api.animalBgCurrentBadge.textContent, '白色波点');
     assert.equal(savedPatches.length, 0);
 
     // Clicking sweet-corner must update backdrop, selection, badge, and storage
@@ -368,7 +373,25 @@ test('Animal Island Wallpaper Picker: background only updates on tile click, nev
     assert.equal(sweetTile.classList.contains('is-selected'), true);
     assert.equal(sweetTile.getAttribute('aria-checked'), 'true');
     assert.equal(ctx.__api.animalBgCurrentBadge.textContent, '甜点街角');
-    assert.deepEqual(JSON.parse(JSON.stringify(savedPatches)), [{ lexipro_animal_background: 'sweet-corner' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(savedPatches)), [{ lexipro_animal_background: 'sweet-corner', lexipro_animal_bg_dark_override: true }]);
+
+    // OS Dark Mode auto-switches outer backdrop to starry-camp while keeping data-theme="light", and manual click overrides it
+    colorMediaQuery.matches = true;
+    vm.runInContext('currentAnimalBgDarkOverride = false; applySkinToDocument();', ctx);
+    assert.equal(bodyEl.getAttribute('data-theme'), 'light', 'Animal Island cards/UI must stay light in OS dark mode');
+    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'starry-camp', 'OS dark mode must auto-apply starry-camp wallpaper');
+
+    await sweetTile.dispatchEvent('click');
+    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'sweet-corner', 'Manual click in OS dark mode must override starry-camp');
+    assert.deepEqual(
+        JSON.parse(JSON.stringify(savedPatches[savedPatches.length - 1])),
+        { lexipro_animal_background: 'sweet-corner', lexipro_animal_bg_dark_override: true }
+    );
+
+    // OS Light Mode auto-switches outer backdrop back to dots-gray (white polka dots)
+    colorMediaQuery.matches = false;
+    vm.runInContext('currentAnimalBgDarkOverride = false; applySkinToDocument();', ctx);
+    assert.equal(ctx.__api.pageBackdrop.getAttribute('data-animal-bg'), 'dots-gray', 'OS light mode must auto-apply dots-gray white polka-dot wallpaper');
 });
 
 test('Quick Tooltip Skin Sync: Modern and Animal Island dark SVG bubble paths override yellow default and sync after mount', () => {
@@ -390,6 +413,43 @@ test('Quick Tooltip Skin Sync: Modern and Animal Island dark SVG bubble paths ov
             `${name}: applyUISkin() must run right after mounting quickTooltip so SVG attributes match active skin immediately`
         );
     }
+});
+
+test('Minimalist Background Patterns: 10 shared pure-CSS textures work across modern & mono (Light/Dark) in Options & Tooltip without cluttering Toolbar Popup', () => {
+    const MODERN_BG_IDS = ['dots', 'grid', 'blueprint', 'dot-grid', 'diagonal', 'diamond', 'lined', 'checkers', 'staggered', 'solid'];
+    const modernPatternsCss = fs.readFileSync(path.join(extDir, 'assets', 'modern-patterns.css'), 'utf8');
+    const workbenchApp = fs.readFileSync(path.join(rootDir, 'translator-workbench', 'src', 'App.jsx'), 'utf8');
+    const workbenchCss = fs.readFileSync(path.join(rootDir, 'translator-workbench', 'src', 'styles', 'components.css'), 'utf8');
+
+    assert.ok(optionsHtml.includes('assets/modern-patterns.css'), 'options.html must link assets/modern-patterns.css');
+    assert.ok(optionsHtml.includes('id="modern-bg-group"'), 'options.html must include #modern-bg-group picker');
+    assert.ok(!popupHtml.includes('assets/modern-patterns.css'), 'popup.html must NOT apply minimalist background textures');
+    assert.ok(!popupHtml.includes('id="quick-modern-bg-select"'), 'popup.html must NOT expose background texture dropdown');
+    assert.ok(workbenchApp.includes('lexipro_modern_background'), 'translator workbench App.jsx must sync lexipro_modern_background');
+    assert.ok(workbenchApp.includes("setAttribute('data-modern-bg'"), 'translator workbench App.jsx must apply data-modern-bg');
+
+    for (const id of MODERN_BG_IDS) {
+        assert.ok(modernPatternsCss.includes(`[data-modern-bg="${id}"]`), `modern-patterns.css must define pattern ${id}`);
+        assert.ok(workbenchCss.includes(`[data-modern-bg="${id}"]`), `workbench components.css must define pattern ${id}`);
+        for (const [name, source] of [['content.js', contentJs], ['划词翻译+生词高亮.txt', userscript]]) {
+            assert.ok(source.includes(`[data-modern-bg="${id}"]`), `${name} must style tooltip pattern ${id}`);
+            assert.ok(source.includes('id="imt-modern-bg-select"'), `${name} must expose #imt-modern-bg-select inside tooltip settings`);
+        }
+    }
+    for (const [name, source] of [['content.js', contentJs], ['划词翻译+生词高亮.txt', userscript]]) {
+        assert.match(
+            source,
+            /:host\(\[data-skin="modern"\]\[data-theme="dark"\]\)\s*#imt-tooltip\s*\{[\s\S]*?background-color:\s*#101010;/,
+            `${name}: modern dark #imt-tooltip must declare opaque background-color so [data-modern-bg] never makes it transparent`
+        );
+        assert.match(
+            source,
+            /:host\(\[data-skin="modern"\]\[data-theme="light"\]\)\s*#imt-tooltip\s*\{[\s\S]*?background-color:\s*var\(--aiu-card/,
+            `${name}: modern light #imt-tooltip must declare opaque background-color so [data-modern-bg] never makes it transparent`
+        );
+    }
+    assert.ok(userscript.includes('id="us-cc-modern-bg"'), 'userscript control center must expose minimalist background selector');
+    assert.doesNotMatch(modernPatternsCss, /LexiPro|Lexi Pro/, 'modern-patterns.css must not contain LexiPro branding');
 });
 
 test('Branding Check: Dual-skin files contain zero LexiPro / Lexi Pro strings', () => {
