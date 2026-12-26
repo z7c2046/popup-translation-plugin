@@ -104,6 +104,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     lexipro_modern_color_mode: 'auto',
     lexipro_animal_color_mode: 'light',
     lexipro_animal_background: 'default',
+    lexipro_animal_bg_dark_override: false,
     lexipro_vocab_highlight_color: 'theme',
     lexipro_site_translation_style: 'replace',
     lexipro_site_auto_translate: false,
@@ -138,16 +139,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let currentSkin = normalizeUiSkin(storedConfig.lexipro_ui_theme);
   let currentColorMode = normalizeColorMode(storedConfig.lexipro_modern_color_mode);
-  let currentAnimalColorMode = normalizeColorMode(storedConfig.lexipro_animal_color_mode || 'light');
   let currentAnimalBg = storedConfig.lexipro_animal_background || 'default';
+  let currentAnimalBgDarkOverride = Boolean(storedConfig.lexipro_animal_bg_dark_override);
   let currentVocabHighlightColor = normalizeVocabHighlightColor(storedConfig.lexipro_vocab_highlight_color);
 
   function syncAppearanceControls() {
     const isAnimal = currentSkin === 'animal_island';
     if (quickColorModeRow) quickColorModeRow.style.display = isAnimal ? 'none' : '';
-    if (quickAnimalColorRow) quickAnimalColorRow.style.display = isAnimal ? '' : 'none';
+    if (quickAnimalColorRow) quickAnimalColorRow.style.display = 'none';
     if (quickColorModeSelect) quickColorModeSelect.value = currentColorMode;
-    if (quickAnimalColorSelect) quickAnimalColorSelect.value = currentAnimalColorMode;
   }
 
   function syncHighlightColorUI(colorVal) {
@@ -172,14 +172,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   function applyPopupSkin() {
     const resolvedTheme = currentSkin !== 'animal_island'
       ? resolveTheme(currentColorMode)
-      : resolveTheme(currentAnimalColorMode);
+      : 'light';
     document.body.setAttribute('data-skin', currentSkin);
     document.body.setAttribute('data-theme', resolvedTheme);
-    if (currentSkin === 'animal_island' && resolvedTheme !== 'dark') {
-      document.body.setAttribute('data-animal-bg', currentAnimalBg || 'default');
-    } else {
-      document.body.removeAttribute('data-animal-bg');
-    }
+    document.body.removeAttribute('data-animal-bg');
     syncAppearanceControls();
   }
 
@@ -220,10 +216,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   syncHighlightColorUI(currentVocabHighlightColor);
 
   colorMediaQuery?.addEventListener?.('change', () => {
-    if (
-      (currentSkin !== 'animal_island' && currentColorMode === 'auto') ||
-      (currentSkin === 'animal_island' && currentAnimalColorMode === 'auto')
-    ) {
+    if (currentSkin !== 'animal_island' && currentColorMode === 'auto') {
+      applyPopupSkin();
+    } else if (currentSkin === 'animal_island') {
+      currentAnimalBgDarkOverride = false;
+      savePopupPatch({ lexipro_animal_bg_dark_override: false });
       applyPopupSkin();
     }
   });
@@ -248,16 +245,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       currentColorMode = val;
       applyPopupSkin();
       await savePopupPatch({ lexipro_modern_color_mode: val });
-    });
-  }
-
-  if (quickAnimalColorSelect) {
-    quickAnimalColorSelect.value = currentAnimalColorMode;
-    quickAnimalColorSelect.addEventListener('change', async (e) => {
-      const val = normalizeColorMode(e.target.value);
-      currentAnimalColorMode = val;
-      applyPopupSkin();
-      await savePopupPatch({ lexipro_animal_color_mode: val });
     });
   }
 
@@ -306,8 +293,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentColorMode = normalizeColorMode(changes.lexipro_modern_color_mode.newValue);
         dirty = true;
       }
-      if (changes.lexipro_animal_color_mode) {
-        currentAnimalColorMode = normalizeColorMode(changes.lexipro_animal_color_mode.newValue || 'light');
+      if (changes.lexipro_animal_bg_dark_override) {
+        currentAnimalBgDarkOverride = Boolean(changes.lexipro_animal_bg_dark_override.newValue);
         dirty = true;
       }
       if (changes.lexipro_animal_background) {

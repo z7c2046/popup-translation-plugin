@@ -509,9 +509,9 @@ body[data-skin="modern"] .hl-swatch-btn.is-selected {
 body[data-skin="animal_island"] .hl-color-badge,
 body[data-skin="animal_island"] .hl-swatch-btn.hl-swatch-theme,
 body[data-skin="animal_island"] .hl-color-picker {
-  background: #fffdf7;
+  background: #ffffff;
   color: #794f27;
-  border-color: #d8c8ab;
+  border-color: #dcd8d1;
 }
 
 body[data-skin="animal_island"] .hl-swatch-btn.is-selected {
@@ -960,14 +960,14 @@ body[data-skin="animal_island"] {
   font-family: var(--animal-font);
   color: #794f27;
   background:
-    radial-gradient(circle, rgba(196, 184, 158, 0.15) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
-    radial-gradient(circle, rgba(196, 184, 158, 0.1) 1px, transparent 1px) 7px 7px / 14px 14px,
-    rgb(247, 243, 223);
+    radial-gradient(circle, rgba(196, 184, 158, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(196, 184, 158, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #f8f8f0;
 }
 
 body[data-skin="animal_island"][data-animal-bg="grid"] {
-  background-color: rgb(247, 243, 223);
-  background-image: linear-gradient(#c4b89e 1px, transparent 1px), linear-gradient(90deg, #c4b89e 1px, transparent 1px);
+  background-color: #f8f8f0;
+  background-image: linear-gradient(#dcd8d1 1px, transparent 1px), linear-gradient(90deg, #dcd8d1 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -999,6 +999,22 @@ body[data-skin="animal_island"][data-animal-bg="coffee-break"] {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
+}
+
+body[data-skin="animal_island"][data-animal-bg="starry-camp"] {
+  background:
+    radial-gradient(circle, rgba(226, 232, 248, 0.14) 1.4px, transparent 1.4px) 0 0 / 28px 28px,
+    radial-gradient(circle, rgba(168, 185, 224, 0.09) 1px, transparent 1px) 7px 7px / 14px 14px,
+    #171c2b;
+}
+
+body[data-skin="animal_island"][data-animal-bg="starry-camp"] .brand-name {
+  color: #f8f3e8;
+}
+
+body[data-skin="animal_island"][data-animal-bg="starry-camp"] .brand-domain,
+body[data-skin="animal_island"][data-animal-bg="starry-camp"] .section-heading {
+  color: #d7dde8;
 }
 
 body[data-skin="animal_island"][data-animal-bg="dots-pink"] { background: radial-gradient(circle, rgba(248, 166, 178, 0.26) 1.4px, transparent 1.4px) 0 0 / 28px 28px, radial-gradient(circle, rgba(255, 200, 210, 0.18) 1px, transparent 1px) 7px 7px / 14px 14px, #fde4e8; }
@@ -1033,8 +1049,8 @@ body[data-skin="animal_island"] .translator-launch-sub {
 }
 
 body[data-skin="animal_island"] .translator-launch-btn {
-  background: rgba(255, 253, 247, 0.96);
-  border: 2px solid #d8c8ab;
+  background: #ffffff;
+  border: 2px solid #dcd8d1;
   border-radius: 16px;
   box-shadow: 0 4px 0 #c4b89e;
 }
@@ -1054,8 +1070,8 @@ body[data-skin="animal_island"] .translator-launch-icon {
 }
 
 body[data-skin="animal_island"] .btn-icon {
-  background: #fffdf7;
-  border: 1.5px solid #d8c8ab;
+  background: #ffffff;
+  border: 1.5px solid #dcd8d1;
   border-radius: 50%;
   box-shadow: 0 2px 0 #c4b89e;
 }
@@ -1066,8 +1082,8 @@ body[data-skin="animal_island"] .btn-icon:hover {
 }
 
 body[data-skin="animal_island"] .badge {
-  background: #fffdf7;
-  border: 1.5px solid #d8c8ab;
+  background: #ffffff;
+  border: 1.5px solid #dcd8d1;
   color: #725d42;
   border-radius: 999px;
 }
@@ -1124,15 +1140,15 @@ body[data-skin="animal_island"] .warning-btn:active {
 }
 
 body[data-skin="animal_island"] .settings-list {
-  background: rgba(255, 253, 247, 0.94);
-  border: 2px solid #d8c8ab;
+  background: #ffffff;
+  border: 2px solid #dcd8d1;
   border-radius: 16px;
   padding: 2px 12px;
   box-shadow: 0 4px 0 #c4b89e;
 }
 
 body[data-skin="animal_island"] .setting-row {
-  border-bottom: 1.5px dashed #e2d5bd;
+  border-bottom: 1.5px dashed #e8e2d6;
 }
 
 body[data-skin="animal_island"] .setting-row:last-child {
@@ -1145,7 +1161,7 @@ body[data-skin="animal_island"] .section-divider {
 }
 
 body[data-skin="animal_island"] .select-input {
-  background: #fffdf7;
+  background: #ffffff;
   border: 2px solid #dcd8d1;
   border-radius: 50px;
   color: #794f27;
@@ -1176,7 +1192,7 @@ body[data-skin="animal_island"] .slider:before {
   top: 50%;
   bottom: auto;
   transform: translateY(-50%);
-  background: rgb(247, 243, 223);
+  background: #ffffff;
   border: 1.5px solid #c4b89e;
   box-shadow: none;
 }
